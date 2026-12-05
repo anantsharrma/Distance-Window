@@ -1,0 +1,30 @@
+name: Deploy Distance Window
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Prepare environment
+        run: |
+          rm -f requirements.txt
+          uv python install 3.13
+          uv sync --python 3.13
+          uv run python prepare_assets.py
+
+      - name: Deploy to Cloudflare
+        run: uv run --python 3.13 pywrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
