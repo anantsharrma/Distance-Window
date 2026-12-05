@@ -1,0 +1,13 @@
+name = "distance-window"
+main = "src/main.py"
+compatibility_date = "2026-12-05"
+compatibility_flags = ["python_workers"]
+workers_dev = true
+preview_urls = false
+[assets]
+directory = "./public"
+run_worker_first = ["/api/*"]
+[[d1_databases]]
+binding = "DB"
+database_name = "distance-window-db"
+database_id = "d1fba4c9-6bf9-480c-a29c-afa9627453b5"

@@ -1,0 +1,69 @@
+"""Local API and D1-adapter contract tests. No Cloudflare account required."""
+import base64, io, os, sqlite3, tempfile
+from types import SimpleNamespace
+from fastapi.testclient import TestClient
+from src import main
+
+# D1-shaped adapter backed by real SQLite, to exercise the FastAPI cloud routes.
+class Statement:
+    def __init__(self,db,sql):self.db=db;self.sql=sql;self.args=()
+    def bind(self,*args):self.args=args;return self
+    async def first(self):
+        with sqlite3.connect(self.db.path) as c:
+            c.row_factory=sqlite3.Row;row=c.execute(self.sql,self.args).fetchone();return SimpleNamespace(**dict(row)) if row else None
+    async def run(self):
+        with sqlite3.connect(self.db.path) as c:r=c.execute(self.sql,self.args);return SimpleNamespace(meta=SimpleNamespace(changes=r.rowcount))
+class D1:
+    def __init__(self,path):
+        self.path=path
+        with sqlite3.connect(path) as c:c.executescript(open('schema.sql').read())
+    def prepare(self,sql):return Statement(self,sql)
+class CloudScope:
+    def __init__(self,env):self.env=env
+    async def __call__(self,scope,receive,send):
+        await main.app({**scope,'env':self.env},receive,send)
+
+def post(c,path,body,token=None,status=200):
+    r=c.post('/api/'+path,json=body,headers={'Authorization':'Bearer '+token} if token else {});assert r.status_code==status,(path,r.status_code,r.text[:200]);return r.json()
+def read(c,t,v=0):
+    r=c.get('/api/state',params={'version':v},headers={'Authorization':'Bearer '+t});assert r.status_code==200,r.text;return r.json()
+def exercise(c,a,b):
+    t=a['token'];u=b['token']
+    post(c,'update',{'type':'avatar','slot':1,'patch':{'activity':'Sleeping'}},t)
+    assert read(c,u)['state']['avatars'][0]['activity']=='Sleeping'
+    post(c,'update',{'type':'book','slotId':'2','value':{'title':'Our story','author':'Us','color':'#998877'}},u)
+    post(c,'update',{'type':'settings','patch':{'decor':{'wallColor':'#abcdef'}}},t)
+    post(c,'update',{'type':'sticker','slotId':'bed','value':{'kind':'Text','text':'Us','color':'#abcdef','size':1}},u)
+    # Minimal syntactically recognizable JPEG payload for the validator.
+    image='data:image/jpeg;base64,'+base64.b64encode(b'\xff\xd8\xfftest\xff\xd9').decode()
+    post(c,'update',{'type':'photo','frame':'gallery3','data':image},t)
+    post(c,'update',{'type':'gift','gift':{'id':'gift1','kind':'Cherry','spot':'Desk','message':'Hi'}},u)
+    for k in ['Hug','Kiss','Sit on sofa together','Sleep & cuddle']:
+        op={'type':'interaction','value':{'id':k,'kind':k,'status':'pending'}}
+        post(c,'update',op,t)
+        post(c,'update',{'type':'interaction','value':{'id':k,'status':'accepted'}},t,400)
+        post(c,'update',{'type':'interaction','value':{'id':k,'status':'accepted'}},u)
+        assert read(c,t)['state']['interaction']['status']=='accepted'
+        post(c,'update',{'type':'interaction','value':None},u)
+    d=read(c,t);s=d['state'];assert s['photos']['gallery3']==image and s['books']['2']['title']=='Our story' and s['stickers']['bed']['text']=='Us' and s['decor']['wallColor']=='#abcdef' and s['gifts'][0]['from']==1
+    assert read(c,u,d['version'])=={'version':d['version']}
+    assert c.get('/api/state').status_code==401
+    return d
+
+with tempfile.TemporaryDirectory() as td:
+    os.environ['DW_DB_PATH']=td+'/local.sqlite3';main.local_repo=None
+    with TestClient(main.app) as c:
+        assert c.get('/api/health').json()['build']=='1.5'
+        assert c.get('/').status_code==200 and "BUILD='1.5'" in c.get('/').text
+        assert c.get('/src/main.py').status_code==404
+        a=post(c,'create',{'avatar':{'name':'A'}});b=post(c,'join',{'code':a['code'],'avatar':{'name':'B'}})
+        d=exercise(c,a,b);main.local_repo=None;assert read(c,a['token'])==d
+    env=SimpleNamespace(DB=D1(td+'/d1.sqlite3'),DW_MAULIK_KEY='a'*64,DW_HEMAKSHI_KEY='b'*64)
+    with TestClient(CloudScope(env)) as c:
+        assert c.get('/api/config').json()['cloud']
+        post(c,'login',{'slot':0,'key':'bad'},status=401)
+        post(c,'create',{},status=403)
+        a=post(c,'login',{'slot':0,'key':'a'*64});b=post(c,'login',{'slot':1,'key':'b'*64});d=exercise(c,a,b)
+    env.DB=D1(td+'/d1.sqlite3')
+    with TestClient(CloudScope(env)) as c:assert read(c,a['token'])==d
+print('PASS: FastAPI local and simulated D1 cloud authentication, all feature updates, invitation consent, version polling, and persisted data.')

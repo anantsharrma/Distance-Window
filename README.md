@@ -1,0 +1,71 @@
+# The Distance Window V1.5 — FastAPI edition
+
+V1.4 visuals, animated characters, movement, decorating, six photo frames, four sticker positions and 24 bookshelf slots are retained. The application now uses a real FastAPI backend for both local and cloud modes. Local mode uses Uvicorn and SQLite. Cloud mode uses Cloudflare Python Workers and D1; it is invoked on demand rather than running an always-on Uvicorn process. There is no Render-style 15-minute inactivity shutdown, no keep-alive pings, and no laptop required after deployment. Cold starts, platform outages, and free plan limits are still possible. There is no guarantee of uninterrupted or zero-latency service on a free plan.
+
+The proposed Render/PostgreSQL/Supabase/WebSocket architecture was changed to meet the no-idle-suspension and zero-cost priorities. D1 is SQLite-compatible SQL, not PostgreSQL. Cloud sync retains version-aware HTTP polling (approximately every 4.2 seconds while visible; local mode approximately 1.4 seconds). There are no WebSockets in this release. Both users can access the same persistent room with separate keys.
+
+## Local use (Windows)
+
+1. Extract into a new folder and close older local servers.
+2. Install Python 3.10 or newer (https://python.org/downloads/) if missing.
+3. Double-click START-WINDOWS.bat. The first launch installs FastAPI and Uvicorn into a virtual environment, so internet is required initially.
+4. Visit http://127.0.0.1:8315/ and confirm V1.5. Keep the terminal open.
+5. To check the actual API: http://127.0.0.1:8315/api/health should return {"ok":true,"build":"1.5","backend":"FastAPI"}.
+
+You can also open index.html directly as a local demo without installing dependencies. Direct-file mode does not synchronize. Local data is not automatically imported into the cloud. A fresh port also means fresh browser-local storage.
+
+## Free cloud deployment — Windows CMD
+
+1. Create a Cloudflare account at https://dash.cloudflare.com/sign-up. Stay on Workers Free. No paid add-ons or domain purchase is required.
+2. Install Node.js LTS from https://nodejs.org/ and uv using the official Windows instructions at https://docs.astral.sh/uv/getting-started/installation/. Open a NEW CMD after installation. Check `node --version`, `npm --version`, and `uv --version`. Cloudflare's Python worker tooling uses Python 3.13; uv can install it with `uv python install 3.13`.
+3. Extract the ZIP and open CMD in the directory that contains wrangler.toml and pyproject.toml. Use these commands:
+
+    npx wrangler@latest login
+    uv python install 3.13
+    uv sync --python 3.13
+
+4. If you never deployed V1.4, create a D1 database:
+
+    npx wrangler@latest d1 create distance-window-db
+
+   If you already have that database, run `npx wrangler@latest d1 info distance-window-db` instead. Copy its UUID into `wrangler.toml`, replacing REPLACE_WITH_DATABASE_ID. If the CLI adds a binding automatically, keep only one DB binding. Retain the database and Worker names on future upgrades.
+
+5. Initialize the remote database (safe to rerun, does not overwrite an existing world):
+
+    npx wrangler@latest d1 execute distance-window-db --remote --file=./schema.sql
+
+6. Deploy the Python Worker:
+
+    uv run pywrangler deploy
+
+   Use the free workers.dev subdomain if prompted. If asked to choose a paid plan, stop and verify you're using Workers Free. The terminal will print your actual HTTPS address.
+
+7. Generate independent passwords using GENERATE-PRIVATE-KEYS.bat, or `uv run python -c "import secrets; print(secrets.token_hex(32)); print(secrets.token_hex(32))"`. If upgrading an existing V1.4 Worker, you may retain its existing keys instead. Never put them in source code, screenshots, GitHub, or chat. Set the two secrets in your deployed Worker:
+
+    npx wrangler@latest secret put DW_MAULIK_KEY
+    npx wrangler@latest secret put DW_HEMAKSHI_KEY
+
+   Paste each corresponding password when prompted. The two keys must be different and at least 32 characters long.
+
+8. Open the generated HTTPS address, then open Settings. Each person selects their own account and enters their key. Both automatically share one room. Send the other person's key privately. Check `<your URL>/api/health` for build 1.5 and backend FastAPI; `/api/config` should show cloud true. Upload a test photo and check both devices. Open Together and send an invitation to the other account. Close/reopen both browsers to check persistence.
+
+9. Optional: install from Chrome's menu (Install app or Add to Home screen). No VPN or additional app is required. Your laptop may be off.
+
+## Free plan and limitations
+
+Cloudflare Workers Free currently allows 100,000 dynamic requests/day. D1 has daily quotas (5 million rows read, 100,000 rows written), 500 MB per database, and 5 GB total free account storage. Static assets do not consume dynamic requests when served directly. The free runtime has CPU and other limits; heavy requests may fail, especially on large photo-rich states. We cap compressed image payloads and only return the full room on a version change. Two visible single-tab sessions polling every ~4.2 seconds use ~41,143 polls/day plus edits and retries. Background tabs stop polling. Exceeding free quotas can temporarily interrupt the service; stay on Free to avoid automatic paid usage. Consult current official limits before deployment.
+
+- https://developers.cloudflare.com/workers/languages/python/packages/fastapi/
+- https://developers.cloudflare.com/d1/examples/query-d1-from-python-workers/
+- https://developers.cloudflare.com/workers/platform/limits/
+- https://developers.cloudflare.com/d1/platform/pricing/
+
+Photos and stickers are stored as compressed data in the D1 room record, and access is restricted by account tokens. They are not end-to-end encrypted; do not upload sensitive intimate photos. Shared browser state is stored locally on the device; sign out on shared devices. This is a private two-person prototype, not a production multi-tenant system.
+
+## Updates and backup
+
+Keep the same Worker name and database ID. If you edit the top-level frontend, run `uv run python prepare_assets.py` before `uv run pywrangler deploy` to copy assets. Existing D1 V1.4 data uses the same world table and remains compatible. The schema is idempotent. Backup with `npx wrangler@latest d1 export distance-window-db --remote --output=./backup.sql`. Keep backups private.
+
+## Tests performed
+
+`python test_api.py` (requires httpx in addition to local requirements) exercises the actual FastAPI app locally and with a D1-shaped SQLite test adapter: private sign-in, unauthorized access, local pairing, account ownership, avatar updates, all four joint interactions and acceptance rules, gifts, settings, photos, stickers, books, version polling, persistent data after reopening the repository, and private source file access. JavaScript syntax checked using Node. The photo payload in the unit test is a validator fixture, not a visual rendering test. The actual Cloudflare Python runtime, CPU limits, physical phones, Windows launcher, and live deployment have not been tested in this environment.
