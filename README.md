@@ -69,3 +69,21 @@ Keep the same Worker name and database ID. If you edit the top-level frontend, r
 ## Tests performed
 
 `python test_api.py` (requires httpx in addition to local requirements) exercises the actual FastAPI app locally and with a D1-shaped SQLite test adapter: private sign-in, unauthorized access, local pairing, account ownership, avatar updates, all four joint interactions and acceptance rules, gifts, settings, photos, stickers, books, version polling, persistent data after reopening the repository, and private source file access. JavaScript syntax checked using Node. The photo payload in the unit test is a validator fixture, not a visual rendering test. The actual Cloudflare Python runtime, CPU limits, physical phones, Windows launcher, and live deployment have not been tested in this environment.
+
+## Backend structure
+
+The browser renders the room and sends actions to FastAPI. The server resolves the member's avatar slot, validates the action, and saves a versioned JSON document. Clients poll for changes using their last known version.
+
+| Location | Responsibility |
+| --- | --- |
+| `src/main.py` | Uvicorn and Cloudflare Worker entry points. |
+| `src/distance_window/application.py` | Assemble FastAPI, routes, and error handlers. |
+| `routes/api.py`, `routes/http.py`, `routes/assets.py` | Dispatch API requests, handle JSON and errors, and serve local frontend assets. |
+| `services/auth.py` | Verify account keys and resolve member tokens. |
+| `services/rooms.py` | Coordinate room creation, joining, polling, and version-checked update retries. |
+| `services/world.py`, `services/validation.py` | Define initial state, validate input, and apply gifts, decor, invitations, and other room actions. |
+| `database/provider.py` | Choose local SQLite or the Worker D1 binding. |
+| `database/sqlite.py`, `database/d1.py`, `database/encoding.py` | Read and write room data, check versions on update, and enforce encoded state limits. |
+| `config.py`, `errors.py` | Shared settings, response headers, and application errors. |
+
+Backend subdirectories are relative to src/distance_window/. The browser client lives in index.html. Run prepare_assets.py after editing the root frontend assets to refresh public/. Run python test_api.py to exercise local SQLite and simulated D1 through the HTTP API.

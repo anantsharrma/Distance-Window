@@ -3,6 +3,7 @@ import base64, io, os, sqlite3, tempfile
 from types import SimpleNamespace
 from fastapi.testclient import TestClient
 from src import main
+from src.distance_window.database import provider
 
 # D1-shaped adapter backed by real SQLite, to exercise the FastAPI cloud routes.
 class Statement:
@@ -51,13 +52,13 @@ def exercise(c,a,b):
     return d
 
 with tempfile.TemporaryDirectory() as td:
-    os.environ['DW_DB_PATH']=td+'/local.sqlite3';main.local_repo=None
+    os.environ['DW_DB_PATH']=td+'/local.sqlite3';provider.local_repo=None
     with TestClient(main.app) as c:
         assert c.get('/api/health').json()['build']=='1.5'
         assert c.get('/').status_code==200 and "BUILD='1.5'" in c.get('/').text
         assert c.get('/src/main.py').status_code==404
         a=post(c,'create',{'avatar':{'name':'A'}});b=post(c,'join',{'code':a['code'],'avatar':{'name':'B'}})
-        d=exercise(c,a,b);main.local_repo=None;assert read(c,a['token'])==d
+        d=exercise(c,a,b);provider.local_repo=None;assert read(c,a['token'])==d
     env=SimpleNamespace(DB=D1(td+'/d1.sqlite3'),DW_MAULIK_KEY='a'*64,DW_HEMAKSHI_KEY='b'*64)
     with TestClient(CloudScope(env)) as c:
         assert c.get('/api/config').json()['cloud']

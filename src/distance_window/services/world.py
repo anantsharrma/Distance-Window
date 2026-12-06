@@ -1,0 +1,188 @@
+import copy
+import time
+
+from ..errors import APIError
+from .validation import (
+    avatar_patch,
+    book_patch,
+    decor_patch,
+    photo_data,
+    require_dict,
+    short,
+    sticker_patch,
+)
+
+BASE = [
+    dict(
+        name="You",
+        skin="#dca17e",
+        hair="#42312f",
+        shirt="#779eac",
+        pants="#514b69",
+        style="Short",
+        glasses=False,
+        activity="Studying",
+        availability="Quiet time",
+        custom="",
+        until=0,
+    ),
+    dict(
+        name="Partner",
+        skin="#e7b394",
+        hair="#513839",
+        shirt="#c58b9f",
+        pants="#625070",
+        style="Long",
+        glasses=False,
+        activity="Listening to music",
+        availability="Free to talk",
+        custom="",
+        until=0,
+    ),
+]
+
+KINDS = {"Cherry", "Flower", "Still Here", "Note", "Coffee"}
+TOGETHER = {
+    "Wave",
+    "Hug",
+    "Hold hands",
+    "Sit together",
+    "Sit on sofa together",
+    "Sleep & cuddle",
+    "Kiss",
+    "Dance",
+    "Study together",
+}
+FRAMES = {"sofa", "little", "desk", "gallery1", "gallery2", "gallery3"}
+STICKERS = {"accent", "bed", "cabinet", "door"}
+
+
+def duration(kind):
+    return {
+        "Sleep & cuddle": 28800000,
+        "Sit on sofa together": 1800000,
+        "Sit together": 1800000,
+        "Kiss": 22000,
+    }.get(kind, 45000)
+
+
+def initial(cloud=False):
+    s = dict(
+        avatars=copy.deepcopy(BASE),
+        gifts=[],
+        photos={},
+        stickers={},
+        books={},
+        theme="Night",
+        lamp=True,
+        interaction=None,
+        decor={},
+    )
+    if cloud:
+        s["avatars"][0]["name"] = "Maulik"
+        s["avatars"][1]["name"] = "Hemakshi"
+    return s
+
+
+def apply(s, d, slot):
+    op = d.get("type")
+    now = int(time.time() * 1000)
+    if op == "avatar":
+        s["avatars"][slot].update(avatar_patch(require_dict(d.get("patch"))))
+    elif op == "gift":
+        g = require_dict(d.get("gift"))
+        kind = g.get("kind")
+        spot = g.get("spot")
+        gid = short(g.get("id"), 40)
+        if (
+            kind not in KINDS
+            or spot not in ("Windowsill", "Desk", "Bedside")
+            or not gid
+        ):
+            raise APIError("Invalid gift")
+        if not any(x["id"] == gid for x in s["gifts"]):
+            if len(s["gifts"]) >= 60:
+                raise APIError("Room is full")
+            s["gifts"].append(
+                {
+                    "id": gid,
+                    "kind": kind,
+                    "spot": spot,
+                    "from": slot,
+                    "message": short(g.get("message"), 220),
+                    "created": now,
+                }
+            )
+    elif op == "remove":
+        s["gifts"] = [g for g in s["gifts"] if g["id"] != d.get("id")]
+    elif op == "photo":
+        f = d.get("frame")
+        if f not in FRAMES:
+            raise APIError("Unknown photo frame")
+        data = photo_data(d.get("data"))
+        photos = s.setdefault("photos", {})
+        if data is None:
+            photos.pop(f, None)
+        else:
+            photos[f] = data
+    elif op in ("sticker", "book"):
+        f = d.get("slotId")
+        value = d.get("value")
+        if not isinstance(f, str) or (
+            f not in STICKERS
+            if op == "sticker"
+            else f not in {str(i) for i in range(24)}
+        ):
+            raise APIError("Invalid slot")
+        items = s.setdefault("stickers" if op == "sticker" else "books", {})
+        if value is None:
+            items.pop(f, None)
+        else:
+            items[f] = (sticker_patch if op == "sticker" else book_patch)(value)
+    elif op == "settings":
+        p = require_dict(d.get("patch"))
+        if p.get("theme") in ("Auto", "Morning", "Day", "Evening", "Night"):
+            s["theme"] = p["theme"]
+        if isinstance(p.get("lamp"), bool):
+            s["lamp"] = p["lamp"]
+        if "decor" in p:
+            s.setdefault("decor", {}).update(decor_patch(p["decor"]))
+    elif op == "interaction":
+        x = d.get("value")
+        old = s.get("interaction")
+        if x is None:
+            s["interaction"] = None
+        elif (
+            isinstance(x, dict)
+            and x.get("status") == "pending"
+            and x.get("kind") in TOGETHER
+            and short(x.get("id"), 40)
+            and (
+                not old
+                or old.get("status") == "accepted"
+                and old.get("until", 0) <= now
+            )
+        ):
+            s["interaction"] = {
+                "id": short(x["id"], 40),
+                "kind": x["kind"],
+                "status": "pending",
+                "until": 0,
+                "from": slot,
+            }
+        elif (
+            isinstance(x, dict)
+            and x.get("status") == "accepted"
+            and old
+            and old["status"] == "pending"
+            and old["from"] != slot
+            and old["id"] == x.get("id")
+        ):
+            old.update(
+                status="accepted", started=now, until=now + duration(old["kind"])
+            )
+        else:
+            raise APIError("Invalid invitation")
+    else:
+        raise APIError("Unknown action")
+    return s
