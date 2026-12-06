@@ -4,7 +4,7 @@ from ..config import BUILD
 from ..database.provider import cloud, repository
 from ..errors import APIError
 from ..services import accounts
-from ..services.auth import auth, login
+from ..services.auth import auth
 from ..services.rooms import enter, read_state, update
 from .http import parse, reply
 
@@ -36,8 +36,6 @@ async def post(action: str, req: Request):
         if cloud(req) and action == "logout":
             await repo.end_session(accounts.digest(token))
             return reply({"ok": True})
-        if action == "login":
-            return reply(await login(req, repo, d))
         if action in ("create", "join"):
             if cloud(req):
                 if not token:

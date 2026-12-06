@@ -59,21 +59,25 @@ with tempfile.TemporaryDirectory() as td:
         assert c.get('/src/main.py').status_code==404
         a=post(c,'create',{'avatar':{'name':'A'}});b=post(c,'join',{'code':a['code'],'avatar':{'name':'B'}})
         d=exercise(c,a,b);provider.local_repo=None;assert read(c,a['token'])==d
-    env=SimpleNamespace(DB=D1(td+'/d1.sqlite3'),DW_MAULIK_KEY='a'*64,DW_HEMAKSHI_KEY='b'*64)
+    env = SimpleNamespace(DB=D1(td+'/d1.sqlite3'), DW_MAULIK_KEY='a'*64, DW_HEMAKSHI_KEY='b'*64)
     with TestClient(CloudScope(env)) as c:
-        assert c.get('/api/config').json()['cloud']
-        post(c,'login',{'slot':0,'key':'bad'},status=401)
-        post(c,'create',{},status=403)
-        a=post(c,'login',{'slot':0,'key':'a'*64});b=post(c,'login',{'slot':1,'key':'b'*64});d=exercise(c,a,b)
-    env.DB=D1(td+'/d1.sqlite3')
-    with TestClient(CloudScope(env)) as c:assert read(c,a['token'])==d
-print('PASS: FastAPI local and simulated D1 cloud authentication, all feature updates, invitation consent, version polling, and persisted data.')
+        post(c,'login',{'slot':0,'key':'a'*64},status=404)
+        import hashlib
+        old_token = hashlib.sha256(('distance-window-session-v1:'+'a'*64).encode()).hexdigest()
+        assert c.get('/api/state',headers={'Authorization':'Bearer '+old_token}).status_code == 401
 
 with tempfile.TemporaryDirectory() as td:
     env = SimpleNamespace(DB=D1(td + '/accounts.sqlite3'))
     with TestClient(CloudScope(env)) as c:
         def credentials(name):
-            return {'username': name, 'password': 'a-long-test-passphrase'}
+            return {'username': name, 'password': 'A-long-test-passphrase7'}
+        for invalid in ("Short7a", "nocapitals123", "NOLOWERCASE123", "MissingAnyDigit", "A7a" + "x" * 126):
+            post(c, 'register', {'username':'alice','password':invalid}, status=400)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            outcomes = list(workers.map(lambda name: c.post('/api/register', json=credentials(name)).status_code,
+                                        ['CaseTest', ' CASETEST ']))
+        assert sorted(outcomes) == [200, 409]
         alice, bob, cara = [post(c, 'register', credentials(n)) for n in ('alice','bob','cara')]
         assert alice['code'] is None
         post(c, 'register', credentials('ALICE'), status=409)

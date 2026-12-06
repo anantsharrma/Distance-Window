@@ -66,7 +66,7 @@ def duration(kind):
     }.get(kind, 45000)
 
 
-def initial(cloud=False):
+def initial():
     s = dict(
         avatars=copy.deepcopy(BASE),
         gifts=[],
@@ -78,9 +78,6 @@ def initial(cloud=False):
         interaction=None,
         decor={},
     )
-    if cloud:
-        s["avatars"][0]["name"] = "Maulik"
-        s["avatars"][1]["name"] = "Hemakshi"
     return s
 
 

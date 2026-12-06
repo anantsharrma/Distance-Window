@@ -1,5 +1,3 @@
-from ..config import ROOM
-from ..services.world import initial
 from .encoding import encode
 
 
@@ -9,32 +7,11 @@ class D1Repository:
     def __init__(self, db):
         self.db = db
 
-    async def init(self):
-        await (
-            self.db.prepare(
-                "INSERT OR IGNORE INTO world (id,state,version) VALUES (1,?,1)"
-            )
-            .bind(encode(initial(True)))
-            .run()
-        )
-
-    async def read(self, code=ROOM, version_only=False):
-        sql = (
-            "SELECT version FROM world WHERE id=1"
-            if version_only
-            else "SELECT state,version FROM world WHERE id=1"
-        )
-        if code == ROOM:
-            row = await self.db.prepare(sql).first()
-        else:
-            columns = "version" if version_only else "state,version"
-            row = (
-                await self.db.prepare(
-                    f"SELECT {columns} FROM account_rooms WHERE code=?"
-                )
-                .bind(code)
-                .first()
-            )
+    async def read(self, code, version_only=False):
+        columns = "version" if version_only else "state,version"
+        row = await self.db.prepare(
+            f"SELECT {columns} FROM account_rooms WHERE code=?"
+        ).bind(code).first()
         if row is None:
             return None
         return {
@@ -43,23 +20,10 @@ class D1Repository:
         }
 
     async def cas(self, code, v, s):
-        if code != ROOM:
-            result = (
-                await self.db.prepare(
-                    "UPDATE account_rooms SET state=?,version=version+1 WHERE code=? AND version=?"
-                )
-                .bind(encode(s), code, v)
-                .run()
-            )
-            return int(result.meta.changes) == 1
-        r = (
-            await self.db.prepare(
-                "UPDATE world SET state=?,version=version+1 WHERE id=1 AND version=?"
-            )
-            .bind(encode(s), v)
-            .run()
-        )
-        return int(r.meta.changes) == 1
+        result = await self.db.prepare(
+            "UPDATE account_rooms SET state=?,version=version+1 WHERE code=? AND version=?"
+        ).bind(encode(s), code, v).run()
+        return int(result.meta.changes) == 1
 
     async def account(self, username):
         return (

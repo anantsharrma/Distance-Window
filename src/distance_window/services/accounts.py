@@ -69,15 +69,14 @@ async def authenticate(repo, data, register):
     username = data.get("username")
     password = data.get("password")
     username = username.strip().lower() if isinstance(username, str) else ""
-    if (
-        not re.fullmatch("[a-z0-9_]{3,32}", username)
-        or not isinstance(password, str)
-        or not 10 <= len(password) <= 128
-    ):
-        raise APIError(
-            "Use a 3–32 character username (letters, numbers, underscores) and a 10–128 character password"
-        )
+    if not re.fullmatch("[a-z0-9_]{3,32}", username):
+        raise APIError("Use 3–32 letters, numbers, or underscores for your username")
+    if not isinstance(password, str) or not 1 <= len(password) <= 128:
+        raise APIError("Enter a password of up to 128 characters")
     if register:
+        if not (len(password) >= 12 and re.search("[a-z]", password)
+                and re.search("[A-Z]", password) and re.search("[0-9]", password)):
+            raise APIError("Use 12–128 characters with an uppercase letter, a lowercase letter, and a number")
         salt = secrets.token_hex(16)
         verifier = await password_hash(password, salt)
         if not await repo.add_account(username, salt, verifier):

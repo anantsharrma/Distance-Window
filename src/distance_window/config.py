@@ -1,5 +1,4 @@
 BUILD = "1.5"
-ROOM = "OUR-WORLD"
 
 HEADERS = {
     "Cache-Control": "no-store",

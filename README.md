@@ -40,18 +40,11 @@ You can also open index.html directly as a local demo without installing depende
 
    Use the free workers.dev subdomain if prompted. If asked to choose a paid plan, stop and verify you're using Workers Free. The terminal will print your actual HTTPS address.
 
-7. Optional, for the original two-account private room only. Generate independent passwords using GENERATE-PRIVATE-KEYS.bat, or `uv run python -c "import secrets; print(secrets.token_hex(32)); print(secrets.token_hex(32))"`. If upgrading an existing V1.4 Worker, you may retain its existing keys instead. Never put them in source code, screenshots, GitHub, or chat. Set the two secrets in your deployed Worker:
-
-    npx wrangler@latest secret put DW_MAULIK_KEY
-    npx wrangler@latest secret put DW_HEMAKSHI_KEY
-
-   Paste each corresponding password when prompted. The two keys must be different and at least 32 characters long.
-
-8. Open the deployed website and go to Settings. Each person chooses a username and password and selects **Create account**. One chooses **Create shared room** and gives the pair code to the other, who enters it and selects **Join shared room**. Each account belongs to one room. Existing private-key users can continue using **Existing private room** for their original world.
+7. Open the deployed website and go to Settings. Each person chooses a username and password and selects **Create account**. One chooses **Create shared room** and gives the pair code to the other, who enters it and selects **Join shared room**. Each account belongs to one room. Usernames are unique across all accounts, ignoring capitalization. New passwords need 12–128 characters including an uppercase letter, a lowercase letter, and a number.
 
    D1 stores memberships and room state, including when everyone is offline. The browser remembers the session and caches the latest room. Reopening the website or installed phone app restores the session when its browser storage is available. On a new phone, after clearing site data, or if the installed app uses separate storage, sign in with the same username and password to recover the room. Sign-out ends that device session. Opening and synchronizing the app requires connectivity.
 
-9. Optional: install from Chrome's menu (Install app or Add to Home screen). No VPN or additional app is required. Your laptop may be off.
+8. Optional: install from Chrome's menu (Install app or Add to Home screen). No VPN or additional app is required. Your laptop may be off.
 
 ## Free plan and limitations
 
@@ -66,11 +59,11 @@ Photos and stickers are stored as compressed data in the D1 room record, and acc
 
 ## Updates and backup
 
-Keep the same Worker name and database ID. If you edit the top-level frontend, run `uv run python prepare_assets.py` before `uv run pywrangler deploy` to copy assets. Existing D1 V1.4 data uses the same world table and remains compatible. The schema is idempotent. Backup with `npx wrangler@latest d1 export distance-window-db --remote --output=./backup.sql`. Keep backups private.
+Keep the same Worker name and database ID. If you edit the top-level frontend, run `uv run python prepare_assets.py` before `uv run pywrangler deploy` to copy assets. The schema is idempotent. Backup with `npx wrangler@latest d1 export distance-window-db --remote --output=./backup.sql`. Keep backups private.
 
 ## Tests performed
 
-`python test_api.py` (requires httpx in addition to local requirements) exercises the actual FastAPI app locally and with a D1-shaped SQLite test adapter: private sign-in, unauthorized access, local pairing, account ownership, avatar updates, all four joint interactions and acceptance rules, gifts, settings, photos, stickers, books, version polling, persistent data after reopening the repository, and private source file access. JavaScript syntax checked using Node. The photo payload in the unit test is a validator fixture, not a visual rendering test. The actual Cloudflare Python runtime, CPU limits, physical phones, Windows launcher, and live deployment have not been tested in this environment.
+`python test_api.py` (requires httpx in addition to local requirements) exercises the actual FastAPI app locally and with a D1-shaped SQLite test adapter: account sign-in, unauthorized access, local pairing, account ownership, avatar updates, all four joint interactions and acceptance rules, gifts, settings, photos, stickers, books, version polling, persistent data after reopening the repository, and private source file access. JavaScript syntax checked using Node. The photo payload in the unit test is a validator fixture, not a visual rendering test. The actual Cloudflare Python runtime, CPU limits, physical phones, Windows launcher, and live deployment have not been tested in this environment.
 
 ## Backend structure
 
@@ -81,7 +74,7 @@ The browser renders the room and sends actions to FastAPI. The server resolves t
 | `src/main.py` | Uvicorn and Cloudflare Worker entry points. |
 | `src/distance_window/application.py` | Assemble FastAPI, routes, and error handlers. |
 | `routes/api.py`, `routes/http.py`, `routes/assets.py` | Dispatch API requests, handle JSON and errors, and serve local frontend assets. |
-| `services/auth.py` | Verify account keys and resolve member tokens. |
+| `services/auth.py` | Resolve account sessions and room membership. |
 | `services/rooms.py` | Coordinate room creation, joining, polling, and version-checked update retries. |
 | `services/world.py`, `services/validation.py` | Define initial state, validate input, and apply gifts, decor, invitations, and other room actions. |
 | `database/provider.py` | Choose local SQLite or the Worker D1 binding. |

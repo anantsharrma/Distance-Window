@@ -1,10 +1,9 @@
-CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY CHECK (id=1), state TEXT NOT NULL, version INTEGER NOT NULL);
-
 CREATE TABLE IF NOT EXISTS accounts (
     username TEXT PRIMARY KEY,
     password_hash TEXT NOT NULL,
     salt TEXT NOT NULL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS accounts_username_nocase ON accounts(username COLLATE NOCASE);
 CREATE TABLE IF NOT EXISTS sessions (
     digest TEXT PRIMARY KEY,
     username TEXT NOT NULL REFERENCES accounts(username)
