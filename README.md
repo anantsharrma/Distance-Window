@@ -2,7 +2,7 @@
 
 V1.4 visuals, animated characters, movement, decorating, six photo frames, four sticker positions and 24 bookshelf slots are retained. The application now uses a real FastAPI backend for both local and cloud modes. Local mode uses Uvicorn and SQLite. Cloud mode uses Cloudflare Python Workers and D1; it is invoked on demand rather than running an always-on Uvicorn process. There is no Render-style 15-minute inactivity shutdown, no keep-alive pings, and no laptop required after deployment. Cold starts, platform outages, and free plan limits are still possible. There is no guarantee of uninterrupted or zero-latency service on a free plan.
 
-The proposed Render/PostgreSQL/Supabase/WebSocket architecture was changed to meet the no-idle-suspension and zero-cost priorities. D1 is SQLite-compatible SQL, not PostgreSQL. Cloud sync retains version-aware HTTP polling (approximately every 4.2 seconds while visible; local mode approximately 1.4 seconds). There are no WebSockets in this release. Both users can access the same persistent room with separate keys.
+The proposed Render/PostgreSQL/Supabase/WebSocket architecture was changed to meet the no-idle-suspension and zero-cost priorities. D1 is SQLite-compatible SQL, not PostgreSQL. Cloud sync retains version-aware HTTP polling (approximately every 4.2 seconds while visible; local mode approximately 1.4 seconds). There are no WebSockets in this release. Anyone can register a personal account and pair with one partner. Each pair has its own persistent room.
 
 ## Local use (Windows)
 
@@ -40,14 +40,16 @@ You can also open index.html directly as a local demo without installing depende
 
    Use the free workers.dev subdomain if prompted. If asked to choose a paid plan, stop and verify you're using Workers Free. The terminal will print your actual HTTPS address.
 
-7. Generate independent passwords using GENERATE-PRIVATE-KEYS.bat, or `uv run python -c "import secrets; print(secrets.token_hex(32)); print(secrets.token_hex(32))"`. If upgrading an existing V1.4 Worker, you may retain its existing keys instead. Never put them in source code, screenshots, GitHub, or chat. Set the two secrets in your deployed Worker:
+7. Optional, for the original two-account private room only. Generate independent passwords using GENERATE-PRIVATE-KEYS.bat, or `uv run python -c "import secrets; print(secrets.token_hex(32)); print(secrets.token_hex(32))"`. If upgrading an existing V1.4 Worker, you may retain its existing keys instead. Never put them in source code, screenshots, GitHub, or chat. Set the two secrets in your deployed Worker:
 
     npx wrangler@latest secret put DW_MAULIK_KEY
     npx wrangler@latest secret put DW_HEMAKSHI_KEY
 
    Paste each corresponding password when prompted. The two keys must be different and at least 32 characters long.
 
-8. Open the generated HTTPS address, then open Settings. Each person selects their own account and enters their key. Both automatically share one room. Send the other person's key privately. Check `<your URL>/api/health` for build 1.5 and backend FastAPI; `/api/config` should show cloud true. Upload a test photo and check both devices. Open Together and send an invitation to the other account. Close/reopen both browsers to check persistence.
+8. Open the deployed website and go to Settings. Each person chooses a username and password and selects **Create account**. One chooses **Create shared room** and gives the pair code to the other, who enters it and selects **Join shared room**. Each account belongs to one room. Existing private-key users can continue using **Existing private room** for their original world.
+
+   D1 stores memberships and room state, including when everyone is offline. The browser remembers the session and caches the latest room. Reopening the website or installed phone app restores the session when its browser storage is available. On a new phone, after clearing site data, or if the installed app uses separate storage, sign in with the same username and password to recover the room. Sign-out ends that device session. Opening and synchronizing the app requires connectivity.
 
 9. Optional: install from Chrome's menu (Install app or Add to Home screen). No VPN or additional app is required. Your laptop may be off.
 

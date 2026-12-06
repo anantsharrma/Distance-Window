@@ -68,3 +68,33 @@ with tempfile.TemporaryDirectory() as td:
     env.DB=D1(td+'/d1.sqlite3')
     with TestClient(CloudScope(env)) as c:assert read(c,a['token'])==d
 print('PASS: FastAPI local and simulated D1 cloud authentication, all feature updates, invitation consent, version polling, and persisted data.')
+
+with tempfile.TemporaryDirectory() as td:
+    env = SimpleNamespace(DB=D1(td + '/accounts.sqlite3'))
+    with TestClient(CloudScope(env)) as c:
+        def credentials(name):
+            return {'username': name, 'password': 'a-long-test-passphrase'}
+        alice, bob, cara = [post(c, 'register', credentials(n)) for n in ('alice','bob','cara')]
+        assert alice['code'] is None
+        post(c, 'register', credentials('ALICE'), status=409)
+        post(c, 'signin', {**credentials('alice'), 'password':'wrong-password'}, status=401)
+        ta, tb, tc = [person['token'] for person in (alice,bob,cara)]
+        assert c.get('/api/state', headers={'Authorization':'Bearer '+tb}).status_code == 403
+        a = post(c, 'create', {}, ta)
+        assert post(c, 'create', {}, ta)['code'] == a['code']
+        post(c, 'join', {'code':'invalid'}, tb, 409)
+        b = post(c, 'join', {'code':a['code'].lower()}, tb)
+        post(c, 'join', {'code':a['code']}, tc, 409)
+        saved = exercise(c, {**a,'token':ta}, {**b,'token':tb})
+        other = post(c, 'create', {}, tc)
+        assert other['code'] != a['code'] and not read(c,tc)['state']['gifts']
+        post(c, 'join', {'code':other['code']}, tb, 409)
+        post(c, 'logout', {}, ta)
+        post(c, 'session', {}, ta, 401)
+    env.DB = D1(td + '/accounts.sqlite3')
+    with TestClient(CloudScope(env)) as c:
+        assert post(c, 'session', {}, tb)['state'] == saved['state']
+        again = post(c, 'signin', credentials('ALICE'))
+        assert again['code'] == a['code'] and again['slot'] == 0
+        assert read(c,again['token']) == saved
+print('PASS: account registration, room isolation, capacity, restart, sign-out, and cross-device sign-in.')

@@ -1,1 +1,35 @@
 CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY CHECK (id=1), state TEXT NOT NULL, version INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS accounts (
+    username TEXT PRIMARY KEY,
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    digest TEXT PRIMARY KEY,
+    username TEXT NOT NULL REFERENCES accounts(username)
+);
+CREATE TABLE IF NOT EXISTS account_rooms (
+    code TEXT PRIMARY KEY,
+    owner TEXT NOT NULL UNIQUE REFERENCES accounts(username),
+    state TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS members (
+    username TEXT PRIMARY KEY REFERENCES accounts(username),
+    code TEXT NOT NULL REFERENCES account_rooms(code),
+    slot INTEGER NOT NULL CHECK (slot IN (0, 1)),
+    UNIQUE(code, slot)
+);
+CREATE TRIGGER IF NOT EXISTS add_room_owner AFTER INSERT ON account_rooms
+BEGIN
+    INSERT INTO members(username, code, slot) VALUES (NEW.owner, NEW.code, 0);
+END;
+CREATE TRIGGER IF NOT EXISTS name_joining_member AFTER INSERT ON members
+WHEN NEW.slot = 1
+BEGIN
+    UPDATE account_rooms
+       SET state = json_set(state, '$.avatars[1].name', substr(NEW.username,1,24)),
+           version = version + 1
+     WHERE code = NEW.code;
+END;

@@ -1,3 +1,4 @@
+from .accounts import identity
 import hashlib
 import hmac
 import json
@@ -19,11 +20,18 @@ def keys_for(req):
     return keys
 
 
-def auth(req, repo):
+async def auth(req, repo):
     token = req.headers.get("Authorization", "").removeprefix("Bearer ")
-    if len(token) > 128:
+    if not token or len(token) > 128:
         raise APIError("Invalid connection token", 401)
     if cloud(req):
+        if token.startswith("dw_"):
+            person = await identity(repo, token)
+            if not person.code:
+                raise APIError("Create or join a room first", 403)
+            return person.code, int(person.slot)
+        if len(token) != 64 or not getattr(req.scope["env"], "DW_MAULIK_KEY", None):
+            raise APIError("Invalid connection token", 401)
         for i, k in enumerate(keys_for(req)):
             if hmac.compare_digest(token.encode(), token_for(k).encode()):
                 return ROOM, i
