@@ -34,3 +34,9 @@ BEGIN
            version = version + 1
      WHERE code = NEW.code;
 END;
+
+CREATE TABLE IF NOT EXISTS letter_parts (
+    room TEXT NOT NULL, sender INTEGER NOT NULL, letter TEXT NOT NULL,
+    part INTEGER NOT NULL, body TEXT NOT NULL, written INTEGER DEFAULT (unixepoch()),
+    PRIMARY KEY(room,sender,letter,part)
+) WITHOUT ROWID;

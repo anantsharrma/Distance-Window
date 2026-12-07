@@ -18,6 +18,9 @@ async def assets(path: str, req: Request):
     path = path or "index.html"
     if path not in {
         "index.html",
+        "letters.js",
+        "keepsakes.js",
+        "letter-style.css",
         "manifest.webmanifest",
         "sw.js",
         "icon.svg",

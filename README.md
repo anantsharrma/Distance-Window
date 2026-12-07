@@ -82,3 +82,9 @@ The browser renders the room and sends actions to FastAPI. The server resolves t
 | `config.py`, `errors.py` | Shared settings, response headers, and application errors. |
 
 Backend subdirectories are relative to src/distance_window/. The browser client lives in index.html. Run prepare_assets.py after editing the root frontend assets to refresh public/. Run python test_api.py to exercise local SQLite and simulated D1 through the HTTP API.
+
+## Gifts and letters
+
+Open **Leave a gift → Write a letter**, write your message, and tap the room map to choose a clear floor spot or writing surface. Select **Seal & leave**. Either member can tap the envelope or select it in the gifts panel to walk over, pick it up and read. The letter stays in the room for rereading. Arrow keys move the placement cursor when the map has focus.
+
+Letter text is sent in ordered pieces and fetched when opened. Only sealed envelope locations and small descriptors travel with room polling. There is no application character limit on a letter. Device memory and the database storage quota still apply. In a standalone demo the browser stores letter text in IndexedDB. Shared rooms use SQLite locally and D1 on Cloudflare.

@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request
 from ..config import BUILD
 from ..database.provider import cloud, repository
 from ..errors import APIError
-from ..services import accounts
+from ..services import accounts, letters
 from ..services.auth import auth
 from ..services.rooms import enter, read_state, update
 from .http import parse, reply
@@ -76,6 +76,11 @@ async def post(action: str, req: Request):
                 return reply(await accounts.pair(repo, token, action, d))
 
             return reply(enter(action, repo, d))
+        if action in ("letter-part", "letter-place", "letter-read"):
+            code, slot = await auth(req, repo)
+            if req.headers.get("x-dw-room", code) != code:
+                raise APIError("Room changed", 409)
+            return reply(await letters.handle(repo, code, slot, action, d))
         if action == "update":
             code, slot = await auth(req, repo)
 

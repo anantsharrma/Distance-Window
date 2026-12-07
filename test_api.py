@@ -131,3 +131,34 @@ with tempfile.TemporaryDirectory() as td:
             db.execute("UPDATE web_sessions SET expires_at=0")
         post(c,'session',{},again['token'],401)
 print('PASS: account registration, room isolation, capacity, restart, sign-out, and cross-device sign-in.')
+
+def check_letters(client, owner, recipient, outsider):
+    data = {'id':'ef'*16}
+    contents = ('A little thought 🌸\n' * 7500) + 'Love, always.'
+    chunks = [contents[i:i+7000] for i in range(0,len(contents),7000)]
+    post(client,'letter-part',{**data,'part':2,'body':'out of order'},owner,409)
+    for i,chunk in enumerate(chunks):
+        post(client,'letter-part',{**data,'part':i,'body':chunk},owner)
+    post(client,'letter-part',{**data,'part':0,'body':chunks[0]},owner)
+    post(client,'letter-part',{**data,'part':0,'body':'changed'},owner,409)
+    query = {**data, 'sender':0, 'part':0}
+    post(client,'letter-read',query,recipient,404)
+    position = {**data,'part':len(chunks)-1,'x':0,'y':.084,'z':1.3}
+    first=post(client,'letter-place',position,owner)
+    assert post(client,'letter-place',position,owner)==first
+    assert read(client,recipient)['state']['letters']==[first]
+    post(client,'letter-read',query,outsider,404)
+    actual=''.join(post(client,'letter-read',{**query,'part':i},recipient)['body'] for i in range(len(chunks)))
+    assert actual==contents
+
+with tempfile.TemporaryDirectory() as td:
+    os.environ['DW_DB_PATH']=td+'/local.sqlite3';provider.local_repo=None
+    with TestClient(main.app) as c:
+        owner=post(c,'create',{});partner=post(c,'join',{'code':owner['code']});other=post(c,'create',{})
+        check_letters(c,owner['token'],partner['token'],other['token'])
+    env=SimpleNamespace(DB=D1(td+'/d1.sqlite3'),AUTH_LIMIT=Limiter())
+    with TestClient(CloudScope(env)) as c:
+        a,b,x=[post(c,'register',credentials(name))['token'] for name in ('sun','moon','sky')]
+        room=post(c,'create',{},a);post(c,'join',{'code':room['code']},b);post(c,'create',{},x)
+        check_letters(c,a,b,x)
+print('PASS: long Unicode letters, retries, partial delivery and room isolation on both backends.')

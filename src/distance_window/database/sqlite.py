@@ -1,3 +1,4 @@
+from . import letters
 import hmac
 import json
 import secrets
@@ -22,6 +23,7 @@ class SQLiteRepository:
         )
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.path, timeout=15) as c:
+            c.execute(letters.TABLE)
             c.execute(
                 "CREATE TABLE IF NOT EXISTS rooms (code TEXT PRIMARY KEY,t0 TEXT NOT NULL,t1 TEXT,state TEXT NOT NULL,version INTEGER NOT NULL)"
             )
@@ -85,3 +87,19 @@ class SQLiteRepository:
         if not token or not row:
             raise APIError("Invalid connection token", 401)
         return row["code"], 0 if hmac.compare_digest(row["t0"], token) else 1
+
+    async def letter_part(self, room, sender, letter, part, body=None):
+        key = (room, sender, letter, part)
+        with self.connect() as connection:
+            if body is not None and part == 0:
+                connection.execute(letters.prune_drafts("rooms", "code"), (room, sender, letter))
+            if body is not None:
+                connection.execute(letters.INSERT, (*key, body, part, *key[:3], part-1))
+            row = connection.execute(letters.READ, key).fetchone()
+            return row["body"] if row else None
+
+    async def published_piece(self, room, sender, letter, part):
+        sql = letters.read_published("rooms", "code")
+        with self.connect() as connection:
+            row = connection.execute(sql, (room, sender, letter, part)).fetchone()
+            return row["body"] if row else None

@@ -1,3 +1,4 @@
+from . import letters
 from .encoding import encode
 
 
@@ -80,3 +81,17 @@ class D1Repository:
             .bind(username, code)
             .run()
         )
+
+    async def letter_part(self, room, sender, letter, part, body=None):
+        key = (room, sender, letter, part)
+        if body is not None and part == 0:
+            await self.db.prepare(letters.prune_drafts("account_rooms", "code")).bind(room, sender, letter).run()
+        if body is not None:
+            await self.db.prepare(letters.INSERT).bind(*key, body, part, *key[:3], part-1).run()
+        row = await self.db.prepare(letters.READ).bind(*key).first()
+        return str(row.body) if row is not None else None
+
+    async def published_piece(self, room, sender, letter, part):
+        sql = letters.read_published("account_rooms", "code")
+        row = await self.db.prepare(sql).bind(room, sender, letter, part).first()
+        return str(row.body) if row is not None else None
