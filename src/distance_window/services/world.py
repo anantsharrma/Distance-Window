@@ -148,6 +148,9 @@ def apply(s, d, slot):
         x = d.get("value")
         old = s.get("interaction")
         if x is None:
+            if "expectedId" in d and (not old or old["id"] != d["expectedId"]
+                                      or old["status"] != d.get("expectedStatus")):
+                raise APIError("This invitation has already changed", 409)
             s["interaction"] = None
         elif (
             isinstance(x, dict)

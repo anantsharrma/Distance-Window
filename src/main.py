@@ -5,8 +5,17 @@ else:
 
 try:
     from workers import asgi
-
-    Default = asgi.entrypoint(app)
 except ImportError:
-    # Normal CPython/Uvicorn for local development.
-    pass
+    pass  # Normal CPython/Uvicorn for local development.
+else:
+    from urllib.parse import urlsplit
+    from distance_window.live import InvitationRoom, subscribe
+
+    class Default(asgi.entrypoint(app)):
+        async def fetch(self, request):
+            if (request.headers.get("upgrade") or "").lower() == "websocket":
+                if urlsplit(request.url).path == "/api/invitations":
+                    return await subscribe(request, self.env)
+                from workers import Response
+                return Response("Not found", status=404)
+            return await super().fetch(request)

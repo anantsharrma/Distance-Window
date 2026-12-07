@@ -24,9 +24,9 @@ async def update(repo, code, slot, d):
         s = apply(json.loads(row["state"]), d, slot)
         encoded = encode(s)
         if encoded == row["state"]:
-            return {"version": row["version"]}
+            return row["version"], False
         if await repo.cas(code, row["version"], encoded):
-            return {"version": row["version"] + 1}
+            return row["version"] + 1, True
     raise APIError("Both people edited at once; please retry", 409)
 
 

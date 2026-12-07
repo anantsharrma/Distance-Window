@@ -23,3 +23,11 @@ invocation_logs = true
 binding = "DB"
 database_name = "distance-window-db"
 database_id = "d1fba4c9-6bf9-480c-a29c-afa9627453b5"
+
+[[durable_objects.bindings]]
+name = "INVITATIONS"
+class_name = "InvitationRoom"
+
+[[migrations]]
+tag = "invitation-room-v1"
+new_sqlite_classes = ["InvitationRoom"]

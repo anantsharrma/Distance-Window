@@ -88,7 +88,16 @@ async def post(action: str, req: Request):
         if action == "update":
             code, slot = await auth(req, repo)
 
-            return reply(await update(repo, code, slot, d))
+            version, changed = await update(repo, code, slot, d)
+            if changed and cloud(req) and d.get("type") == "interaction":
+                try:
+                    room = req.scope["env"].INVITATIONS.getByName(code)
+                    await room.fetch("https://internal/notify", method="POST",
+                                     headers={"X-Slot": str(slot), "X-Room": code})
+                except Exception:
+                    # The edit is already committed. Polling also delivers it.
+                    pass
+            return reply({"version": version})
         raise APIError("Unknown endpoint", 404)
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
         raise APIError("Invalid request or image") from None

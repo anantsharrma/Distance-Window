@@ -2,7 +2,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-U9OgKKJpgtidGhhH3b/QhqSHjXturF4lJXWT3dyIWEI=' 'sha256-v2ZxYZ/wZCNsy7lWi7CFYVMQUPaLxlN3Efhmp5CKxMw=' 'sha256-JyTJ6k1LjRZHlT1qDAsrcuVDPpck7kwNzlloSWhPJV0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-VhDX9DqykYNcfW7G2PpV6E9f0n+2a0ZfxfYH2MvPYsk=' 'sha256-v2ZxYZ/wZCNsy7lWi7CFYVMQUPaLxlN3Efhmp5CKxMw=' 'sha256-JyTJ6k1LjRZHlT1qDAsrcuVDPpck7kwNzlloSWhPJV0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'
 /static/*
   Cache-Control: public, max-age=31536000, immutable
 /runtime-config.json

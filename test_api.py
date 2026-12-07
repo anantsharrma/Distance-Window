@@ -70,6 +70,7 @@ def exercise(c,a,b):
         post(c,'update',{'type':'interaction','value':{'id':k,'status':'accepted'}},t,400)
         post(c,'update',{'type':'interaction','value':{'id':k,'status':'accepted'}},u)
         assert read(c,t)['state']['interaction']['status']=='accepted'
+        post(c,'update',{'type':'interaction','expectedId':k,'expectedStatus':'pending','value':None},u,409)
         post(c,'update',{'type':'interaction','value':None},u)
     d=read(c,t);s=d['state'];assert s['photos']['gallery3']==image and s['books']['2']['title']=='Our story' and s['stickers']['bed']['text']=='Us' and s['decor']['wallColor']=='#abcdef' and s['gifts'][0]['from']==1
     assert read(c,u,d['version'])=={'version':d['version']}
