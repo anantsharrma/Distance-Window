@@ -1,0 +1,76 @@
+const writingSurfaces=[
+        ['Windowsill',.98,-3.73,.82,.19,1.07],['Coffee table',-.15,-.22,.53,.16,.75],
+        ['Desk',3.18,-2.80,.47,.17,.96],['Bed',-2.62,1.8,1.32,1.26,.82],
+        ['Cabinet',-3.54,.36,.40,.37,1.20]
+    ];
+function letterLocation(x,z){
+    if(Math.abs(x)>3.85||Math.abs(z)>3.85)return null;
+    // Free writing surfaces, clear of laptops, mugs and pillows.
+    for(const [name,cx,cz,w,d,y] of writingSurfaces)if(Math.abs(x-cx)<=w/2&&Math.abs(z-cz)<=d/2)return {x,y,z,name};
+    if(clearFloor(x,z,.19))return {x,y:Math.abs(x)<2&&Math.abs(z+.25)<1.75?.084:.012,z,name:'Floor'};
+    return null;
+}
+function drawPlaceMap(canvas){
+    const c=canvas.getContext('2d'),n=canvas.width,scale=n/8,px=v=>(v+4)*scale;
+    c.fillStyle='#e9d1b7';c.fillRect(0,0,n,n);
+    c.fillStyle='#dcb7b3';c.fillRect(px(-1.9),px(-1.85),3.8*scale,3.2*scale);
+    for(const [x,z,w,d] of [...obstacles,...chairObstacles]){
+        c.fillStyle='#b39485';c.fillRect(px(x-w/2),px(z-d/2),w*scale,d*scale);
+    }
+    for(const [,cx,cz,w,d] of writingSurfaces){
+        c.fillStyle='#628e7d';c.fillRect(px(cx-w/2),px(cz-d/2),w*scale,d*scale);
+    }
+    c.fillStyle='#573e38';c.font='15px Georgia';c.textAlign='center';
+    for(const [label,x,z] of [['Window',0,-3.56],['Desk',2.65,-3.14],['Sofa',-2.65,-2.77],['Bed',-2.65,2.2],['Table',0,-.48]])c.fillText(label,px(x),px(z));
+    for(const l of state.letters||[]){c.fillStyle='#805b58';c.fillRect(px(l.x)-4,px(l.z)-3,8,6)}
+}
+
+function setupPlacement(edit){
+    const map=$('placement'), pin=$('placementPin'), status=$('letterStatus');
+    let cursor={x:edit.point.x,z:edit.point.z}, pointer=null;
+    drawPlaceMap(map);
+    function select(x,z){
+        cursor={x:clamp(x,-3.85,3.85),z:clamp(z,-3.85,3.85)};
+        let point=letterLocation(cursor.x,cursor.z);
+        if(!point||point.name==='Floor'){
+            // The sill and desk edges are smaller than a fingertip on a phone.
+            let best=point ? 0.15 : 0.30;
+            for(const [,cx,cz,w,d] of writingSurfaces){
+                const sx=clamp(cursor.x,cx-w/2+.001,cx+w/2-.001);
+                const sz=clamp(cursor.z,cz-d/2+.001,cz+d/2-.001);
+                const distance=Math.hypot(cursor.x-sx,cursor.z-sz);
+                if(distance<best){point=letterLocation(sx,sz);best=distance}
+            }
+        }
+        const target=point||cursor;
+        const occupied=point&&(state.letters||[]).some(l=>Math.hypot(l.x-point.x,l.z-point.z)<.38);
+        edit.point=occupied?null:point;
+        pin.style.left=(target.x+4)*12.5+'%';
+        pin.style.top=(target.z+4)*12.5+'%';
+        pin.classList.toggle('blocked',!edit.point);
+        $('sealLetter').disabled=!edit.point;
+        const message=occupied?'Another letter is here.':point?'Place on '+point.name.toLowerCase():'Choose the floor or a green surface.';
+        if(status.textContent!==message)status.textContent=message;
+    }
+    function follow(event){
+        const rect=map.getBoundingClientRect();
+        select((event.clientX-rect.left)*8/rect.width-4,(event.clientY-rect.top)*8/rect.height-4);
+    }
+    map.onpointerdown=e=>{
+        if(edit.busy||pointer!==null||e.button!==0)return;
+        pointer=e.pointerId;map.setPointerCapture(pointer);map.focus({preventScroll:true});follow(e);
+    };
+    map.onpointermove=e=>{if(!edit.busy&&e.pointerId===pointer)follow(e)};
+    map.onpointerup=e=>{
+        if(e.pointerId!==pointer)return;
+        if(!edit.busy)follow(e);
+        pointer=null;
+    };
+    map.onlostpointercapture=map.onpointercancel=()=>{pointer=null};
+    map.onkeydown=e=>{
+        const delta={ArrowUp:[0,-.12],ArrowDown:[0,.12],ArrowLeft:[-.12,0],ArrowRight:[.12,0]}[e.key];
+        if(!delta||edit.busy)return;
+        e.preventDefault();e.stopPropagation();select(cursor.x+delta[0],cursor.z+delta[1]);
+    };
+    select(cursor.x,cursor.z);
+}

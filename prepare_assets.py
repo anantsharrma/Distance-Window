@@ -13,11 +13,13 @@ public = root / "public"
 static = public / "static"
 static.mkdir(parents=True, exist_ok=True)
 
-# Keep the unversioned URLs available to older installed clients.
-scripts = ("keepsakes.js", "letters.js")
-stylesheet = "letter-style.css"
-for name in (*scripts, stylesheet, "sw.js", "icon.svg", "icon-192.png",
-             "icon-512.png", "manifest.webmanifest"):
+# Serve stable, integrity-pinned bundles while keeping the authored features separate.
+bundles = {
+    "keepsakes.js": ["room/keepsakes.js", "room/interior.js", "room/decorations.js", "room/lighting.js"],
+    "characters.js": ["characters/portraits.js", "characters/models.js"],
+    "letters.js": ["letters/placement.js", "letters/letters.js"],
+}
+for name in ("sw.js", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"):
     copyfile(root / name, public / name)
 
 
@@ -25,27 +27,30 @@ def signature(data):
     return "sha256-" + base64.b64encode(hashlib.sha256(data).digest()).decode()
 
 
+def publish(name, data):
+    source = Path(name)
+    (public / name).write_bytes(data)
+    target = static / f"{source.stem}.{hashlib.sha256(data).hexdigest()[:20]}{source.suffix}"
+    target.write_bytes(data)
+    return target.relative_to(public).as_posix()
+
+
 html = (root / "index.html").read_text()
 inline, = re.findall(r"<script>(.*?)</script>", html, re.S)
 hashes = [signature(inline.encode())]
-current = set()
-for name in (*scripts, stylesheet):
-    source = root / name
-    data = source.read_bytes()
-    target = static / f"{source.stem}.{hashlib.sha256(data).hexdigest()[:20]}{source.suffix}"
-    target.write_bytes(data)
-    current.add(target)
-    url = target.relative_to(public).as_posix()
-    if name in scripts:
-        integrity = signature(data)
-        hashes.append(integrity)
-        html = html.replace(f'<script src="{name}">', f'<script src="{url}" integrity="{integrity}">')
-    else:
-        html = html.replace(f'href="{name}"', f'href="{url}"')
-for path in static.iterdir():
-    if path not in current and re.fullmatch(r'(keepsakes|letters|letter-style)\.[0-9a-f]{20}\.(js|css)', path.name):
-        path.unlink()
+for name, paths in bundles.items():
+    data = b"\n".join((root / "frontend" / path).read_bytes() for path in paths)
+    url = publish(name, data)
+    integrity = signature(data)
+    hashes.append(integrity)
+    tags = "\n".join(f'<script src="frontend/{path}"></script>' for path in paths)
+    assert html.count(tags) == 1, f"Missing source tags for {name}"
+    html = html.replace(tags, f'<script src="{url}" integrity="{integrity}"></script>')
 
+stylesheet = "frontend/letters/letter-style.css"
+url = publish("letter-style.css", (root / stylesheet).read_bytes())
+html = html.replace(f'href="{stylesheet}"', f'href="{url}"')
+# Keep previous immutable URLs available to installed apps across a deployment.
 (public / "index.html").write_text(html)
 config = {"cloud": True, "build": BUILD, "backend": "FastAPI", "sync": "polling"}
 (public / "runtime-config.json").write_text(json.dumps(config) + "\n")

@@ -18,3 +18,11 @@
 #paperTitle{min-width:0;overflow-wrap:anywhere}
 #letterBody{background:linear-gradient(#c3a18530 1px,transparent 1px) 0 1.72em/100% 1.85em}
 #postbox footer[hidden]{display:none}
+.placement-map{position:relative;width:min(100%,19rem);margin:.65rem auto}
+.placement-map #placement{width:100%;margin:0;cursor:crosshair;user-select:none}
+#placementPin{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:16px;height:16px;border:3px solid #fff4da;border-radius:50%;background:#93455b;box-shadow:0 1px 5px #472b3866}
+#placementPin.blocked{background:#4b4447}
+#placementPin.blocked::before,#placementPin.blocked::after{content:"";position:absolute;left:1px;right:1px;top:4px;height:2px;background:white;transform:rotate(45deg)}
+#placementPin.blocked::after{transform:rotate(-45deg)}
+
+#letterFooter:has(#sealLetter){min-height:4.6rem}

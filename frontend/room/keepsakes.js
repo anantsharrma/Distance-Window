@@ -54,7 +54,7 @@ function keepsake(kind,x,y,z){
         }
     }
 }
-function drawKeepsakes(){
+function forEachPlacedGift(visit){
     const trays={Windowsill:[-.52,1.071,-3.74,1.78,.27],Desk:[2.19,.958,-2.80,1.1,.20],Bedside:[-1.54,.811,3.04,.20,.50]};
     for(const [place,[x,y,z,width,depth]] of Object.entries(trays)){
         const gifts=state.gifts.filter(g=>g.spot===place);
@@ -64,18 +64,35 @@ function drawKeepsakes(){
         gifts.forEach((gift,i)=>{
             const gx=x+((i%cols)-(cols-1)/2)*.36*scale;
             const gz=z+(Math.floor(i/cols)-(rows-1)/2)*.25*scale;
-            const first=verts.length;
-            for(let j=0;j<12;j++){
-                const edge=k=>[gx+.136*Math.cos(k*Math.PI/6),y+.002,gz+.082*Math.sin(k*Math.PI/6)];
-                face([gx,y+.002,gz],edge(j+1),edge(j),[gx,y+.002,gz],'#986e60',1);
-            }
-            keepsake(gift.kind,gx,y,gz);
-            for(let j=first;j<verts.length;j+=6){
-                verts[j]=gx+(verts[j]-gx)*scale;
-                verts[j+1]=y+(verts[j+1]-y)*scale;
-                verts[j+2]=gz+(verts[j+2]-gz)*scale;
-            }
+            visit(gift,gx,y,gz,scale);
         });
     }
+}
+function viewPlacedGift(id){
+    forEachPlacedGift((gift,x,y,z,scale)=>{
+        if(gift.id!==id)return;
+        // Stand on the clear side of each surface, above the tabletop.
+        if(gift.spot==='Desk')cam=[x,y+.60,-1.65];
+        else if(gift.spot==='Bedside')cam=[-.65,y+.50,z+.12];
+        else cam=[Math.max(-1.1,x),y+.48,z+.85];
+        cameraVelocity=[0,0];
+        lookAtPoint([x,y+.09*scale,z]);
+        panel='';renderPanel();
+    });
+}
+function drawKeepsakes(){
+    forEachPlacedGift((gift,gx,y,gz,scale)=>{
+        const first=verts.length;
+        for(let j=0;j<12;j++){
+            const edge=k=>[gx+.136*Math.cos(k*Math.PI/6),y+.002,gz+.082*Math.sin(k*Math.PI/6)];
+            face([gx,y+.002,gz],edge(j+1),edge(j),[gx,y+.002,gz],'#986e60',1);
+        }
+        keepsake(gift.kind,gx,y,gz);
+        for(let j=first;j<verts.length;j+=6){
+            verts[j]=gx+(verts[j]-gx)*scale;
+            verts[j+1]=y+(verts[j+1]-y)*scale;
+            verts[j+2]=gz+(verts[j+2]-gz)*scale;
+        }
+    });
     for(const item of state.letters||[])if(!holdingLetter(item))envelopeMesh(item.x,item.y,item.z);
 }
