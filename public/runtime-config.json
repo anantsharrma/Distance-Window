@@ -1,0 +1,1 @@
+{"cloud": true, "build": "1.5", "backend": "FastAPI", "sync": "polling"}

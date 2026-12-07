@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse
 
@@ -26,8 +28,9 @@ async def assets(path: str, req: Request):
         "icon.svg",
         "icon-192.png",
         "icon-512.png",
-    }:
+    } and not re.fullmatch(r"static/(?:(?:letters|keepsakes)\.[0-9a-f]{20}\.js|letter-style\.[0-9a-f]{20}\.css)", path):
         return reply({"error": "Not found"}, 404)
-    return FileResponse(
-        Path(__file__).resolve().parents[3] / "public" / path, headers=HEADERS
-    )
+    file = Path(__file__).resolve().parents[3] / "public" / path
+    if not file.is_file():
+        return reply({"error": "Not found"}, 404)
+    return FileResponse(file, headers=HEADERS)

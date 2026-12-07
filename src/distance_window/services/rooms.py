@@ -1,5 +1,6 @@
 import json
 
+from ..database.encoding import encode
 from ..errors import APIError
 from .validation import avatar_patch, decor_patch, require_dict, short
 from .world import apply, initial
@@ -21,7 +22,10 @@ async def update(repo, code, slot, d):
         if not row:
             raise APIError("Please sign in again", 401)
         s = apply(json.loads(row["state"]), d, slot)
-        if await repo.cas(code, row["version"], s):
+        encoded = encode(s)
+        if encoded == row["state"]:
+            return {"version": row["version"]}
+        if await repo.cas(code, row["version"], encoded):
             return {"version": row["version"] + 1}
     raise APIError("Both people edited at once; please retry", 409)
 

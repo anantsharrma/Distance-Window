@@ -20,10 +20,22 @@ class D1Repository:
             **({} if version_only else {"state": str(row.state)}),
         }
 
-    async def cas(self, code, v, s):
+    async def poll_session(self, digest, version, expected_member):
+        # A stale tab must never receive the current cookie owner's room.
+        return await self.db.prepare("""
+            SELECT m.code, r.version,
+                   CASE WHEN CAST(r.version AS TEXT) <> ? THEN r.state END AS state
+            FROM web_sessions AS s
+            LEFT JOIN members AS m ON m.username = s.username
+            LEFT JOIN account_rooms AS r ON r.code = m.code
+            WHERE s.digest = ? AND s.expires_at > unixepoch()
+              AND (? = 1 OR s.username = ?)
+        """).bind(version, digest, int(expected_member is None), expected_member or "").first()
+
+    async def cas(self, code, v, encoded_state):
         result = await self.db.prepare(
             "UPDATE account_rooms SET state=?,version=version+1 WHERE code=? AND version=?"
-        ).bind(encode(s), code, v).run()
+        ).bind(encoded_state, code, v).run()
         return int(result.meta.changes) == 1
 
     async def account(self, username):
@@ -87,7 +99,9 @@ class D1Repository:
         if body is not None and part == 0:
             await self.db.prepare(letters.prune_drafts("account_rooms", "code")).bind(room, sender, letter).run()
         if body is not None:
-            await self.db.prepare(letters.INSERT).bind(*key, body, part, *key[:3], part-1).run()
+            result = await self.db.prepare(letters.INSERT).bind(*key, body, part, *key[:3], part-1).run()
+            if int(result.meta.changes) == 1:
+                return body
         row = await self.db.prepare(letters.READ).bind(*key).first()
         return str(row.body) if row is not None else None
 

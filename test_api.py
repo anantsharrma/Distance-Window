@@ -17,8 +17,11 @@ class Statement:
 class D1:
     def __init__(self,path):
         self.path=path
+        self.queries=[]
         with sqlite3.connect(path) as c:c.executescript(open('schema.sql').read())
-    def prepare(self,sql):return Statement(self,sql)
+    def prepare(self,sql):
+        self.queries.append(sql)
+        return Statement(self,sql)
 class CloudScope:
     def __init__(self,env):self.env=env
     async def __call__(self,scope,receive,send):
@@ -77,6 +80,7 @@ with tempfile.TemporaryDirectory() as td:
     os.environ['DW_DB_PATH']=td+'/local.sqlite3';provider.local_repo=None
     with TestClient(main.app) as c:
         assert c.get('/api/health').json()['build']=='1.5'
+        assert c.get('/runtime-config.json').json()['cloud'] is False
         assert c.get('/').status_code==200 and "BUILD='1.5'" in c.get('/').text
         assert c.get('/src/main.py').status_code==404
         a=post(c,'create',{'avatar':{'name':'A'}});b=post(c,'join',{'code':a['code'],'avatar':{'name':'B'}})
@@ -116,6 +120,17 @@ with tempfile.TemporaryDirectory() as td:
         b = post(c, 'join', {'code':a['code'].lower()}, tb)
         post(c, 'join', {'code':a['code']}, tc, 409)
         saved = exercise(c, {**a,'token':ta}, {**b,'token':tb})
+        for version in (0, saved['version']):
+            env.DB.queries.clear()
+            response = c.get('/api/state', params={'version':version}, headers=headers(ta))
+            assert response.headers['cache-control']=='no-store'
+            assert response.json()==(saved if version==0 else {'version':version})
+            assert len(env.DB.queries)==1
+            with sqlite3.connect(env.DB.path) as db:
+                plan=db.execute('EXPLAIN QUERY PLAN '+env.DB.queries[0],(str(version),'digest',0,'alice'))
+                assert all('SEARCH' in step[3] and 'INDEX' in step[3] for step in plan)
+        assert c.get('/api/state',headers={**headers(ta),'X-DW-Member':'bob'}).status_code==401
+        assert post(c,'update',{'type':'remove','id':'missing'},ta)=={'version':saved['version']}
         other = post(c, 'create', {}, tc)
         assert other['code'] != a['code'] and not read(c,tc)['state']['gifts']
         post(c, 'join', {'code':other['code']}, tb, 409)

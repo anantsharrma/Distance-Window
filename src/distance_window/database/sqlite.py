@@ -44,12 +44,12 @@ class SQLiteRepository:
             ).fetchone()
             return dict(row) if row else None
 
-    async def cas(self, code, v, s):
+    async def cas(self, code, v, encoded_state):
         with self.connect() as c:
             return (
                 c.execute(
                     "UPDATE rooms SET state=?,version=version+1 WHERE code=? AND version=?",
-                    (encode(s), code, v),
+                    (encoded_state, code, v),
                 ).rowcount
                 == 1
             )

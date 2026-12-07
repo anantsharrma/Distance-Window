@@ -84,9 +84,12 @@ function composeLetter(){
             const meta={id:edit.id,x:edit.point.x,y:edit.point.y,z:edit.point.z};
             let item;
             if(sync){
+                const encoder=new TextEncoder(), buffer=new Uint8Array(32768);
                 let part=0;
                 for(let start=0;start<text.length;part++){
-                    let end=Math.min(start+8000,text.length);
+                    // Even a fully JSON-escaped piece fits the 120,000-byte request cap.
+                    const segment=text.slice(start,start+19000);
+                    let end=start+encoder.encodeInto(segment,buffer).read;
                     if(end<text.length && /[\uD800-\uDBFF]/.test(text[end-1]))end--;
                     $('letterStatus').textContent='Sealing… '+Math.floor(start/text.length*100)+'%';
                     await letterAPI('part',{id:meta.id,part,body:text.slice(start,end)},edit.room);start=end;
@@ -97,7 +100,7 @@ function composeLetter(){
             }
             if(roomForLetters()!==edit.room)throw Error('Room changed');
             state.letters??=[];if(!state.letters.some(l=>sameLetter(l,item)))state.letters.push(item);
-            version=0;persist();edit.busy=false;$('postbox').close();toast('Your sealed letter is in the room');
+            if(sync)reconcileRoom();persist();edit.busy=false;$('postbox').close();toast('Your sealed letter is in the room');
         }catch(error){$('letterStatus').textContent=error.message||'Could not save. Your draft is still here.'}
         finally{edit.busy=false;if($('sealLetter'))$('sealLetter').disabled=false;if($('letterText'))$('letterText').readOnly=false}
     };

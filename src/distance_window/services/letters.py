@@ -3,6 +3,7 @@ import math
 import re
 import time
 
+from ..database.encoding import encode
 from ..errors import APIError
 
 
@@ -65,6 +66,6 @@ async def handle(repo, room, slot, action, data):
             created=int(time.time() * 1000),
         )
         letters.append(item)
-        if await repo.cas(room, row["version"], state):
+        if await repo.cas(room, row["version"], encode(state)):
             return item
     raise APIError("Both people edited the room. Please retry.", 409)

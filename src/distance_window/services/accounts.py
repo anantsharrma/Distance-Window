@@ -52,10 +52,14 @@ def digest(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-async def identity(repo, token):
+def session_digest(token):
     if not re.fullmatch(r"dw2_[A-Za-z0-9_-]{43}", token):
         raise APIError("Please sign in", 401)
-    person = await repo.session(digest(token))
+    return digest(token)
+
+
+async def identity(repo, token):
+    person = await repo.session(session_digest(token))
     if person is None:
         raise APIError("Please sign in again", 401)
     return person

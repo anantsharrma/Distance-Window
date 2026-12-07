@@ -48,10 +48,17 @@ You can also open index.html directly as a local demo without installing depende
 
 ## Free plan and limitations
 
-Cloudflare Workers Free currently allows 100,000 dynamic requests/day. D1 has daily quotas (5 million rows read, 100,000 rows written), 500 MB per database, and 5 GB total free account storage. Static assets do not consume dynamic requests when served directly. The free runtime has CPU and other limits; heavy requests may fail, especially on large photo-rich states. We cap compressed image payloads and only return the full room on a version change. Two visible single-tab sessions polling every ~4.2 seconds use ~41,143 polls/day plus edits and retries. Background tabs stop polling. Exceeding free quotas can temporarily interrupt the service; stay on Free to avoid automatic paid usage. Consult current official limits before deployment.
+The Workers Free allowance is 100,000 dynamic requests per account per day. D1 Free includes 5 million rows read and 100,000 rows written per day. The daily quotas reset at 00:00 UTC (05:30 IST). The app uses D1 for accounts and rooms. It uses zero Workers AI neurons and makes no KV or scheduled calls.
+
+The HTML, scripts, artwork, and public runtime configuration are Cloudflare static assets. Versioned scripts and styles can stay in the browser cache for a year. Private API responses use `Cache-Control: no-store`. The Worker checks a session, membership, and room version in one indexed D1 query per poll. An unchanged room returns just its version.
+
+After a room change, a visible client checks roughly every four seconds, then every ten seconds while in use. After a minute without interaction or room changes, it checks once a minute. A partner's edit can therefore take up to about a minute to appear in an unattended tab. Returning to the room wakes synchronization. Hidden and offline tabs pause, and failed checks back off. Two continuously visible idle tabs use roughly 2,880 steady-state polls per day, plus warm-up, edits and sign-ins. Actual usage depends on activity across all rooms.
+
+In the Cloudflare dashboard, open **Workers & Pages → distance-window → Metrics** for requests, CPU time and errors. Under **D1 → distance-window-db → Metrics**, check rows read and written. Worker logs sample 1% of invocations. Selected scanner paths are routed to static assets, and authentication rate limits protect database and password work. Requests reaching the Worker still count against the daily allowance.
 
 - https://developers.cloudflare.com/workers/languages/python/packages/fastapi/
 - https://developers.cloudflare.com/d1/examples/query-d1-from-python-workers/
+- https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/
 - https://developers.cloudflare.com/workers/platform/limits/
 - https://developers.cloudflare.com/d1/platform/pricing/
 

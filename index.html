@@ -28,11 +28,91 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,2600)}
 function current(a){return a.until&&Date.now()>a.until?'Resting':a.activity}
 function label(a){return current(a)==='Private'?'Personal time':current(a)==='Custom'?(a.custom||'Custom activity'):current(a)}
-function updatePeople(){let old=$('people');old.innerHTML=state.avatars.map((a,i)=>`<div class="person" data-focus-person="${i}" title="Look toward this character"><canvas class="portrait" width="128" height="128" id="portrait${i}"></canvas><div><strong>${esc(a.name)}${i===me?' · you':''}</strong><small>${esc(label(a))}${current(a)==='Private'?'':' · '+esc(a.availability)}</small></div></div>`).join('');state.avatars.forEach((a,i)=>{let c=$('portrait'+i).getContext('2d');drawSprite(c,a,'idle',0)});old.querySelectorAll('[data-focus-person]').forEach(e=>e.onclick=()=>lookAtActor(Number(e.dataset.focusPerson)));$('mode').textContent=sync?(Date.now()-lastSync<15000?'Shared world':'Reconnecting…'):'Local world';}
+function updatePeople(){let old=$('people');old.innerHTML=state.avatars.map((a,i)=>`<div class="person" data-focus-person="${i}" title="Look toward this character"><canvas class="portrait" width="128" height="128" id="portrait${i}"></canvas><div><strong>${esc(a.name)}${i===me?' · you':''}</strong><small>${esc(label(a))}${current(a)==='Private'?'':' · '+esc(a.availability)}</small></div></div>`).join('');state.avatars.forEach((a,i)=>{let c=$('portrait'+i).getContext('2d');drawSprite(c,a,'idle',0)});old.querySelectorAll('[data-focus-person]').forEach(e=>e.onclick=()=>lookAtActor(Number(e.dataset.focusPerson)));$('mode').textContent=sync?(!pollFailures&&navigator.onLine?'Shared world':'Reconnecting…'):'Local world';}
 function apply(op){switch(op.type){case 'avatar':Object.assign(state.avatars[op.slot],op.patch);break;case 'gift':state.gifts.push(op.gift);break;case 'remove':state.gifts=state.gifts.filter(g=>g.id!==op.id);break;case 'settings':Object.assign(state,op.patch);break;case 'interaction':state.interaction=op.value;break;case 'sticker':state.stickers??={};if(op.value)state.stickers[op.slotId]=op.value;else delete state.stickers[op.slotId];break;case 'book':state.books??={};if(op.value)state.books[op.slotId]=op.value;else delete state.books[op.slotId];break;case 'photo':state.photos??={};if(op.data)state.photos[op.frame]=op.data;else delete state.photos[op.frame];break;}persist();updatePeople()}
-function mutate(op){if(cloudMode&&!sync){toast("Sign in to edit our shared room");panel="settings";renderPanel();return}apply(op);if(sync){const connection=sync;pending=pending.catch(()=>{}).then(async()=>{if(!sync||sync!==connection)return;try{let r=await fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(connection)},body:JSON.stringify(op)});if(!r.ok){let d=await r.json().catch(()=>({}));throw Error(d.error||'Update failed')}let d=await r.json();lastSync=0;version=0}catch(e){version=0;lastSync=0;toast(e.message||'Shared update failed. Reconnect and try again.')}})}}
-async function refresh(){if(!sync||refreshing)return;refreshing=true;const connection=sync;try{await pending;let r=await fetch('/api/state?version='+version,{headers:roomHeaders(connection),cache:'no-store'});if(r.status===401&&cloudMode&&sync===connection){sync=null;account=null;version=0;state={avatars:structuredClone(defaultAv),gifts:[],photos:{},theme:'Night',lamp:true,interaction:null};clearPhotoTextures();persist();updatePeople();panel='settings';renderPanel();return}if(!r.ok)throw Error();let d=await r.json();if(sync!==connection)return;lastSync=Date.now();if(d.state&&d.version!==version){let old=state.interaction;let oldPhotos=roomPersonalKey();state=d.state;version=d.version;persist();if(state.interaction?.status==='pending'&&state.interaction.from!==me&&state.interaction.id!==old?.id){toast('A little invitation is waiting');if(panel==='together')renderPanel()}if(panel==='together'&&JSON.stringify(old)!==JSON.stringify(state.interaction))renderPanel();if(panel==='gifts'&&!['message','spot'].includes(document.activeElement?.id))renderPanel();if(panel==='photos'&&oldPhotos!==roomPersonalKey()&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))renderPanel()}updatePeople()}catch(e){updatePeople()}finally{refreshing=false}}
-setInterval(()=>{if(!document.hidden&&(cloudMode?Date.now()-lastSync>=3900:true))refresh()},1400);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{updatePeople();if(panel==='together'&&state.interaction?.status==='accepted'&&state.interaction.until<=Date.now())renderPanel()},4000);
+function mutate(op){if(cloudMode&&!sync){toast("Sign in to edit our shared room");panel="settings";renderPanel();return}apply(op);if(sync){const connection=sync;pending=pending.catch(()=>{}).then(async()=>{if(!sync||sync!==connection)return;try{let r=await fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(connection)},body:JSON.stringify(op)});if(!r.ok){let d=await r.json().catch(()=>({}));throw Error(d.error||'Update failed')}if(sync===connection)reconcileRoom()}catch(e){if(sync!==connection)return;reconcileRoom();toast(e.message||'Shared update failed. Reconnect and try again.')}})}}
+const fastPoll=4200, idlePoll=60000;
+let pollTimer, pollFailures=0, retryAt=0, lastActivity=0, lastChange=0, editEpoch=0;
+
+function canPoll(){return sync && !document.hidden && navigator.onLine}
+function nextPollDelay(){
+    if(!cloudMode)return 1400;
+    const now=Date.now();
+    if(now-Math.max(lastActivity,lastChange)>=idlePoll)return idlePoll;
+    return now-lastChange<20000 || state.interaction?.status==='pending' ? fastPoll : 10000;
+}
+function schedulePoll(delay=nextPollDelay()){
+    clearTimeout(pollTimer);
+    if(canPoll()&&!refreshing)pollTimer=setTimeout(refresh,Math.max(delay,retryAt-Date.now()));
+}
+function resetPoll(){
+    pollFailures=retryAt=0;
+    lastChange=lastActivity=Date.now();
+    schedulePoll();
+}
+function reconcileRoom(){
+    version=0;editEpoch++;lastChange=Date.now();
+    schedulePoll(cloudMode?500:0);
+}
+function noteActivity(){
+    const now=Date.now(), wasIdle=now-lastActivity>=idlePoll;
+    lastActivity=now;
+    if(wasIdle)schedulePoll(Math.max(0,lastSync+fastPoll-now));
+}
+function resumeRoom(){
+    if(!canPoll()){clearTimeout(pollTimer);return}
+    lastActivity=Date.now();
+    schedulePoll(Math.max(0,lastSync+(cloudMode?fastPoll:1400)-lastActivity));
+}
+async function refresh(){
+    if(!canPoll()||refreshing)return;
+    refreshing=true;
+    const connection=sync;
+    let stale=false;
+    try{
+        await pending;
+        if(connection!==sync||!canPoll())return;
+        const writes=pending, epoch=editEpoch;
+        const response=await fetch('/api/state?version='+version,{headers:roomHeaders(connection),cache:'no-store'});
+        if(connection!==sync)return;
+        if(response.status===401&&cloudMode){
+            sync=null;account=null;version=0;
+            state={avatars:structuredClone(defaultAv),gifts:[],photos:{},theme:'Night',lamp:true,interaction:null};
+            clearPhotoTextures();persist();updatePeople();panel='settings';renderPanel();return;
+        }
+        if(!response.ok){
+            const hint=response.headers.get('Retry-After');
+            if(hint){
+                const until=/^\d+$/.test(hint)?Date.now()+1000*Number(hint):Date.parse(hint);
+                if(Number.isFinite(until))retryAt=Math.max(retryAt,until);
+            }
+            if(response.status===429)retryAt=Math.max(retryAt,Date.now()+60000);
+            throw Error('Room sync unavailable');
+        }
+        const d=await response.json();
+        if(connection!==sync)return;
+        pollFailures=retryAt=0;lastSync=Date.now();
+        if(writes!==pending||epoch!==editEpoch){stale=true;return}
+        if(d.state&&d.version!==version){
+            lastChange=lastSync;
+            let old=state.interaction;let oldPhotos=roomPersonalKey();state=d.state;version=d.version;persist();if(state.interaction?.status==='pending'&&state.interaction.from!==me&&state.interaction.id!==old?.id){toast('A little invitation is waiting');if(panel==='together')renderPanel()}if(panel==='together'&&JSON.stringify(old)!==JSON.stringify(state.interaction))renderPanel();if(panel==='gifts'&&!['message','spot'].includes(document.activeElement?.id))renderPanel();if(panel==='photos'&&oldPhotos!==roomPersonalKey()&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))renderPanel()
+        }
+        updatePeople();
+    }catch(error){
+        if(sync!==connection)return;
+        pollFailures++;
+        const backoff=Math.min(300000,5000*2**Math.min(pollFailures-1,6));
+        retryAt=Math.max(retryAt,Date.now()+backoff+Math.random()*1000);
+        updatePeople();
+    }finally{
+        refreshing=false;
+        schedulePoll(stale?500:nextPollDelay());
+    }
+}
+for(const type of ['pointerdown','keydown'])document.addEventListener(type,noteActivity,{passive:true});
+document.addEventListener('visibilitychange',resumeRoom);
+for(const type of ['focus','online','offline'])window.addEventListener(type,resumeRoom);
+setInterval(()=>{updatePeople();if(panel==='together'&&state.interaction?.status==='accepted'&&state.interaction.until<=Date.now())renderPanel()},4000);
 function selectActivity(name){let a=state.avatars[me],custom=name==='Custom'?($('custom')?.value||'Something personal').slice(0,40):'';let duration=Number($('duration')?.value||0);mutate({type:'avatar',slot:me,patch:{activity:name,custom,until:duration?Date.now()+duration*60000:0,availability:$('availability')?.value||a.availability}});renderPanel();toast('Your character is now '+label(state.avatars[me]).toLowerCase())}
 function setPanel(name){panel=panel===name?'':name;renderPanel()}
 const giftTypes={'Cherry':'🍒','Flower':'🌷','Still Here':'✦','Note':'✉','Coffee':'☕'};
@@ -86,7 +166,7 @@ function showAccount(result){
     sync=result.code?{code:result.code}:null;
     me=result.slot??0;
     state=result.state||{avatars:structuredClone(defaultAv),gifts:[],photos:{},theme:'Night',lamp:true,interaction:null};
-    clearPhotoTextures();version=result.version||0;lastSync=Date.now();persist();updatePeople();
+    clearPhotoTextures();version=result.version||0;lastSync=Date.now();resetPoll();persist();updatePeople();
     panel=result.code?'':'settings';renderPanel();
 }
 async function signIn(action){
@@ -109,8 +189,8 @@ async function disconnect(){
     }catch(error){toast(error.message)}
 }
 
-async function connect(kind){if(location.protocol==='file:')return toast('Start the included Python server first.');try{let r=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(kind==='create'?{avatar:state.avatars[me],decor:decor()}:{code:$('pair').value.trim().toUpperCase(),avatar:state.avatars[me]})});let d=await r.json();if(!r.ok)throw Error(d.error||'Could not connect');sync={code:d.code,token:d.token};me=d.slot;state=d.state;version=d.version;lastSync=Date.now();persist();updatePeople();renderPanel();toast(kind==='create'?'Room created. Share the pair code privately.':'Welcome to your shared room')}catch(e){toast(e.message||'Connection failed')}}
-async function loadConfig(){if(location.protocol==='file:')return;try{let r=await fetch('/api/config',{cache:'no-store'});if(!r.ok)return;let config=await r.json();cloudMode=config.cloud;cloudReady=true;if(config.build!==BUILD){$('hint').textContent='Server version mismatch — use the V1.5 launcher on port 8315.';toast('Wrong server version: '+(config.build||'older build'));}if(!cloudMode){restoreLocal();updatePeople();return}
+async function connect(kind){if(location.protocol==='file:')return toast('Start the included Python server first.');try{let r=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(kind==='create'?{avatar:state.avatars[me],decor:decor()}:{code:$('pair').value.trim().toUpperCase(),avatar:state.avatars[me]})});let d=await r.json();if(!r.ok)throw Error(d.error||'Could not connect');sync={code:d.code,token:d.token};me=d.slot;state=d.state;version=d.version;lastSync=Date.now();resetPoll();persist();updatePeople();renderPanel();toast(kind==='create'?'Room created. Share the pair code privately.':'Welcome to your shared room')}catch(e){toast(e.message||'Connection failed')}}
+async function loadConfig(){if(location.protocol==='file:')return;try{let r=await fetch('/runtime-config.json');if(!r.ok)return;let config=await r.json();cloudMode=config.cloud;cloudReady=true;if(config.build!==BUILD){$('hint').textContent='Server version mismatch — use the V1.5 launcher on port 8315.';toast('Wrong server version: '+(config.build||'older build'));}if(!cloudMode){restoreLocal();updatePeople();schedulePoll(0);return}
     for(const key of ['dw-account','dw-sync','dw-me','dw-v1']) localStorage.removeItem(key);
     try{showAccount(await accountRequest('session',{}))}
     catch(error){if(error.status!==401)toast(error.message)}
@@ -308,5 +388,5 @@ let last=0,frame=0,lastAnim=-1,texKey=['',''];function loop(now){if($('postbox')
 }if(soft&&now-last<42){requestAnimationFrame(loop);return}let dt=Math.min((now-last)/1000||.016,.10);last=now;let w=Math.round(canvas.clientWidth*Math.min(devicePixelRatio,soft?1.2:1.7)),h=Math.round(canvas.clientHeight*Math.min(devicePixelRatio,soft?1.2:1.7));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}if(!w||!h){requestAnimationFrame(loop);return}if(keys.has('ArrowLeft'))yaw-=dt*1.6;if(keys.has('ArrowRight'))yaw+=dt*1.6;if(keys.has('ArrowUp'))pitch=clamp(pitch+dt,-1.15,1.15);if(keys.has('ArrowDown'))pitch=clamp(pitch-dt,-1.15,1.15);let fw=(keys.has('w')?1:0)-(keys.has('s')?1:0),side=(keys.has('d')?1:0)-(keys.has('a')?1:0);let mag=Math.max(1,Math.hypot(fw,side));let tx=(Math.sin(yaw)*fw+Math.cos(yaw)*side)*1.42/mag,tz=(-Math.cos(yaw)*fw+Math.sin(yaw)*side)*1.42/mag;cameraVelocity[0]+=(tx-cameraVelocity[0])*Math.min(1,dt*9);cameraVelocity[1]+=(tz-cameraVelocity[1])*Math.min(1,dt*9);moveCamera(cameraVelocity[0]*dt,cameraVelocity[1]*dt);cam[1]=clamp(cam[1]+((keys.has('e')?1:0)-(keys.has('q')?1:0))*dt*.8,.85,2.15);vp=mul(perspective((w/h<.9?80:68)*Math.PI/180,w/h),view());if(decorKey!==JSON.stringify(decor())+photoKey())buildRoom();let {t,l}=lighting();$('clock').textContent=t==='Night'?'Under the stars':t==='Evening'?'Quiet evening':t==='Morning'?'Soft morning':'A little daylight';gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.clearColor(.13,.12,.18,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let dc=drawOutside(t);drawGeo(db,dc,[1,1,1]);drawGeo(gb,staticVerts.length/6,l);drawPhotos(l);let f=Math.floor(now/90);state.avatars.forEach((a,i)=>updateActor(actors[i],a,i,dt));tickLetter(dt);drawGeo(actorBuffer,actorProps(),l);state.avatars.forEach((a,i)=>{let m=actors[i],p=m.p,anim=m.anim,pose=m.pose,heading=m.heading;let angle=Math.atan2(cam[0]-p[0],cam[2]-p[2])-heading;let c=Math.cos(angle),sn=Math.sin(angle),side=(anim==='walk'||['read','type','sit','hug','kiss','hold'].includes(anim))?(c<-.70?2:Math.abs(c)<.73?1:0):0;let facing=side===1?(sn>0?-1:1):1;
  if(['hug','kiss','hold'].includes(anim)){let other=actors[1-i];if(other.stage==='walk'||other.stage==='exit'){pose=0;anim='idle';side=0}else{let a0=project(p),a1=project(other.p);facing=a0&&a1?(a1[0]>=a0[0]?1:-1):(i===0?1:-1);side=1}}
  if(m.tilt>0){side=0;facing=anim==='cuddle'?(i===0?-1:1):1;if(anim==='cuddle')side=1}let frameKey=Math.floor(m.phase*7),key=JSON.stringify([a,anim,frameKey,Math.round(pose*20),facing,side]);if(texKey[i]!==key){drawSprite(sc,a,anim,frameKey,pose,m.phase,facing,side);texture(texs[i]);texKey[i]=key}let size=1.40;if(!pairReady())billboard(p,size,texs[i],l.map(v=>Math.min(1,v+.18)),m.tilt);let q=project([p[0],p[1]+Math.cos(m.tilt)*size+.04,p[2]+Math.sin(m.tilt)*size*.78]),tag=$('tag'+i);tag.hidden=!q;if(q){tag.style.left=q[0]+'px';tag.style.top=q[1]+'px';let together=state.interaction?.status==='accepted'&&state.interaction.until>Date.now();tag.textContent=a.name+' · '+(together?state.interaction.kind:label(a))+(m.stage==='walk'?' ↝':['sleep','cuddle'].includes(m.anim)&&m.pose>.9?' · zZz':'')}});drawPair(l);flushSoft();glow();requestAnimationFrame(loop)}
-setupPostbox();updatePeople();loadConfig().finally(refresh);requestAnimationFrame(loop);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+setupPostbox();updatePeople();loadConfig();requestAnimationFrame(loop);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>

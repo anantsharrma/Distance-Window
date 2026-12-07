@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 
-from ..config import BUILD
+from ..config import BUILD, HEADERS
 from ..database.provider import cloud, repository
 from ..errors import APIError
 from ..services import accounts, letters
@@ -30,6 +30,7 @@ async def health():
     return reply({"ok": True, "build": BUILD, "backend": "FastAPI"})
 
 
+@router.get("/runtime-config.json")  # Local server. Cloudflare serves the built asset.
 @router.get("/api/config")
 async def config(req: Request):
     return reply(
@@ -39,6 +40,9 @@ async def config(req: Request):
 
 @router.post("/api/{action}")
 async def post(action: str, req: Request):
+    if action not in {"register", "signin", "session", "logout", "create", "join",
+                      "letter-part", "letter-place", "letter-read", "update"}:
+        raise APIError("Unknown endpoint", 404)
     try:
         if req.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
             raise APIError("JSON required", 415)
@@ -93,6 +97,20 @@ async def post(action: str, req: Request):
 @router.get("/api/state")
 async def state(req: Request, version: str = ""):
     repo = repository(req)
+    if cloud(req):
+        digest = accounts.session_digest(accounts.bearer(req))
+        row = await repo.poll_session(digest, version, req.headers.get("x-dw-member"))
+        if row is None:
+            raise APIError("Please sign in again", 401)
+        if not row.code:
+            raise APIError("Create or join a room first", 403)
+        number = int(row.version)
+        if str(number) == version:
+            return reply({"version": number})
+        # D1 already holds validated JSON. Avoid decoding and encoding every photo.
+        payload = '{"version":' + str(number) + ',"state":' + str(row.state) + '}'
+        return Response(payload, media_type="application/json", headers=HEADERS)
+
     code, _ = await auth(req, repo)
 
     return reply(await read_state(repo, code, version))
