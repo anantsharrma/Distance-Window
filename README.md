@@ -42,7 +42,7 @@ You can also open index.html directly as a local demo without installing depende
 
 7. Open the deployed website and go to Settings. Each person chooses a username and password and selects **Create account**. One chooses **Create shared room** and gives the pair code to the other, who enters it and selects **Join shared room**. Each account belongs to one room. Usernames are unique across all accounts, ignoring capitalization. New passwords need 12–128 characters including an uppercase letter, a lowercase letter, and a number.
 
-   D1 stores memberships and room state, including when everyone is offline. The browser remembers the session and caches the latest room. Reopening the website or installed phone app restores the session when its browser storage is available. On a new phone, after clearing site data, or if the installed app uses separate storage, sign in with the same username and password to recover the room. Sign-out ends that device session. Opening and synchronizing the app requires connectivity.
+   D1 stores memberships and room state, including when everyone is offline. The browser keeps a Secure, HttpOnly session cookie for up to 30 days and reloads the room from D1. Reopening the website or installed phone app restores the session when its browser storage is available. On a new phone, after clearing site data, or if the installed app uses separate storage, sign in with the same username and password to recover the room. Sign-out ends that device session. Opening and synchronizing the app requires connectivity.
 
 8. Optional: install from Chrome's menu (Install app or Add to Home screen). No VPN or additional app is required. Your laptop may be off.
 
@@ -55,7 +55,7 @@ Cloudflare Workers Free currently allows 100,000 dynamic requests/day. D1 has da
 - https://developers.cloudflare.com/workers/platform/limits/
 - https://developers.cloudflare.com/d1/platform/pricing/
 
-Photos and stickers are stored as compressed data in the D1 room record, and access is restricted by account tokens. They are not end-to-end encrypted; do not upload sensitive intimate photos. Shared browser state is stored locally on the device; sign out on shared devices. This is a private two-person prototype, not a production multi-tenant system.
+Photos and stickers are stored as compressed data in the D1 room record, and access is restricted by account tokens. They are not end-to-end encrypted; do not upload sensitive intimate photos. Cloud room contents are held in browser memory while open; sign out on shared devices. This is a private two-person prototype, not a production multi-tenant system.
 
 ## Updates and backup
 

@@ -24,10 +24,32 @@ class CloudScope:
     async def __call__(self,scope,receive,send):
         await main.app({**scope,'env':self.env},receive,send)
 
+class Limiter:
+    success = True
+    async def limit(self, options):
+        return SimpleNamespace(success=self.success)
+
+cookie_name = '__Host-dw-session'
+def headers(token):
+    if not token: return {}
+    if token.startswith('dw2_'): return {'Cookie':cookie_name+'='+token}
+    return {'Authorization':'Bearer '+token}
+
 def post(c,path,body,token=None,status=200):
-    r=c.post('/api/'+path,json=body,headers={'Authorization':'Bearer '+token} if token else {});assert r.status_code==status,(path,r.status_code,r.text[:200]);return r.json()
+    r=c.post('/api/'+path,json=body,headers=headers(token))
+    assert r.status_code==status,(path,r.status_code,r.text[:200])
+    data = r.json()
+    if path in ('register','signin') and status==200:
+        assert 'token' not in data
+        assert all(x in r.headers['set-cookie'].lower() for x in ('httponly','secure','samesite=strict'))
+        data['token'] = r.cookies[cookie_name]
+    return data
+
 def read(c,t,v=0):
-    r=c.get('/api/state',params={'version':v},headers={'Authorization':'Bearer '+t});assert r.status_code==200,r.text;return r.json()
+    r=c.get('/api/state',params={'version':v},headers=headers(t))
+    assert r.status_code==200,r.text
+    return r.json()
+
 def exercise(c,a,b):
     t=a['token'];u=b['token']
     post(c,'update',{'type':'avatar','slot':1,'patch':{'activity':'Sleeping'}},t)
@@ -67,7 +89,7 @@ with tempfile.TemporaryDirectory() as td:
         assert c.get('/api/state',headers={'Authorization':'Bearer '+old_token}).status_code == 401
 
 with tempfile.TemporaryDirectory() as td:
-    env = SimpleNamespace(DB=D1(td + '/accounts.sqlite3'))
+    env = SimpleNamespace(DB=D1(td + '/accounts.sqlite3'), AUTH_LIMIT=Limiter())
     with TestClient(CloudScope(env)) as c:
         def credentials(name):
             return {'username': name, 'password': 'A-long-test-passphrase7'}
@@ -82,8 +104,12 @@ with tempfile.TemporaryDirectory() as td:
         assert alice['code'] is None
         post(c, 'register', credentials('ALICE'), status=409)
         post(c, 'signin', {**credentials('alice'), 'password':'wrong-password'}, status=401)
+        env.AUTH_LIMIT.success=False
+        post(c, 'signin', credentials('alice'), status=429)
+        env.AUTH_LIMIT.success=True
+        assert c.post('/api/signin',json=credentials('alice'),headers={'Origin':'https://elsewhere.example'}).status_code==403
         ta, tb, tc = [person['token'] for person in (alice,bob,cara)]
-        assert c.get('/api/state', headers={'Authorization':'Bearer '+tb}).status_code == 403
+        assert c.get('/api/state', headers=headers(tb)).status_code == 403
         a = post(c, 'create', {}, ta)
         assert post(c, 'create', {}, ta)['code'] == a['code']
         post(c, 'join', {'code':'invalid'}, tb, 409)
@@ -101,4 +127,7 @@ with tempfile.TemporaryDirectory() as td:
         again = post(c, 'signin', credentials('ALICE'))
         assert again['code'] == a['code'] and again['slot'] == 0
         assert read(c,again['token']) == saved
+        with sqlite3.connect(env.DB.path) as db:
+            db.execute("UPDATE web_sessions SET expires_at=0")
+        post(c,'session',{},again['token'],401)
 print('PASS: account registration, room isolation, capacity, restart, sign-out, and cross-device sign-in.')

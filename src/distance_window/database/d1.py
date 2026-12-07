@@ -42,20 +42,21 @@ class D1Repository:
         )
         return int(result.meta.changes) == 1
 
-    async def add_session(self, username, digest):
+    async def add_session(self, username, digest, expires_at):
+        await self.db.prepare("DELETE FROM web_sessions WHERE expires_at <= unixepoch()").run()
         await (
-            self.db.prepare("INSERT INTO sessions VALUES (?,?)")
-            .bind(digest, username)
+            self.db.prepare("INSERT INTO web_sessions VALUES (?,?,?)")
+            .bind(digest, username, expires_at)
             .run()
         )
 
     async def end_session(self, digest):
-        await self.db.prepare("DELETE FROM sessions WHERE digest=?").bind(digest).run()
+        await self.db.prepare("DELETE FROM web_sessions WHERE digest=?").bind(digest).run()
 
     async def session(self, digest):
         return (
             await self.db.prepare(
-                "SELECT s.username,m.code,m.slot FROM sessions s LEFT JOIN members m ON m.username=s.username WHERE s.digest=?"
+                "SELECT s.username,m.code,m.slot FROM web_sessions s LEFT JOIN members m ON m.username=s.username WHERE s.digest=? AND s.expires_at > unixepoch()"
             )
             .bind(digest)
             .first()

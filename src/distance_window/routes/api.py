@@ -11,6 +11,20 @@ from .http import parse, reply
 router = APIRouter()
 
 
+async def check_limit(req, key):
+    options = {"key": key}
+    try:
+        from pyodide.ffi import to_js
+        from js import Object
+    except ImportError:
+        pass
+    else:
+        options = to_js(options, dict_converter=Object.fromEntries)
+    result = await req.scope["env"].AUTH_LIMIT.limit(options)
+    if not result.success:
+        raise APIError("Too many attempts. Try again in a minute.", 429)
+
+
 @router.get("/api/health")
 async def health():
     return reply({"ok": True, "build": BUILD, "backend": "FastAPI"})
@@ -26,16 +40,35 @@ async def config(req: Request):
 @router.post("/api/{action}")
 async def post(action: str, req: Request):
     try:
+        if req.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+            raise APIError("JSON required", 415)
+        origin = req.headers.get("origin")
+        if (origin and origin != str(req.base_url).rstrip("/")) or req.headers.get("sec-fetch-site") == "cross-site":
+            raise APIError("Same-origin requests required", 403)
+        if cloud(req) and action in ("register", "signin", "join"):
+            key = req.headers.get("cf-connecting-ip", "unknown")
+            await check_limit(req, "client:" + key)
         d = await parse(req)
+        if cloud(req) and action == "signin":
+            name = d.get("username")
+            if isinstance(name, str) and len(name) <= 64:
+                await check_limit(req, "account:" + accounts.digest(name.strip().lower()))
         repo = repository(req)
         token = accounts.bearer(req)
         if cloud(req) and action in ("register", "signin"):
-            return reply(await accounts.authenticate(repo, d, action == "register"))
+            result = await accounts.authenticate(repo, d, action == "register")
+            token = result.pop("token")
+            response = reply(result)
+            response.set_cookie(accounts.COOKIE, token, max_age=accounts.SESSION_SECONDS,
+                                secure=True, httponly=True, samesite="strict", path="/")
+            return response
         if cloud(req) and action == "session":
             return reply(await accounts.snapshot(repo, await accounts.identity(repo, token)))
         if cloud(req) and action == "logout":
             await repo.end_session(accounts.digest(token))
-            return reply({"ok": True})
+            response = reply({"ok": True})
+            response.delete_cookie(accounts.COOKIE, secure=True, httponly=True, samesite="strict")
+            return response
         if action in ("create", "join"):
             if cloud(req):
                 if not token:

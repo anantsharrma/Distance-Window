@@ -4,10 +4,12 @@ CREATE TABLE IF NOT EXISTS accounts (
     salt TEXT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS accounts_username_nocase ON accounts(username COLLATE NOCASE);
-CREATE TABLE IF NOT EXISTS sessions (
+CREATE TABLE IF NOT EXISTS web_sessions (
     digest TEXT PRIMARY KEY,
-    username TEXT NOT NULL REFERENCES accounts(username)
+    username TEXT NOT NULL REFERENCES accounts(username),
+    expires_at INTEGER NOT NULL
 );
+CREATE INDEX IF NOT EXISTS web_sessions_expiry ON web_sessions(expires_at);
 CREATE TABLE IF NOT EXISTS account_rooms (
     code TEXT PRIMARY KEY,
     owner TEXT NOT NULL UNIQUE REFERENCES accounts(username),

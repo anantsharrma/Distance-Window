@@ -3,7 +3,9 @@ import hmac
 import json
 import re
 import secrets
+import time
 
+from ..database.provider import cloud
 from ..errors import APIError
 from .world import initial
 
@@ -36,7 +38,13 @@ async def password_hash(password, salt):
     return bytes(Uint8Array.new(bits).to_py()).hex()
 
 
+COOKIE = "__Host-dw-session"
+SESSION_SECONDS = 30 * 86400
+
+
 def bearer(req):
+    if cloud(req):
+        return req.cookies.get(COOKIE, "")
     return req.headers.get("Authorization", "").removeprefix("Bearer ")
 
 
@@ -45,7 +53,7 @@ def digest(token):
 
 
 async def identity(repo, token):
-    if not token.startswith("dw_") or len(token) > 128:
+    if not re.fullmatch(r"dw2_[A-Za-z0-9_-]{43}", token):
         raise APIError("Please sign in", 401)
     person = await repo.session(digest(token))
     if person is None:
@@ -86,8 +94,8 @@ async def authenticate(repo, data, register):
         verifier = await password_hash(password, account.salt if account else "00" * 16)
         if not account or not hmac.compare_digest(verifier, account.password_hash):
             raise APIError("Incorrect username or password", 401)
-    token = "dw_" + secrets.token_urlsafe(32)
-    await repo.add_session(username, digest(token))
+    token = "dw2_" + secrets.token_urlsafe(32)
+    await repo.add_session(username, digest(token), int(time.time()) + SESSION_SECONDS)
     return {"token": token, **await snapshot(repo, await identity(repo, token))}
 
 

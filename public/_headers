@@ -3,3 +3,4 @@
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
   Cache-Control: no-cache
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-I3r1c0Mq0knpftIq0o58kYUsUrqwolMRyW5lOLuuK9E='; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'

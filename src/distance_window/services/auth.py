@@ -9,6 +9,8 @@ async def auth(req, repo):
         raise APIError("Invalid connection token", 401)
     if cloud(req):
         person = await identity(repo, token)
+        if req.headers.get("x-dw-member", person.username) != person.username:
+            raise APIError("Sign in again", 401)
         if not person.code:
             raise APIError("Create or join a room first", 403)
         return person.code, int(person.slot)
