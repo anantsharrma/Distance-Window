@@ -11,8 +11,8 @@ The backend normalizes the username and enforces uniqueness. It stores a salted 
 1. The browser updates the actor locally and queues a request to `POST /api/update`. Working points the actor toward the keyboard at their assigned station. Studying and In college use a notebook on the same tabletop.
 2. FastAPI validates the session and operation, reads the current room version, and applies the change to the authenticated person's slot.
 3. D1 writes the new state only if the version still matches. On a collision the server rereads and retries up to five times. This also lets two people change different furnishing slots without overwriting each other.
-4. The partner's browser asks for changes with `GET /api/state?version=…`. If the version matches, the response contains just the version. When it changes, the client receives a fresh room snapshot. Cloud polling ranges from roughly 4.2 seconds during activity to 60 seconds when idle, and pauses in hidden or offline tabs.
-5. Invitations also signal the other member's open tabs over a hibernating WebSocket. For opted-in phones the Worker encrypts a short Web Push message and submits it to the browser's push service. The service worker can display it when the site is closed. Opening an invitation notification takes the user to Together. OS permissions, Focus settings, connectivity and the push provider affect delivery.
+4. After a committed edit, join, or sealed letter, the server sends the room version over a WebSocket (an open connection to each visible room screen). The browser asks `GET /api/state?version=…` for the latest saved state. Several quick changes can share one read.
+5. A quiet connected screen checks once every two minutes as a safety measure. Returning to the screen or reconnecting triggers a catch-up read. When the channel is unavailable, the browser checks roughly every 4–10 seconds with backoff on errors. Hidden and offline screens pause. For opted-in phones the Worker encrypts a short Web Push message and submits it to the browser's push service. The service worker can display it when the site is closed. Opening an invitation notification takes the user to Together. OS permissions, Focus settings, connectivity and the push provider affect delivery.
 6. Each browser calculates walking, seated poses, contacting hands, bedding, props, lighting and camera movement locally. Animation frames generate no Worker traffic.
 
 ## What is saved
@@ -71,6 +71,7 @@ Paths below are relative to the repository root.
 | `room/keepsakes.js` | Meshes and placement for gifts and envelopes, including reusable ceramic shapes. |
 | `room/lighting.js` | Shared shader lighting parameters for room and character geometry. |
 | `interface/controls.js`, `interface/controls.css` | Side controls and panel navigation, focus behavior, responsive layout and character studio styling. |
+| `interface/sync.js` | Receives room signals, coalesces state reads and handles reconnects and fallback checks. |
 | `interface/notifications.js` | Device permission, subscription registration, restoration and opt-out. |
 | `letters/letters.js` | Compose, upload, seal, collect and read letters. Handles demo storage and the pickup transition. |
 | `letters/placement.js`, `letters/letter-style.css` | Pointer, touch and keyboard map placement, plus the composer, marker and scrollable reader layout. |
@@ -79,7 +80,7 @@ Paths below are relative to the repository root.
 
 | Path | Responsibility |
 |---|---|
-| `main.py` | Exposes the FastAPI application locally and adapts it for Cloudflare. Routes WebSocket upgrades to the invitation service. |
+| `main.py` | Exposes the FastAPI application locally and adapts it for Cloudflare. Routes current and legacy WebSocket upgrades to the room service. |
 | `distance_window/application.py` | Constructs FastAPI and registers routers and exception handlers. |
 | `distance_window/config.py`, `distance_window/errors.py` | Build identifier, response headers and size limits, plus the application's HTTP error type. |
 | `distance_window/routes/api.py` | HTTP entry points for health/configuration, registration, login, pairing, synchronized edits, letters, push key and device opt-in. Enforces JSON, origin and rate checks. |
@@ -92,8 +93,9 @@ Paths below are relative to the repository root.
 | `distance_window/services/characters.py` | Initial appearance from the signup choice and validation of body-type/build combinations. |
 | `distance_window/services/validation.py` | Allowlisted avatar, furnishing, color and activity values. Checks images, stickers, books and edit payloads. |
 | `distance_window/services/letters.py` | Validates letter pieces, coordinates, publication and room-scoped access. |
+| `distance_window/services/room_events.py` | Signals a new room version after a successful change. |
 | `distance_window/services/push.py` | Registers subscriptions, selects the partner's eligible devices, signs VAPID authorization, encrypts payloads and removes expired provider endpoints. |
-| `distance_window/live.py` | Authorizes invitation sockets and signals the other member through the room's Durable Object. |
+| `distance_window/live.py` | Authorizes sockets and uses a hibernating Durable Object to signal room clients, retaining the older invitation protocol. |
 | `distance_window/database/provider.py` | Chooses D1 for cloud requests or local SQLite for development. |
 | `distance_window/database/d1.py` | Parameterized D1 queries for accounts, sessions, membership, state versions and letter storage. |
 | `distance_window/database/sqlite.py` | Local database, room codes, demo connection tokens, room snapshots and letter operations. |

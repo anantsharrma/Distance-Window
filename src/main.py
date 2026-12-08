@@ -14,7 +14,7 @@ else:
     class Default(asgi.entrypoint(app)):
         async def fetch(self, request):
             if (request.headers.get("upgrade") or "").lower() == "websocket":
-                if urlsplit(request.url).path == "/api/invitations":
+                if urlsplit(request.url).path in ("/api/room-events","/api/invitations"):
                     return await subscribe(request, self.env)
                 from workers import Response
                 return Response("Not found", status=404)

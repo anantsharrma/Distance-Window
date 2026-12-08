@@ -11,7 +11,7 @@
 <dialog id="postbox" aria-labelledby="paperTitle"><header><h2 id="paperTitle">Letter</h2><button id="paperClose" aria-label="Close letter">Close</button></header><section id="letterPage"></section><footer id="letterFooter"></footer></dialog>
 <script src="static/keepsakes.e5f31c826319244bd445.js" integrity="sha256-5fMcgmMZJEvURVP6HJMsDI8Utus1G8kN/V3q58lS6z8="></script>
 <script src="static/characters.b5a1a4d1040aea29b53c.js" integrity="sha256-taGk0QQK6im1PEU84QKJsZ3Q5w9Qf89knk/DgTdtBAY="></script>
-<script src="static/controls.afcc4044c3dee8f96ed1.js" integrity="sha256-r8xARMPe6Plu0dfzTcsLIo5mObizWFeUtHa2eG+GlQc="></script>
+<script src="static/controls.bb6b98ebe0dc44bda254.js" integrity="sha256-u2uY6+DcRL2iVNaLp88DGBloaOBQY6ksSy1PKX52JC0="></script>
 <script src="static/letters.1a431c4c208893aa2f8f.js" integrity="sha256-GkMcTCCIk6ovj5IckEj5nHIyGdoX9ZHAGnn79h2S6ww="></script><script>
 'use strict';
 const BUILD='1.5';
@@ -46,143 +46,6 @@ let lastPeople='';
 function updatePeople(){updateInvitationLabel();let old=$('people');const key=JSON.stringify([me,state.avatars,state.avatars.map(current)]);if(key!==lastPeople){lastPeople=key;old.innerHTML=state.avatars.map((a,i)=>`<button class="person" data-focus-person="${i}" title="Look toward this character"><canvas class="portrait" width="128" height="128" id="portrait${i}"></canvas><span><strong>${esc(a.name)}${i===me?' · you':''}</strong><small>${esc(label(a))}${current(a)==='Private'?'':' · '+esc(a.availability)}</small></span></button>`).join('');state.avatars.forEach((a,i)=>{let c=$('portrait'+i).getContext('2d');drawSprite(c,a,'idle',0)});old.querySelectorAll('[data-focus-person]').forEach(e=>e.onclick=()=>{lookAtActor(Number(e.dataset.focusPerson));dismissRoomMenus();$('moreActions').focus()});}$('mode').textContent=sync?(!pollFailures&&navigator.onLine?'Shared world':'Reconnecting…'):'Local world';}
 function apply(op){switch(op.type){case 'avatar':Object.assign(state.avatars[op.slot],op.patch);break;case 'gift':state.gifts.push(op.gift);break;case 'remove':state.gifts=state.gifts.filter(g=>g.id!==op.id);break;case 'settings':{const {decor:changes,...settings}=op.patch;Object.assign(state,settings);if(changes)state.decor={...state.decor,...changes};break;}case 'interaction':state.interaction=op.value;break;case 'sticker':state.stickers??={};if(op.value)state.stickers[op.slotId]=op.value;else delete state.stickers[op.slotId];break;case 'book':state.books??={};if(op.value)state.books[op.slotId]=op.value;else delete state.books[op.slotId];break;case 'photo':state.photos??={};if(op.data)state.photos[op.frame]=op.data;else delete state.photos[op.frame];break;}persist();updatePeople()}
 function mutate(op){if(cloudMode&&!sync){toast("Sign in to edit our shared room");panel="settings";renderPanel();return}apply(op);if(sync){const connection=sync;pending=pending.catch(()=>{}).then(async()=>{if(!sync||sync!==connection)return;try{let r=await fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(connection)},body:JSON.stringify(op)});if(!r.ok){let d=await r.json().catch(()=>({}));throw Error(d.error||'Update failed')}if(sync===connection)reconcileRoom()}catch(e){if(sync!==connection)return;reconcileRoom();toast(e.message||'Shared update failed. Reconnect and try again.')}})}}
-let invitationSocket=null, socketRetryAt=0, socketFailures=0;
-let hintSerial=0, lastHintRead=0;
-
-function closeInvitationSocket(){
-    const socket=invitationSocket;
-    invitationSocket=null;
-    if(socket)socket.close();
-}
-function invitationChanged(){
-    hintSerial++;
-    if(canPoll())schedulePoll(Math.max(0,lastHintRead+1500-Date.now()));
-}
-function connectInvitations(){
-    if(!cloudMode||!canPoll()||invitationSocket||!window.WebSocket||
-       Date.now()<Math.max(socketRetryAt,retryAt))return;
-    const connection=sync;
-    // Reuse normal sync ticks for retries. No heartbeats or reconnect timer.
-    const delay=Math.min(900000,60000*2**Math.min(socketFailures,4));
-    socketRetryAt=Date.now()+delay;
-    socketFailures++;
-    try{
-        const url=new URL('/api/invitations',location.href);
-        url.protocol=url.protocol==='https:'?'wss:':'ws:';
-        const socket=new WebSocket(url);
-        invitationSocket=socket;
-        socket.onopen=()=>{
-            if(invitationSocket!==socket||sync!==connection)return;
-            socketFailures=0;
-            invitationChanged(); // Cover changes between the snapshot and subscription.
-        };
-        socket.onmessage=e=>{
-            if(invitationSocket===socket&&sync===connection&&e.data==='invitation')invitationChanged();
-        };
-        socket.onclose=()=>{
-            if(invitationSocket===socket)invitationSocket=null;
-        };
-    }catch(error){invitationSocket=null}
-}
-window.addEventListener('pagehide',closeInvitationSocket);
-window.addEventListener('pageshow',()=>{if(sync)resumeRoom()});
-
-const fastPoll=4200, idlePoll=60000;
-let pollTimer, pollFailures=0, retryAt=0, lastActivity=0, lastChange=0, editEpoch=0;
-
-function canPoll(){return sync && !document.hidden && navigator.onLine}
-function nextPollDelay(){
-    if(!cloudMode)return 1400;
-    const now=Date.now();
-    if(now-Math.max(lastActivity,lastChange)>=idlePoll)return idlePoll;
-    if(invitationSocket?.readyState===1 && state.interaction?.status==='pending')return 10000;
-    return now-lastChange<20000 || state.interaction?.status==='pending' ? fastPoll : 10000;
-}
-function schedulePoll(delay=nextPollDelay()){
-    clearTimeout(pollTimer);
-    if(canPoll()&&!refreshing)pollTimer=setTimeout(refresh,Math.max(delay,retryAt-Date.now()));
-}
-function resetPoll(){
-    closeInvitationSocket();socketRetryAt=socketFailures=0;connectInvitations();
-    pollFailures=retryAt=0;
-    lastChange=lastActivity=Date.now();
-    schedulePoll();
-}
-function reconcileRoom(){
-    version=0;editEpoch++;lastChange=Date.now();
-    schedulePoll(cloudMode?500:0);
-}
-function noteActivity(){
-    const now=Date.now(), wasIdle=now-lastActivity>=idlePoll;
-    lastActivity=now;
-    if(wasIdle)schedulePoll(Math.max(0,lastSync+fastPoll-now));
-}
-function resumeRoom(){
-    if(!canPoll()){clearTimeout(pollTimer);return}
-    lastActivity=Date.now();
-    schedulePoll(Math.max(0,lastSync+(cloudMode?fastPoll:1400)-lastActivity));
-}
-async function refresh(){
-    if(!canPoll()||refreshing)return;
-    refreshing=true;
-    const connection=sync;
-    let stale=false;
-    try{
-        await pending;
-        if(connection!==sync||!canPoll())return;
-        const writes=pending, epoch=editEpoch, hint=hintSerial;
-        lastHintRead=Date.now();
-        const response=await fetch('/api/state?version='+version,{headers:roomHeaders(connection),cache:'no-store'});
-        if(connection!==sync)return;
-        if(response.status===401&&cloudMode){
-            closeInvitationSocket();sync=null;account=null;version=0;
-            state={avatars:structuredClone(defaultAv),gifts:[],photos:{},theme:'Night',lamp:true,interaction:null};
-            clearPhotoTextures();persist();updatePeople();panel='settings';renderPanel();return;
-        }
-        if(!response.ok){
-            const hint=response.headers.get('Retry-After');
-            if(hint){
-                const until=/^\d+$/.test(hint)?Date.now()+1000*Number(hint):Date.parse(hint);
-                if(Number.isFinite(until))retryAt=Math.max(retryAt,until);
-            }
-            if(response.status===429)retryAt=Math.max(retryAt,Date.now()+60000);
-            throw Error('Room sync unavailable');
-        }
-        const d=await response.json();
-        if(connection!==sync)return;
-        pollFailures=retryAt=0;lastSync=Date.now();
-        if(writes!==pending||epoch!==editEpoch){stale=true;return}
-        if(d.state&&d.version!==version){
-            lastChange=lastSync;
-            const old=state.interaction, oldPhotos=roomPersonalKey();
-            state=d.state;version=d.version;persist();
-            const invite=state.interaction;
-            if(invite?.status==='pending'&&invite.from!==me&&invite.id!==old?.id){
-                toast(state.avatars[invite.from].name+' invited you to '+invite.kind.toLowerCase()+' · Tap Invitation to reply');
-            }else if(old?.status==='pending'&&old.from===me){
-                if(invite?.id===old.id&&invite.status==='accepted')toast(state.avatars[1-me].name+' accepted your invitation');
-                else if(!invite)toast('Invitation closed');
-            }
-            if(panel==='together'&&JSON.stringify(old)!==JSON.stringify(invite))renderPanel();
-            if(panel==='gifts'&&!['message','spot'].includes(document.activeElement?.id))renderPanel();
-            if(panel==='photos'&&oldPhotos!==roomPersonalKey()&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))renderPanel();
-        }
-        stale=hint!==hintSerial;
-        connectInvitations();updatePeople();
-    }catch(error){
-        if(sync!==connection)return;
-        pollFailures++;
-        const backoff=Math.min(300000,5000*2**Math.min(pollFailures-1,6));
-        retryAt=Math.max(retryAt,Date.now()+backoff+Math.random()*1000);
-        updatePeople();
-    }finally{
-        refreshing=false;
-        schedulePoll(stale?Math.max(500,lastHintRead+1500-Date.now()):nextPollDelay());
-    }
-}
-for(const type of ['pointerdown','keydown'])document.addEventListener(type,noteActivity,{passive:true});
-document.addEventListener('visibilitychange',resumeRoom);
-for(const type of ['focus','online','offline'])window.addEventListener(type,resumeRoom);
 setInterval(()=>{updatePeople();if(panel==='together'&&state.interaction?.status==='accepted'&&state.interaction.until<=Date.now())renderPanel()},4000);
 function selectActivity(name){let a=state.avatars[me],custom=name==='Custom'?($('custom')?.value||'Something personal').slice(0,40):'';let duration=Number($('duration')?.value||0);mutate({type:'avatar',slot:me,patch:{activity:name,custom,until:duration?Date.now()+duration*60000:0,availability:$('availability')?.value||a.availability}});renderPanel();toast('Your character is now '+label(state.avatars[me]).toLowerCase())}
 const giftTypes={'Cherry':'🍒','Flower':'🌷','Still Here':'✦','Note':'✉','Coffee':'☕'};
@@ -256,7 +119,7 @@ async function pairRoom(action){
 }
 async function disconnect(){
     try{if(account)await accountRequest('logout',{});
-        localStorage.removeItem(pushOwnerKey);closeInvitationSocket();account=null;sync=null;version=0;
+        localStorage.removeItem(pushOwnerKey);closeRoomSocket();account=null;sync=null;version=0;
         if(cloudMode){me=0;state={avatars:structuredClone(defaultAv),gifts:[],photos:{},theme:'Night',lamp:true,interaction:null};clearPhotoTextures()}
         persist();updatePeople();renderPanel();toast(cloudMode?'Signed out on this device':'Local demo mode');
     }catch(error){toast(error.message)}

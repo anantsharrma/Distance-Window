@@ -108,14 +108,15 @@ async def authenticate(repo, data, register):
 async def pair(repo, token, action, data):
     person = await identity(repo, token)
     code = str(data.get("code", "")).strip().upper()
+    joined = False
     if not person.code:
         if action == "create":
             state = initial()
             state["avatars"][0]["name"] = person.username[:24]
             await repo.create_room(person.username, secrets.token_hex(6).upper(), state)
         else:
-            await repo.join_room(person.username, code)
+            joined = await repo.join_room(person.username, code)
         person = await identity(repo, token)
     if not person.code or (action == "join" and person.code != code):
         raise APIError("Invalid pair code, room full, or account already paired", 409)
-    return await snapshot(repo, person)
+    return await snapshot(repo, person), joined

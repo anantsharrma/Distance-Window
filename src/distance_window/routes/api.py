@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request, Response
 from ..config import BUILD, HEADERS
 from ..database.provider import cloud, repository
 from ..errors import APIError
-from ..services import accounts, letters, push
+from ..services import accounts, letters, push, room_events
 from ..services.auth import auth
 from ..services.rooms import enter, read_state, update
 from .http import parse, reply
@@ -34,7 +34,7 @@ async def health():
 @router.get("/api/config")
 async def config(req: Request):
     return reply(
-        {"cloud": cloud(req), "build": BUILD, "backend": "FastAPI", "sync": "polling"}
+        {"cloud": cloud(req), "build": BUILD, "backend": "FastAPI", "sync": "room-events" if cloud(req) else "polling"}
     )
 
 
@@ -84,14 +84,20 @@ async def post(action: str, req: Request):
             if cloud(req):
                 if not token:
                     raise APIError("Sign in to create or join a room", 403)
-                return reply(await accounts.pair(repo, token, action, d))
+                result, joined = await accounts.pair(repo, token, action, d)
+                if joined:
+                    await room_events.signal(req.scope["env"], result["code"], result["slot"], result["version"], "join")
+                return reply(result)
 
             return reply(enter(action, repo, d))
         if action in ("letter-part", "letter-place", "letter-read"):
             code, slot = await auth(req, repo)
             if req.headers.get("x-dw-room", code) != code:
                 raise APIError("Room changed", 409)
-            return reply(await letters.handle(repo, code, slot, action, d))
+            result, version = await letters.handle(repo, code, slot, action, d)
+            if version is not None and cloud(req):
+                await room_events.signal(req.scope["env"], code, slot, version, "letter")
+            return reply(result)
         if action == "push-device" and cloud(req):
             await auth(req,repo)
             await push.device(repo.db, accounts.session_digest(token), d)
@@ -100,14 +106,8 @@ async def post(action: str, req: Request):
             code, slot = await auth(req, repo)
 
             version, changed, notice = await update(repo, code, slot, d)
-            if changed and cloud(req) and d.get("type") == "interaction":
-                try:
-                    room = req.scope["env"].INVITATIONS.getByName(code)
-                    await room.fetch("https://internal/notify", method="POST",
-                                     headers={"X-Slot": str(slot), "X-Room": code})
-                except Exception:
-                    # The edit is already committed. Polling also delivers it.
-                    pass
+            if changed and cloud(req):
+                await room_events.signal(req.scope["env"], code, slot, version, d["type"])
             if notice and cloud(req):
                 try:
                     await push.notify(req.scope["env"], code, slot, notice)

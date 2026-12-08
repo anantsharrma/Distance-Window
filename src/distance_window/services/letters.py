@@ -20,7 +20,7 @@ async def handle(repo, room, slot, action, data):
             raise APIError("Invalid letter part size")
         if body != await repo.letter_part(room, slot, letter, part, body):
             raise APIError("Letter draft changed or a part is missing", 409)
-        return {"saved": part}
+        return {"saved": part}, None
 
     if action == "letter-read":
         sender = data.get("sender")
@@ -29,7 +29,7 @@ async def handle(repo, room, slot, action, data):
         body = await repo.published_piece(room, sender, letter, part)
         if body is None:
             raise APIError("Letter unavailable", 404)
-        return {"body": body}
+        return {"body": body}, None
 
     for _ in range(5):
         row = await repo.read(room)
@@ -44,7 +44,7 @@ async def handle(repo, room, slot, action, data):
             None,
         )
         if existing:
-            return existing
+            return existing, None
         x, z, y = (data.get(k) for k in ("x", "z", "y"))
         if (
             not all(type(v) in (int, float) and math.isfinite(v) for v in (x, z, y))
@@ -67,5 +67,5 @@ async def handle(repo, room, slot, action, data):
         )
         letters.append(item)
         if await repo.cas(room, row["version"], encode(state)):
-            return item
+            return item, row["version"] + 1
     raise APIError("Both people edited the room. Please retry.", 409)

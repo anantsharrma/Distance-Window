@@ -1,4 +1,4 @@
-"""Send room-scoped invitation notifications over hibernating WebSockets."""
+"""Send authenticated room-change signals over hibernating WebSockets."""
 from urllib.parse import urlsplit
 
 from js import WebSocketPair
@@ -26,6 +26,7 @@ async def subscribe(request, env):
     room = env.INVITATIONS.getByName(str(person.code))
     return await room.fetch("https://internal/connect", headers={
         "Upgrade": "websocket", "X-Slot": str(int(person.slot)), "X-Session": digest,
+        "X-Protocol": "room" if url.path == "/api/room-events" else "invites",
     })
 
 
@@ -38,31 +39,42 @@ class InvitationRoom(DurableObject):
             if len(self.ctx.getWebSockets(slot)) >= 4:
                 return Response("Device limit", status=429)
             client, server = WebSocketPair.new().object_values()
-            self.ctx.acceptWebSocket(server, to_js([slot]))
+            tags = [slot]
+            if request.headers.get("x-protocol") == "room":
+                tags.append("room")
+            self.ctx.acceptWebSocket(server, to_js(tags))
             server.serializeAttachment(request.headers.get("x-session"))
             return Response(None, status=101, web_socket=client)
         if request.url != "https://internal/notify" or request.method != "POST":
             return Response("Unknown operation", status=404)
-        sockets = list(self.ctx.getWebSockets(str(1 - int(slot))))
-        if sockets:
-            # Recheck the small set of connected sessions before signalling. An expired
-            # or signed-out device must also stop receiving invitation timing hints.
-            digests = [ws.deserializeAttachment() for ws in sockets]
+        # The original endpoint remains usable by earlier installed clients.
+        partner = str(1 - int(slot))
+        invitation = request.headers.get("x-event") in (None, "interaction")
+        version = request.headers.get("x-version") or "0"
+        listeners = []
+        for ws in self.ctx.getWebSockets():
+            tags = list(self.ctx.getTags(ws))
+            if "room" in tags:
+                listeners.append((ws, "room:" + version))
+            elif invitation and partner in tags:
+                listeners.append((ws, "invitation"))
+        if listeners:
+            digests = [ws.deserializeAttachment() for ws, _ in listeners]
             placeholders = ",".join("?" for _ in digests)
             row = await self.env.DB.prepare(
                 "SELECT coalesce(group_concat(s.digest), '') AS valid FROM web_sessions s "
                 f"JOIN members m ON m.username=s.username WHERE s.digest IN ({placeholders}) "
                 "AND s.expires_at>unixepoch() AND m.code=?"
             ).bind(*digests, request.headers.get("x-room")).first()
-            valid = str(row.valid).split(",")
-            for ws, digest in zip(sockets, digests):
+            valid = set(str(row.valid).split(","))
+            for (ws, message), digest in zip(listeners, digests):
                 try:
                     if digest in valid:
-                        ws.send("invitation")
+                        ws.send(message)
                     else:
                         ws.close(1000, "Session ended")
                 except Exception:
-                    pass  # Peer disconnected while the session lookup was in flight.
+                    pass  # Disconnected during the membership check.
         return Response(None, status=204)
 
     async def webSocketMessage(self, ws, message):

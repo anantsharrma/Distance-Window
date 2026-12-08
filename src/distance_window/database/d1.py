@@ -93,13 +93,14 @@ class D1Repository:
         )
 
     async def join_room(self, username, code):
-        await (
+        result = await (
             self.db.prepare(
                 "INSERT OR IGNORE INTO members(username,code,slot) SELECT ?,code,1 FROM account_rooms WHERE code=?"
             )
             .bind(username, code)
             .run()
         )
+        return int(result.meta.changes) > 0
 
     async def letter_part(self, room, sender, letter, part, body=None):
         key = (room, sender, letter, part)
