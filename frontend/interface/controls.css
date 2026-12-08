@@ -36,3 +36,6 @@ body:not(.show-names) .tag,.tray-open #panel{display:none}
 #viewMenu{right:calc(max(12px,env(safe-area-inset-right)) + 56px);width:min(285px,calc(100% - 80px));top:max(14px,env(safe-area-inset-top));max-height:calc(100dvh - 32px)}
 #panel{right:76px;max-width:calc(100% - 90px);max-height:calc(100dvh - 38px);top:max(14px,env(safe-area-inset-top));bottom:auto}
 @media(max-width:600px){#panel{left:8px;right:66px;width:auto;max-width:none;max-height:calc(100dvh - 28px)}#actionTray{grid-template-columns:repeat(2,1fr)}}
+.account-tools,.recovery-card{margin-block:12px}.account-tools summary{cursor:pointer;padding:8px 0}.recovery-card{border:1px solid #c6a4ad;border-radius:12px;padding:12px}.recovery-card code{display:block;overflow-wrap:anywhere;user-select:all;margin:10px 0}
+#accountDialog{background:#342c39;color:#fff0e6;border:1px solid #a88b99;border-radius:18px;padding:20px;width:min(380px,calc(100% - 24px));max-height:85dvh;overflow:auto}
+#accountDialog::backdrop{background:#201822ab}#accountDialog h2{margin-top:0}#accountDialog label{display:grid;gap:4px;margin:12px 0}#accountDialog input{min-height:40px;width:100%;border-radius:8px;padding:6px 10px;border:1px solid #9c8695;background:#27232e;color:#fff}

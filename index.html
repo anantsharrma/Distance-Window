@@ -8,7 +8,7 @@
 <div id="people"></div><div class="viewbuttons"><button id="motion" title="Enable phone motion">Motion</button><button id="home" title="Reset view">Reset</button><button id="left" title="Look left">Look left</button><button id="right" title="Look right">Look right</button><button data-move="e" title="Raise viewpoint" aria-label="Raise viewpoint">Raise</button><button data-move="q" title="Lower viewpoint" aria-label="Lower viewpoint">Lower</button></div><label><input type="checkbox" id="showWalk"> On-screen walking controls</label><label><input type="checkbox" id="showNames"> Character labels</label><button data-panel="settings">Room settings</button><p class="hint" id="hint">Drag to look · use WASD or the walking controls to move</p></aside><div id="tag0" class="tag"></div><div id="tag1" class="tag"></div><div hidden id="movePad" aria-label="Move around the room" title="Hold an arrow to walk"><button data-move="w" aria-label="Move forward">▲</button><div><button data-move="a" aria-label="Move left">◀</button><button data-move="s" aria-label="Move backward">▼</button><button data-move="d" aria-label="Move right">▶</button></div></div><button id="inviteNotice" hidden>♡ &nbsp; Invitation</button>
 <button id="roomActions" title="Room actions" aria-label="Room actions" aria-expanded="false" aria-controls="actionTray"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
 <nav id="actionTray" aria-label="Room actions" hidden><button data-panel="activity"><i>✎</i>Activity</button><button data-panel="avatar"><i>☺</i>Character</button><button data-panel="together"><i aria-hidden="true">♡</i><span id="togetherLabel" aria-live="polite">Together</span></button><button data-panel="gifts"><i aria-hidden="true">✦</i>Gifts &amp; letters</button><button data-panel="decor"><i>▧</i>Decorate</button><button data-panel="photos"><i>▣</i>Personalize</button></nav><section class="panel" id="panel" hidden></section><div class="toast" id="toast" hidden></div><div id="error">This browser could not start WebGL. Try Chrome or Edge with graphics support enabled.</div>
-<dialog id="postbox" aria-labelledby="paperTitle"><header><h2 id="paperTitle">Letter</h2><button id="paperClose" aria-label="Close letter">Close</button></header><section id="letterPage"></section><footer id="letterFooter"></footer></dialog>
+<dialog id="accountDialog" aria-labelledby="accountTitle"></dialog><dialog id="postbox" aria-labelledby="paperTitle"><header><h2 id="paperTitle">Letter</h2><button id="paperClose" aria-label="Close letter">Close</button></header><section id="letterPage"></section><footer id="letterFooter"></footer></dialog>
 <script src="frontend/room/keepsakes.js"></script>
 <script src="frontend/room/furnishings.js"></script>
 <script src="frontend/room/workstations.js"></script>
@@ -22,6 +22,7 @@
 <script src="frontend/characters/motion.js"></script>
 <script src="frontend/characters/models.js"></script>
 <script src="frontend/characters/editor.js"></script>
+<script src="frontend/interface/accounts.js"></script>
 <script src="frontend/interface/sync.js"></script>
 <script src="frontend/interface/notifications.js"></script>
 <script src="frontend/interface/controls.js"></script>
@@ -78,7 +79,7 @@ h+='<p>Only share images you are both comfortable storing. Cloud storage is acce
 
 if(panel==='settings'&&cloudMode&&!sync){h+='<h2>'+ (account?'Pair your room':'Your shared room')+'</h2><p>'+connectionSettings(a)}
 else if(panel==='settings'){h+='<h2>Our little world</h2><p>Choose the atmosphere and how you explore.</p><label>Room lighting</label><select id="theme">'+['Auto','Morning','Day','Evening','Night'].map(v=>`<option ${v===state.theme?'selected':''}>${v}</option>`).join('')+'</select><button class="wide" id="lamp">'+(state.lamp?'Turn lamp off':'Turn lamp on')+'</button><button class="wide" id="gyro">Enable phone motion</button><button class="wide" id="resetView">Reset camera</button><div class="divider"></div><strong>Two-person connection</strong><p>'+connectionSettings(a)+'<p>Hold the direction pad or WASD to physically walk around. Drag to look; scroll moves closer or farther; Q/E changes eye height. Phone motion needs HTTPS and a compatible device.</p>'}
-el.innerHTML=h;wireLetterButtons(el);if($('pushToggle'))$('pushToggle').onclick=e=>togglePush(e.currentTarget);el.querySelector('[data-close]').onclick=()=>{panel='';renderPanel();focusRoomControl()};el.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>selectActivity(b.dataset.act));if($('availability'))$('availability').onchange=e=>mutate({type:'avatar',slot:me,patch:{availability:e.target.value}});
+el.innerHTML=h;wireLetterButtons(el);wireSecurity(el);if($('pushToggle'))$('pushToggle').onclick=e=>togglePush(e.currentTarget);el.querySelector('[data-close]').onclick=()=>{panel='';renderPanel();focusRoomControl()};el.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>selectActivity(b.dataset.act));if($('availability'))$('availability').onchange=e=>mutate({type:'avatar',slot:me,patch:{availability:e.target.value}});
 if(panel==='avatar')wireCharacterEditor(a);
 el.querySelectorAll('[data-gift]').forEach(b=>b.onclick=()=>{if(state.gifts.length>=60)return toast('Room is full. Remove an old gift first.');mutate({type:'gift',gift:{id:uid(),kind:b.dataset.gift,from:me,message:$('message').value.slice(0,220),spot:$('spot').value,created:Date.now()}});renderPanel();toast('A little thing is waiting in the room')});el.querySelectorAll('[data-view-gift]').forEach(b=>b.onclick=()=>viewPlacedGift(b.dataset.viewGift));el.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{mutate({type:'remove',id:b.dataset.remove});renderPanel()});el.querySelectorAll('[data-together]').forEach(b=>b.onclick=()=>{mutate({type:'interaction',value:{id:uid(),kind:b.dataset.together,from:me,status:'pending',until:0}});renderPanel();toast('Invitation left')});el.querySelectorAll('[data-preview-together]').forEach(b=>b.onclick=()=>{if(sync||cloudMode)return;let kind=b.dataset.previewTogether;mutate({type:'interaction',value:{id:uid(),kind,from:me,status:'accepted',until:Date.now()+interactionDuration(kind),started:Date.now()}});renderPanel();toast('Local animation preview')});if($('accept'))$('accept').onclick=()=>{mutate({type:'interaction',value:{...state.interaction,status:'accepted',until:Date.now()+interactionDuration(state.interaction.kind),started:Date.now()}});renderPanel();toast('A moment together')};if($('end'))$('end').onclick=()=>{mutate({type:'interaction',expectedId:state.interaction.id,expectedStatus:state.interaction.status,value:null});renderPanel()};
 if(panel==='photos'){el.querySelectorAll('[data-personal-tab]').forEach(b=>b.onclick=()=>{personalTab=b.dataset.personalTab;renderPanel()});if(personalTab==='frames'){el.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>$('photo-'+b.dataset.photo).click());el.querySelectorAll('[data-photo-remove]').forEach(b=>b.onclick=()=>{if(confirm('Restore the original artwork?')){mutate({type:'photo',frame:b.dataset.photoRemove,data:null});renderPanel()}});el.querySelectorAll('[data-photo-view]').forEach(b=>b.onclick=()=>{let f=photoFrames.find(x=>x.id===b.dataset.photoView);lookAtPoint(wallPoint(f));panel='';renderPanel()});photoFrames.forEach(f=>{$('photo-'+f.id).onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let data=await preparePhoto(file,f);mutate({type:'photo',frame:f.id,data});if(panel==='photos')renderPanel();toast('A memory on our wall')}catch(err){toast(err.message||'Could not read this photo')}}})}
@@ -90,17 +91,17 @@ if($('theme')){$('theme').onchange=e=>mutate({type:'settings',patch:{theme:e.tar
 function connectionSettings(avatar){
     const pairControls='<button class="wide" id="create">Create shared room</button><label for="pair">Partner’s pair code</label><input id="pair" maxlength="12" autocapitalize="characters"><button class="wide" id="join">Join shared room</button>';
     const logout='<button class="wide" id="disconnect">Sign out on this device</button>';
-    if(sync) return 'Connected as '+esc(account?.username||avatar.name)+('. Pair code: <strong>'+esc(sync.code)+'</strong>')+'</p>'+notificationControls()+logout;
+    if(sync) return 'Connected as '+esc(account?.username||avatar.name)+('. Pair code: <strong>'+esc(sync.code)+'</strong>')+'</p>'+securityActions()+notificationControls()+logout;
     if(!cloudMode) return 'Local demo. Run the included server to connect two devices.</p><button id="switch">Switch demo person</button>'+pairControls;
-    if(account) return 'Signed in as '+esc(account.username)+'. Create a room or enter your partner’s code.</p>'+pairControls+logout;
+    if(account) return 'Signed in as '+esc(account.username)+'. Create a room or enter your partner’s code.</p>'+pairControls+securityActions()+logout;
     return 'Sign in to return to your room, or create an account to pair up.</p>'
         +'<label for="username">Username</label><input id="username" autocomplete="username" autocapitalize="none" maxlength="32" aria-describedby="usernameRules"><small id="usernameRules">Choose a unique username with 3–32 letters, numbers, or underscores. Capitalization is ignored.</small>'
         +'<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" aria-describedby="passwordRules"><small id="passwordRules">New passwords must have 12–128 characters, including an uppercase letter (A–Z), a lowercase letter (a–z), and a number (0–9).</small>'
         +'<label for="signupCharacter">Starting character (new accounts)</label><select id="signupCharacter"><option value="">Choose later</option><option>Female</option><option>Male</option></select>'
-        +'<div class="two"><button id="signin">Sign in</button><button id="register">Create account</button></div>';
+        +'<div class="two"><button id="signin">Sign in</button><button id="register">Create account</button></div>'+securityActions();
 }
 function roomHeaders(connection){
-    return cloudMode ? {'X-DW-Member':account.username} : {Authorization:'Bearer '+connection.token};
+    return cloudMode ? {'X-DW-Member':account.username,'X-DW-Room':connection.code} : {Authorization:'Bearer '+connection.token};
 }
 async function accountRequest(action, data){
     const headers={'Content-Type':'application/json'};
@@ -112,6 +113,8 @@ async function accountRequest(action, data){
 }
 const openGiftsOnArrival=new URLSearchParams(location.search).get('view')==='gifts';
 function showAccount(result,pairedPanel=''){
+    if(issuedRecovery?.owner!==result.username)issuedRecovery=null;
+    if(result.recoveryCode)issuedRecovery={owner:result.username,code:result.recoveryCode};
     account={username:result.username};
     sync=result.code?{code:result.code}:null;
     me=result.slot??0;
@@ -133,9 +136,9 @@ async function pairRoom(action){
 }
 async function disconnect(){
     try{if(account)await accountRequest('logout',{});
-        localStorage.removeItem(pushOwnerKey);closeRoomSocket();account=null;sync=null;version=0;
-        if(cloudMode){me=0;state={avatars:structuredClone(defaultAv),gifts:[],photos:{},theme:'Night',lamp:true,interaction:null};clearPhotoTextures()}
-        persist();updatePeople();renderPanel();toast(cloudMode?'Signed out on this device':'Local demo mode');
+        if(cloudMode){endAccountView();toast('Signed out on this device');return}
+        closeRoomSocket();account=null;sync=null;version=0;
+        persist();updatePeople();renderPanel();toast('Local demo mode');
     }catch(error){toast(error.message)}
 }
 

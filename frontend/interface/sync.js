@@ -79,9 +79,12 @@ async function refresh(){
         const response=await fetch('/api/state?version='+version,{headers:roomHeaders(connection),cache:'no-store'});
         if(connection!==sync)return;
         if(response.status===401&&cloudMode){
-            closeRoomSocket();sync=null;account=null;version=0;
-            state={avatars:structuredClone(defaultAv),gifts:[],photos:{},theme:'Night',lamp:true,interaction:null};
-            clearPhotoTextures();persist();updatePeople();panel='settings';renderPanel();return;
+            endAccountView();return;
+        }
+        if(cloudMode&&(response.status===403||response.status===409)){
+            const result=await accountRequest('session',{});
+            if(sync!==connection)return;
+            clearRoomView();showAccount(result,'settings');toast(result.code?'Room updated':'This shared room was removed');return;
         }
         if(!response.ok){
             const hint=response.headers.get('Retry-After');

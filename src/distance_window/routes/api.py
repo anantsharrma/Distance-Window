@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request, Response
 from ..config import BUILD, HEADERS
 from ..database.provider import cloud, repository
 from ..errors import APIError
-from ..services import accounts, letters, push, room_events
+from ..services import accounts, account_controls, letters, push, room_events
 from ..services.auth import auth
 from ..services.rooms import enter, read_state, update
 from .http import parse, reply
@@ -48,7 +48,7 @@ async def push_key(req: Request):
 @router.post("/api/{action}")
 async def post(action: str, req: Request):
     if action not in {"register", "signin", "session", "logout", "create", "join",
-                      "letter-part", "letter-place", "letter-read", "push-device", "update"}:
+                      "letter-part", "letter-place", "letter-read", "push-device", "update", "recovery-code", "reset-password", "delete-room", "delete-account"}:
         raise APIError("Unknown endpoint", 404)
     try:
         if req.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
@@ -56,11 +56,11 @@ async def post(action: str, req: Request):
         origin = req.headers.get("origin")
         if (origin and origin != str(req.base_url).rstrip("/")) or req.headers.get("sec-fetch-site") == "cross-site":
             raise APIError("Same-origin requests required", 403)
-        if cloud(req) and action in ("register", "signin", "join"):
+        if cloud(req) and action in ("register", "signin", "join", "reset-password", "recovery-code", "delete-room", "delete-account"):
             key = req.headers.get("cf-connecting-ip", "unknown")
             await check_limit(req, "client:" + key)
         d = await parse(req)
-        if cloud(req) and action == "signin":
+        if cloud(req) and action in ("signin","reset-password"):
             name = d.get("username")
             if isinstance(name, str) and len(name) <= 64:
                 await check_limit(req, "account:" + accounts.digest(name.strip().lower()))
@@ -72,6 +72,16 @@ async def post(action: str, req: Request):
             response = reply(result)
             response.set_cookie(accounts.COOKIE, token, max_age=accounts.SESSION_SECONDS,
                                 secure=True, httponly=True, samesite="strict", path="/")
+            return response
+        if cloud(req) and action == "reset-password":
+            return reply(await account_controls.reset(repo,d))
+        if cloud(req) and action in ("recovery-code","delete-room","delete-account"):
+            result, removed = await account_controls.manage(repo,token,req.headers.get("x-dw-member"),action,d)
+            if removed and removed.code:
+                await room_events.signal(req.scope["env"],removed.code,removed.slot,0,"removed")
+            response = reply(result)
+            if action == "delete-account":
+                response.delete_cookie(accounts.COOKIE,secure=True,httponly=True,samesite="strict")
             return response
         if cloud(req) and action == "session":
             return reply(await accounts.snapshot(repo, await accounts.identity(repo, token)))
@@ -129,6 +139,8 @@ async def state(req: Request, version: str = ""):
             raise APIError("Please sign in again", 401)
         if not row.code:
             raise APIError("Create or join a room first", 403)
+        if req.headers.get("x-dw-room", row.code) != row.code:
+            raise APIError("Room changed",409)
         number = int(row.version)
         if str(number) == version:
             return reply({"version": number})

@@ -6,6 +6,12 @@ The browser draws the room. Cloudflare keeps the shared record. Each person has 
 
 The backend normalizes the username and enforces uniqueness. It stores a salted PBKDF2 password verifier and issues a random session token in a Secure, HttpOnly, SameSite cookie. D1 stores the token digest and expiry. Membership tells the backend which room and avatar a request can change. Whoever owns the browser receives permission prompts for notifications on that device.
 
+## Recovery and deletion
+
+Signup displays a private recovery code once. Save it in a password manager. Existing members can generate one in **Room settings → Account and room management** with their current password. Generating a code invalidates the previous one. **Forgot password?** on the sign-in screen accepts the username, saved code and a new password. A successful reset consumes the code and revokes all sessions. Sign back in and generate a fresh recovery code. The server stores only the digest. An account without a saved code or its password has no self-service recovery path.
+
+The room creator can permanently delete the room while keeping both accounts. Either member can delete their own account. As the confirmation explains, that also permanently erases the shared room for both people. Both operations require the current password, the confirmed room and typing **DELETE**. Transactional database triggers remove members, letter pieces and the shared snapshot. Account deletion also removes the person's sessions, push subscriptions, starter and recovery code. The other account survives and can create or join another room.
+
 ## What happens when someone taps an activity
 
 1. The browser updates the actor locally and queues a request to `POST /api/update`. Working points the actor toward the keyboard at their assigned station. Studying and In college use a notebook on the same tabletop.
@@ -20,6 +26,7 @@ The backend normalizes the username and enforces uniqueness. It stores a salted 
 | D1 table | What it stores |
 |---|---|
 | `accounts` | Account names, salts and password verifiers. |
+| `recovery_codes` | One hashed, replaceable recovery code per account. |
 | `account_starters` | Optional initial avatar appearance, applied when a person first occupies a room slot. Subsequent character edits live in the room. |
 | `web_sessions` | Expiring session digests associated with each account. |
 | `members` | Which account owns each slot. Unique constraints enforce one room per account and at most two members per room. |
@@ -72,6 +79,7 @@ Paths below are relative to the repository root.
 | `room/lighting.js` | Shared shader lighting parameters for room and character geometry. |
 | `interface/controls.js`, `interface/controls.css` | Side controls and panel navigation, focus behavior, responsive layout and character studio styling. |
 | `interface/sync.js` | Receives room signals, coalesces state reads and handles reconnects and fallback checks. |
+| `interface/accounts.js` | Recovery-code display, password reset, deletion confirmations and clearing a removed room from the screen. |
 | `interface/notifications.js` | Device permission, subscription registration, restoration and opt-out. |
 | `letters/letters.js` | Compose, upload, seal, collect and read letters. Handles demo storage and the pickup transition. |
 | `letters/placement.js`, `letters/letter-style.css` | Pointer, touch and keyboard map placement, plus the composer, marker and scrollable reader layout. |
@@ -86,6 +94,7 @@ Paths below are relative to the repository root.
 | `distance_window/routes/api.py` | HTTP entry points for health/configuration, registration, login, pairing, synchronized edits, letters, push key and device opt-in. Enforces JSON, origin and rate checks. |
 | `distance_window/routes/http.py` | Reads size-limited JSON bodies and formats success and error replies. |
 | `distance_window/routes/assets.py` | Allowlisted static-file serving for the local server. Cloudflare's asset service serves production files. |
+| `distance_window/services/account_controls.py` | Verifies recovery codes, credentials and deletion permissions. |
 | `distance_window/services/accounts.py` | Username/password checks, password hashing, session creation and lookup, account snapshots and pairing. |
 | `distance_window/services/auth.py` | Resolves a request to its authorized room and member slot. |
 | `distance_window/services/rooms.py` | Local create/join, version-aware reads, optimistic write retries and post-commit notification selection. |
@@ -96,6 +105,7 @@ Paths below are relative to the repository root.
 | `distance_window/services/room_events.py` | Signals a new room version after a successful change. |
 | `distance_window/services/push.py` | Registers subscriptions, selects the partner's eligible devices, signs VAPID authorization, encrypts payloads and removes expired provider endpoints. |
 | `distance_window/live.py` | Authorizes sockets and uses a hibernating Durable Object to signal room clients, retaining the older invitation protocol. |
+| `distance_window/database/account_controls.py` | Atomic recovery, reset and deletion queries. |
 | `distance_window/database/provider.py` | Chooses D1 for cloud requests or local SQLite for development. |
 | `distance_window/database/d1.py` | Parameterized D1 queries for accounts, sessions, membership, state versions and letter storage. |
 | `distance_window/database/sqlite.py` | Local database, room codes, demo connection tokens, room snapshots and letter operations. |

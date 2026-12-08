@@ -26,8 +26,14 @@ class D1:
     def prepare(self,sql):
         self.queries.append(sql)
         return Statement(self,sql)
+class TestRoomSignals:
+    def getByName(self, code):return self
+    async def fetch(self,*args,**kwargs):return None
+
 class CloudScope:
-    def __init__(self,env):self.env=env
+    def __init__(self,env):
+        self.env=env
+        self.env.INVITATIONS=TestRoomSignals()
     async def __call__(self,scope,receive,send):
         await main.app({**scope,'env':self.env},receive,send)
 
@@ -225,3 +231,49 @@ with tempfile.TemporaryDirectory() as td:
         with sqlite3.connect(env.DB.path) as db:
             assert db.execute('SELECT count(*) FROM push_devices').fetchone()==(0,)
 print('PASS signup appearance in either slot, body restrictions, shared furnishings, push routing and logout.')
+
+with tempfile.TemporaryDirectory() as td:
+    env = SimpleNamespace(DB=D1(td+'/lifecycle.sqlite3'),AUTH_LIMIT=Limiter())
+    with TestClient(CloudScope(env)) as c:
+        password='Testing-Original-pass9'
+        def register(name):
+            return post(c,'register',{'username':name,'password':password,'characterType':'Female'})
+        def manage(user,action,body,status=200):
+            r=c.post('/api/'+action,json=body,headers={**headers(user['token']),'X-DW-Member':user['username']})
+            assert r.status_code==status,(action,r.status_code,r.text[:200])
+            return r.json()
+        owner=register('creator1');guest=register('member2');outside=register('member3')
+        separate=post(c,'create',{},outside['token'])
+        second=post(c,'signin',{'username':owner['username'],'password':password})
+        newcode=manage(owner,'recovery-code',{'currentPassword':password})['recoveryCode']
+        recover={'username':owner['username'],'newPassword':'New-password-for-room9','recoveryCode':owner['recoveryCode']}
+        post(c,'reset-password',recover,status=400)
+        recover['recoveryCode']=newcode
+        post(c,'reset-password',{**recover,'newPassword':'weak'},status=400)
+        post(c,'reset-password',recover);post(c,'reset-password',recover,status=400)
+        for u in (owner,second):post(c,'session',{},u['token'],401)
+        owner=post(c,'signin',{'username':owner['username'],'password':recover['newPassword']})
+        room=post(c,'create',{},owner['token']);post(c,'join',{'code':room['code']},guest['token'])
+        post(c,'letter-part',{'id':'12'*16,'part':0,'body':'Draft'},guest['token'])
+        confirm={'currentPassword':password,'confirmation':'DELETE','room':room['code']}
+        manage(guest,'delete-room',confirm,403)
+        manage(owner,'delete-room',confirm,403)
+        manage(owner,'delete-room',{**confirm,'currentPassword':recover['newPassword'],'room':'stale'},409)
+        manage(owner,'delete-room',{**confirm,'currentPassword':recover['newPassword']})
+        for u in (owner,guest):assert post(c,'session',{},u['token'])['code'] is None
+        room=post(c,'create',{},owner['token']);post(c,'join',{'code':room['code']},guest['token'])
+        post(c,'letter-part',{'id':'12'*16,'part':0,'body':'New draft'},guest['token'])
+        confirm['room']=room['code']
+        manage(guest,'delete-account',{**confirm,'confirmation':''},409)
+        manage(guest,'delete-account',confirm)
+        post(c,'session',{},guest['token'],401)
+        assert post(c,'session',{},owner['token'])['code'] is None
+        assert post(c,'session',{},outside['token'])['code']==separate['code']
+        with sqlite3.connect(env.DB.path) as db:
+            assert db.execute('SELECT count(*) FROM letter_parts').fetchone()==(0,)
+            for table in ('accounts','web_sessions','members','account_starters','recovery_codes'):
+                assert db.execute(f'SELECT count(*) FROM {table} WHERE username=?',(guest['username'],)).fetchone()==(0,)
+        room=post(c,'create',{},owner['token'])
+        manage(owner,'delete-account',{'room':room['code'],'confirmation':'DELETE','currentPassword':recover['newPassword']})
+        assert post(c,'session',{},outside['token'])['code']==separate['code']
+print('PASS single-use password recovery, multi-device sign-out, owner-only room deletion, and atomic account cleanup.')

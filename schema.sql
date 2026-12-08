@@ -78,3 +78,30 @@ BEGIN
         SELECT username,NEW.appearance FROM accounts WHERE username=NEW.username
         AND salt=NEW.salt AND password_hash=NEW.password_hash;
 END;
+
+CREATE TABLE IF NOT EXISTS recovery_codes (
+    username TEXT PRIMARY KEY REFERENCES accounts(username),
+    digest TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS clear_room_contents BEFORE DELETE ON account_rooms
+BEGIN
+    DELETE FROM letter_parts WHERE room=OLD.code;
+    DELETE FROM members WHERE code=OLD.code;
+END;
+CREATE TRIGGER IF NOT EXISTS erase_account_contents BEFORE DELETE ON accounts
+BEGIN
+    DELETE FROM account_rooms WHERE code=(SELECT code FROM members WHERE username=OLD.username);
+    DELETE FROM web_sessions WHERE username=OLD.username;
+    DELETE FROM recovery_codes WHERE username=OLD.username;
+    DELETE FROM account_starters WHERE username=OLD.username;
+END;
+CREATE TRIGGER IF NOT EXISTS invalidate_password_dependents AFTER UPDATE OF password_hash ON accounts
+BEGIN
+    DELETE FROM web_sessions WHERE username=NEW.username;
+    DELETE FROM recovery_codes WHERE username=NEW.username;
+END;
+CREATE TRIGGER IF NOT EXISTS require_letter_room BEFORE INSERT ON letter_parts
+WHEN NOT EXISTS (SELECT 1 FROM account_rooms WHERE code=NEW.room)
+BEGIN
+    SELECT RAISE(ABORT,'Room no longer exists');
+END;

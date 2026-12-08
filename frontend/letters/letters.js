@@ -137,5 +137,5 @@ function setupPostbox(){
         if(selected)collectLetter(selected);
     });
     dlg.oncancel=e=>{if(letterFlow?.busy)e.preventDefault()};
-    dlg.onclose=()=>{delivery=null;letterFlow=null;$('letterPage').replaceChildren();$('letterFooter').replaceChildren();keys.clear();panel='gifts';renderPanel()};
+    dlg.onclose=()=>{delivery=null;letterFlow=null;$('letterPage').replaceChildren();$('letterFooter').replaceChildren();keys.clear();panel=cloudMode&&!sync?'settings':'gifts';renderPanel()};
 }

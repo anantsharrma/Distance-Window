@@ -13,5 +13,7 @@ async def auth(req, repo):
             raise APIError("Sign in again", 401)
         if not person.code:
             raise APIError("Create or join a room first", 403)
+        if req.headers.get("x-dw-room", person.code) != person.code:
+            raise APIError("Room changed",409)
         return person.code, int(person.slot)
     return repo.authorize(token)

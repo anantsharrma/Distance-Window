@@ -17,7 +17,7 @@ static.mkdir(parents=True, exist_ok=True)
 bundles = {
     "keepsakes.js": ["room/keepsakes.js", "room/furnishings.js", "room/workstations.js", "room/interior.js", "room/decorations.js", "room/lighting.js"],
     "characters.js": ['characters/shapes.js', 'characters/face.js', 'characters/portraits.js', 'characters/activities.js', 'characters/motion.js', 'characters/models.js', 'characters/editor.js'],
-    "controls.js": ["interface/sync.js", "interface/notifications.js", "interface/controls.js"],
+    "controls.js": ["interface/accounts.js", "interface/sync.js", "interface/notifications.js", "interface/controls.js"],
     "letters.js": ["letters/placement.js", "letters/letters.js"],
 }
 for name in ("sw.js", "window-180.png", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"):

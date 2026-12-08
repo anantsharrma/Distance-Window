@@ -70,12 +70,20 @@ async def snapshot(repo, person):
     result = {"username": person.username, "code": person.code}
     if person.code:
         row = await repo.read(person.code)
+        if not row:
+            return {"username": person.username,"code":None}
         result.update(
             slot=int(person.slot),
             state=json.loads(row["state"]),
             version=row["version"],
         )
     return result
+
+
+def check_password_rules(password):
+    if not (isinstance(password,str) and 12<=len(password)<=128 and re.search("[a-z]",password)
+            and re.search("[A-Z]",password) and re.search("[0-9]",password)):
+        raise APIError("Use 12–128 characters with an uppercase letter, a lowercase letter, and a number")
 
 
 async def authenticate(repo, data, register):
@@ -87,9 +95,7 @@ async def authenticate(repo, data, register):
     if not isinstance(password, str) or not 1 <= len(password) <= 128:
         raise APIError("Enter a password of up to 128 characters")
     if register:
-        if not (len(password) >= 12 and re.search("[a-z]", password)
-                and re.search("[A-Z]", password) and re.search("[0-9]", password)):
-            raise APIError("Use 12–128 characters with an uppercase letter, a lowercase letter, and a number")
+        check_password_rules(password)
         look = starter(data.get("characterType"))
         salt = secrets.token_hex(16)
         verifier = await password_hash(password, salt)
@@ -101,8 +107,13 @@ async def authenticate(repo, data, register):
         if not account or not hmac.compare_digest(verifier, account.password_hash):
             raise APIError("Incorrect username or password", 401)
     token = "dw2_" + secrets.token_urlsafe(32)
-    await repo.add_session(username, digest(token), int(time.time()) + SESSION_SECONDS)
-    return {"token": token, **await snapshot(repo, await identity(repo, token))}
+    if not await repo.add_session(username, digest(token), int(time.time()) + SESSION_SECONDS, verifier):
+        raise APIError("Account changed. Sign in again.",401)
+    result = {"token": token, **await snapshot(repo, await identity(repo, token))}
+    if register:
+        from .account_controls import issue
+        result["recoveryCode"] = await issue(repo,username,digest(token),verifier)
+    return result
 
 
 async def pair(repo, token, action, data):

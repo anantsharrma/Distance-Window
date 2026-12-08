@@ -62,13 +62,12 @@ class D1Repository:
             username,salt
         ).first() is not None
 
-    async def add_session(self, username, digest, expires_at):
+    async def add_session(self, username, digest, expires_at, verifier):
         await self.db.prepare("DELETE FROM web_sessions WHERE expires_at <= unixepoch()").run()
-        await (
-            self.db.prepare("INSERT INTO web_sessions VALUES (?,?,?)")
-            .bind(digest, username, expires_at)
-            .run()
-        )
+        result = await self.db.prepare(
+            "INSERT INTO web_sessions(digest,username,expires_at) SELECT ?,username,? FROM accounts WHERE username=? AND password_hash=?"
+        ).bind(digest,expires_at,username,verifier).run()
+        return bool(result.meta.changes)
 
     async def end_session(self, digest):
         await self.db.prepare("DELETE FROM web_sessions WHERE digest=?").bind(digest).run()
