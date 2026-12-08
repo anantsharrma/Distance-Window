@@ -4,6 +4,8 @@ V1.4 visuals, animated characters, movement, decorating, six photo frames, four 
 
 The proposed Render/PostgreSQL/Supabase/WebSocket architecture was changed to meet the no-idle-suspension and zero-cost priorities. D1 is SQLite-compatible SQL, not PostgreSQL. Cloud sync retains version-aware HTTP polling (approximately every 4.2 seconds while visible; local mode approximately 1.4 seconds). There are no WebSockets in this release. Anyone can register a personal account and pair with one partner. Each pair has its own persistent room.
 
+See the [project and backend guide](PROJECT-GUIDE.md) for the current architecture, room lifecycle, database tables and file map.
+
 ## Room controls
 
 The round button on the right opens Activity, Character, Together, Gifts & letters, Decorate and Personalize. The **•••** button opens the camera controls, partner list and room settings. You can turn on the walking pad and character labels there. Incoming invitations also have a shortcut on the room screen.

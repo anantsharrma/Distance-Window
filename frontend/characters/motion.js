@@ -22,7 +22,7 @@ function desired(avatar,slot){
         const sofa=slot===1&&current(state.avatars[0])==='Resting';
         return {key:'rest-'+(sofa?'sofa':'armchair'),anim:'rest',mode:'sit',
             approach:sofa?[-2.23,0,-1.62]:[2.68,0,1.48],
-            end:sofa?[-2.23,.55,-2.55]:[2.69,.58,2.15],heading:sofa?0:Math.PI};
+            end:sofa?[-2.23,.55,-2.36]:[2.69,.58,1.94],heading:sofa?0:Math.PI};
     }
     if(kind==='Sleep & cuddle'||(!kind&&activity==='Sleeping')){
         const cuddle=Boolean(kind);

@@ -2,6 +2,7 @@ import copy
 import time
 
 from ..errors import APIError
+from .characters import update_appearance
 from .validation import (
     avatar_patch,
     book_patch,
@@ -85,7 +86,7 @@ def apply(s, d, slot):
     op = d.get("type")
     now = int(time.time() * 1000)
     if op == "avatar":
-        s["avatars"][slot].update(avatar_patch(require_dict(d.get("patch"))))
+        update_appearance(s["avatars"][slot], avatar_patch(require_dict(d.get("patch"))))
     elif op == "gift":
         g = require_dict(d.get("gift"))
         kind = g.get("kind")

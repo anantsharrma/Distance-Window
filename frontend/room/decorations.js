@@ -43,11 +43,7 @@ function archedBookcase(){
         roundBox(3.48,2.155+h/2,z,.34,h,.095,.015,palette[i%palette.length],2);
         box(3.303,2.22,z,.01,.014,.07,'#f3daa5');
     }
-    for(let i=0;i<11;i++){
-        const z=cz+.65+.08*Math.sin(i*.7),y=2.77-i*.071;
-        ribbonStem([3.10,y,z],[3.10,y-.075,z+.04*Math.cos(i*.7)],.012,'#74805e');
-        ellipsoid(3.09,y,z+(i%2?.055:-.055),.036,.072,.055,i%2?'#91ad77':'#799065',8,4,i%2?.44:-.44);
-    }
+
 }
 
 function sofaCat(){

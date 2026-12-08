@@ -6,7 +6,7 @@ function characterEditor(avatar,slot){
     return '<h2>Your character</h2><div id="studioMount"></div>'+
         '<div class="studioTools"><label for="studioAngle">Rotate</label><input id="studioAngle" type="range" min="-180" max="180" value="-12"><select id="studioPose" aria-label="Preview animation"><option>Stand</option><option>Walk</option><option>Wave</option></select></div>'+
         '<label for="name">Name</label><input id="name" maxlength="24" value="'+esc(a.name)+'"><div class="two">'+
-        select('build','Build',Object.keys(avatarBuilds))+select('stature','Height',Object.keys(avatarHeights))+
+        select('characterType','Character type',a.characterType==='Current style'?['Current style','Female','Male']:['Female','Male'])+select('build','Build',buildChoices[a.characterType])+select('stature','Height',Object.keys(avatarHeights))+
         select('style','Hair',['Short','Long','Curly','Bun','Layered','Ponytail'])+select('outfit','Outfit',['Pullover','Fitted tee','Academy jacket'])+
         '</div><div class="studioColors">'+[['skin','Skin'],['hair','Hair'],['eyes','Eyes'],['shirt','Top'],['pants','Bottom']].map(([id,label])=>
             '<label>'+label+'<input type="color" id="'+id+'" value="'+esc(a[id])+'"></label>').join('')+
@@ -26,8 +26,14 @@ function wireCharacterEditor(a){
     $('studioMount').append(surface);
     function values(){
         const v=Object.fromEntries(['build','stature','style','outfit','skin','hair','eyes','shirt','pants'].map(id=>[id,$(id).value]));
+        if($('characterType').value!=='Current style')v.characterType=$('characterType').value;
         return {...v,name:$('name').value.trim()||a.name,glasses:$('glasses').checked};
     }
+    $('characterType').oninput=e=>{
+        const type=e.target.value,build=$('build'),previous=build.value,choices=buildChoices[type];
+        build.replaceChildren(...choices.map(name=>new Option(name,name)));
+        build.value=choices.includes(previous)?previous:type==='Male'?'Athletic':choices[0];
+    };
     let draft=values(),last=-100;
     const mount=$('studioMount');
     mount.parentElement.querySelectorAll('input,select').forEach(control=>control.addEventListener('input',()=>{draft=values();last=-100}));

@@ -105,6 +105,17 @@ def book_patch(v):
     )
 
 
+FURNISHINGS = {
+    "sofaFriend": ("Sleepy cat", "Honey bear", "Rose rabbit", "None"),
+    "pillows": ("Classic pair", "Cloud cushions", "Daisy cushions", "None"),
+    "bedFriend": ("None", "Honey bear", "Rose rabbit"),
+    "shelfPlant": ("Trailing ivy", "Flowering vine", "None"),
+    "tableSnack": ("Biscuits", "Strawberries", "Macarons", "None"),
+    "tableCup": ("Coffee", "Matcha", "Hot chocolate", "None"),
+    "fairyLights": ("Warm white", "Lavender", "Peach and mint", "None"),
+}
+
+
 def decor_patch(data):
     out = {}
     if not isinstance(data, dict):
@@ -115,6 +126,8 @@ def decor_patch(data):
             and isinstance(v, str)
             and re.fullmatch(r"#[0-9a-fA-F]{6}", v)
         ):
+            out[k] = v
+        elif k in FURNISHINGS and v in FURNISHINGS[k]:
             out[k] = v
         elif k == "floorMaterial" and v in ("Oak", "Walnut", "Tile", "Carpet"):
             out[k] = v
@@ -136,7 +149,9 @@ def avatar_patch(data):
             out[k] = v[:40]
         elif k == "style" and v in ("Short", "Long", "Curly", "Bun", "Layered", "Ponytail"):
             out[k] = v
-        elif k == "build" and v in ("Balanced", "Lean", "Curvy", "Athletic", "Muscular"):
+        elif k == "characterType" and v in ("Female", "Male"):
+            out[k] = v
+        elif k == "build" and v in ("Balanced", "Lean", "Fat", "Petite", "Voluptuous", "Curvy", "Athletic", "Muscular"):
             out[k] = v
         elif k == "stature" and v in ("Petite", "Medium", "Tall"):
             out[k] = v

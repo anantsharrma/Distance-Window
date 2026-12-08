@@ -47,13 +47,20 @@ class D1Repository:
             .first()
         )
 
-    async def add_account(self, username, salt, verifier):
-        result = (
-            await self.db.prepare("INSERT OR IGNORE INTO accounts VALUES (?,?,?)")
-            .bind(username, verifier, salt)
-            .run()
-        )
-        return int(result.meta.changes) == 1
+    async def add_account(self, username, salt, verifier, starter=None):
+        if starter is None:
+            result = await self.db.prepare(
+                "INSERT OR IGNORE INTO accounts(username,salt,password_hash) VALUES (?,?,?)"
+            ).bind(username,salt,verifier).run()
+            return int(result.meta.changes) == 1
+        # The view's insert trigger records both rows in one SQLite statement.
+        # SQLite reports zero changed rows for a view; only the winning salt matches.
+        await self.db.prepare("INSERT INTO signup_with_character VALUES (?,?,?,?)").bind(
+            username,salt,verifier,encode(starter)
+        ).run()
+        return await self.db.prepare("SELECT 1 AS ok FROM accounts WHERE username=? AND salt=?").bind(
+            username,salt
+        ).first() is not None
 
     async def add_session(self, username, digest, expires_at):
         await self.db.prepare("DELETE FROM web_sessions WHERE expires_at <= unixepoch()").run()

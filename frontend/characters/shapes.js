@@ -1,15 +1,22 @@
 // Cross-sections run from the lower end to the upper end of each sculpt.
 // Values give the height, width, depth and optional forward/back offset.
 const avatarBuilds={
+    Petite:  {shoulder:.147,waist:.107,hip:.151,chest:.147,arm:.042,leg:.064},
+    Voluptuous:{shoulder:.172,waist:.126,hip:.203,chest:.184,arm:.054,leg:.085},
+    'Female Athletic':{shoulder:.184,waist:.125,hip:.167,chest:.162,arm:.055,leg:.078},
+    Fat:     {shoulder:.199,waist:.195,hip:.193,chest:.195,arm:.070,leg:.090},
     Balanced:{shoulder:.176,waist:.139,hip:.156,chest:.163,arm:.051,leg:.071},
     Lean:    {shoulder:.157,waist:.119,hip:.135,chest:.144,arm:.043,leg:.060},
     Curvy:   {shoulder:.166,waist:.113,hip:.188,chest:.173,arm:.049,leg:.079},
     Athletic:{shoulder:.191,waist:.128,hip:.147,chest:.181,arm:.059,leg:.074},
     Muscular:{shoulder:.213,waist:.133,hip:.151,chest:.208,arm:.071,leg:.083}
 };
+const buildChoices={Female:['Petite','Voluptuous','Athletic'],Male:['Lean','Fat','Athletic','Muscular'],
+    'Current style':['Balanced','Lean','Curvy','Athletic','Muscular']};
+function bodyMesh(a){return a.characterType==='Female'&&a.build==='Athletic'?'Female Athletic':a.build}
 const avatarHeights={Petite:.93,Medium:1,Tall:1.075};
 function avatarAppearance(a,slot){
-    return {build:a.build??(slot===1?'Curvy':'Athletic'),stature:a.stature??'Medium',
+    return {characterType:a.characterType||'Current style',build:a.build??(slot===1?'Curvy':'Athletic'),stature:a.stature??'Medium',
             outfit:a.outfit??'Pullover',eyes:a.eyes??'#845d4f'};
 }
 
@@ -67,8 +74,9 @@ function characterMeshes(){
         return [Math.sin(a)**3*r,y*r,Math.sin(b)];
     },36,14);
     for(const [name,b] of Object.entries(avatarBuilds)){
-        loft(name,[[-1,.86*b.hip,.087],[-.89,b.hip,.102],[-.62,b.hip*.97,.097],[-.16,b.waist,.081],
-            [.14,b.waist*1.035,.087],[.55,b.chest,.105+(name==='Curvy'?.028:name==='Muscular'?.017:0),.01],
+        const belly=name==='Fat',bust=name==='Voluptuous'?.046:name==='Curvy'?.028:name==='Female Athletic'?.018:name==='Muscular'?.017:0;
+        loft(name,[[-1,.86*b.hip,belly?.127:.087],[-.89,b.hip,belly?.150:.102],[-.62,b.hip*.97,belly?.153:.097],[-.16,b.waist,belly?.163:.081,belly?.013:0],
+            [.14,b.waist*1.035,belly?.158:.087],[.55,b.chest,(belly?.148:.105)+bust,.01],
             [.78,b.shoulder*.98,.099],[.90,b.shoulder*.88,.091],[1,.064,.060]]);
     }
     return meshes;

@@ -57,7 +57,7 @@ function createCharacterRenderer(gl){
     const attributes=['point','normal','uv','center','radii','angles','tint'].map(n=>gl.getAttribLocation(model,n));
     const loc=Object.fromEntries(['root','camera','light','yawSC','tiltSC','scale','studio','makeup','isFace','blink'].map(n=>[n,gl.getUniformLocation(model,n)]));
     return function drawModel(m,a,anim,pose,light,index,theme,studioCamera){
-        const look=avatarAppearance(a,index),b=avatarBuilds[look.build],batches=new Map();
+        const look=avatarAppearance(a,index),b=avatarBuilds[bodyMesh(look)],batches=new Map();
         function add(shape,x,y,z,rx,ry,rz,paint,ax=0,az=0,ay=0){
             if(!colors.has(paint)){if(colors.size>=256)colors.clear();colors.set(paint,rgb(paint))}
             if(!batches.has(shape))batches.set(shape,[]);
@@ -104,7 +104,7 @@ function createCharacterRenderer(gl){
             for(let j=0;j<2;j++)oval(footX,sole+.066-j*.003,ankle[2]+.044+j*.019,.034,.004,.004,shadow);
         }
         const chestTilt=stoop*1.5+(walk?.035:0),fore=stoop*.17;
-        add(look.build,sway,hem+.166+breath*.55,fore,1,.204,1,shirt,chestTilt,sway*.85);
+        add(bodyMesh(look),sway,hem+.166+breath*.55,fore,1,.204,1,shirt,chestTilt,sway*.85);
         oval(sway,shoulderY+.059,.009,.060,.069,.052,skin);
         oval(sway,shoulderY+.033,.007,.080,.023,.069,jacket?jacketTrim:trim);
         if(jacket){

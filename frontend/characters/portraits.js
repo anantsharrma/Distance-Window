@@ -1,7 +1,7 @@
 // Activity portraits and the lightweight Canvas renderer.
 // Original, layered 128px chibi art. Pose parameters are continuous, not PNG swaps.
 function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
- const look=avatarAppearance(a,state.avatars.indexOf(a)),shape=avatarBuilds[look.build];
+ const look=avatarAppearance(a,state.avatars.indexOf(a)),shape=avatarBuilds[bodyMesh(look)];
  const W=ctx.canvas.width,H=ctx.canvas.height;ctx.clearRect(0,0,W,H);ctx.save();ctx.scale(W/128,H/128);ctx.imageSmoothingEnabled=false;
  const ink=mix(a.hair,'#30232f',.65), hair=a.hair, skin=a.skin, shirt=a.shirt,pants=a.pants;
  const hs=mix(hair,'#e8b2aa',.32),hh=mix(hair,'#f0c6b5',.48),hd=shadeColor(hair,.62),ss=mix(skin,'#ffe7cc',.50),sd=mix(skin,'#a85d72',.32),sh=mix(shirt,'#ffebd7',.30),sl=shadeColor(shirt,.70),ph=mix(pants,'#d5b7cc',.24),pd=shadeColor(pants,.68);

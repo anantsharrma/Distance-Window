@@ -12,6 +12,10 @@ class Statement:
     async def first(self):
         with sqlite3.connect(self.db.path) as c:
             c.row_factory=sqlite3.Row;row=c.execute(self.sql,self.args).fetchone();return SimpleNamespace(**dict(row)) if row else None
+    async def all(self):
+        with sqlite3.connect(self.db.path) as c:
+            c.row_factory=sqlite3.Row
+            return SimpleNamespace(results=[SimpleNamespace(**dict(row)) for row in c.execute(self.sql,self.args)])
     async def run(self):
         with sqlite3.connect(self.db.path) as c:r=c.execute(self.sql,self.args);return SimpleNamespace(meta=SimpleNamespace(changes=r.rowcount))
 class D1:
@@ -183,3 +187,41 @@ with tempfile.TemporaryDirectory() as td:
         room=post(c,'create',{},a);post(c,'join',{'code':room['code']},b);post(c,'create',{},x)
         check_letters(c,a,b,x)
 print('PASS: long Unicode letters, retries, partial delivery and room isolation on both backends.')
+
+# Character selection, independent furnishing edits and notification subscriptions.
+with tempfile.TemporaryDirectory() as td:
+    from src.distance_window.services import push
+    env = SimpleNamespace(DB=D1(td+'/studio.sqlite3'),AUTH_LIMIT=Limiter())
+    with TestClient(CloudScope(env)) as c:
+        def register(name,kind):
+            return post(c,'register',{'username':name,'password':'Our-room-password8','characterType':kind})['token']
+        owner,guest=register('creator','Female'),register('joiner','Male')
+        room=post(c,'create',{},owner);post(c,'join',{'code':room['code']},guest)
+        roomstate=read(c,owner)['state']
+        assert [(a['name'],a['characterType'],a['build']) for a in roomstate['avatars']]==[
+            ('creator','Female','Petite'),('joiner','Male','Athletic')]
+        post(c,'update',{'type':'avatar','patch':{'build':'Voluptuous'}},owner)
+        post(c,'update',{'type':'avatar','patch':{'build':'Fat'}},guest)
+        post(c,'update',{'type':'avatar','patch':{'build':'Muscular'}},owner,400)
+        post(c,'update',{'type':'settings','patch':{'decor':{'sofaFriend':'Rose rabbit'}}},owner)
+        post(c,'update',{'type':'settings','patch':{'decor':{'fairyLights':'Lavender'}}},guest)
+        post(c,'update',{'type':'settings','patch':{'decor':{'sofaFriend':'unknown'}}},guest)
+        saved=read(c,guest)['state']
+        assert saved['decor']=={'sofaFriend':'Rose rabbit','fairyLights':'Lavender'}
+        assert [a['build'] for a in saved['avatars']]==['Voluptuous','Fat']
+        keys={'p256dh':push.encode(b'\x04'+b'k'*64),'auth':push.encode(b'a'*16)}
+        sub={'endpoint':'https://fcm.googleapis.com/fcm/send/demo','keys':keys}
+        post(c,'push-device',sub,guest)
+        post(c,'push-device',{**sub,'endpoint':'https://example.org/unknown'},owner,400)
+        event=push.notification('avatar',('Missing you',''),saved,0)
+        assert event['target']=='room'
+        assert push.notification('avatar',('Studying',''),saved,0) is None
+        saved['avatars'][0]['activity']='Missing you'
+        assert 'misses you' in push.notification('avatar',('Studying',''),saved,0)['body']
+        saved['interaction']={'kind':'Hug','status':'pending','from':0}
+        assert push.notification('interaction',None,saved,0)['target']=='together'
+        assert push.notification('interaction',None,saved,1) is None
+        post(c,'logout',{},guest)
+        with sqlite3.connect(env.DB.path) as db:
+            assert db.execute('SELECT count(*) FROM push_devices').fetchone()==(0,)
+print('PASS signup appearance in either slot, body restrictions, shared furnishings, push routing and logout.')

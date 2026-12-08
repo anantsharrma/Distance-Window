@@ -1,15 +1,22 @@
 // Cross-sections run from the lower end to the upper end of each sculpt.
 // Values give the height, width, depth and optional forward/back offset.
 const avatarBuilds={
+    Petite:  {shoulder:.147,waist:.107,hip:.151,chest:.147,arm:.042,leg:.064},
+    Voluptuous:{shoulder:.172,waist:.126,hip:.203,chest:.184,arm:.054,leg:.085},
+    'Female Athletic':{shoulder:.184,waist:.125,hip:.167,chest:.162,arm:.055,leg:.078},
+    Fat:     {shoulder:.199,waist:.195,hip:.193,chest:.195,arm:.070,leg:.090},
     Balanced:{shoulder:.176,waist:.139,hip:.156,chest:.163,arm:.051,leg:.071},
     Lean:    {shoulder:.157,waist:.119,hip:.135,chest:.144,arm:.043,leg:.060},
     Curvy:   {shoulder:.166,waist:.113,hip:.188,chest:.173,arm:.049,leg:.079},
     Athletic:{shoulder:.191,waist:.128,hip:.147,chest:.181,arm:.059,leg:.074},
     Muscular:{shoulder:.213,waist:.133,hip:.151,chest:.208,arm:.071,leg:.083}
 };
+const buildChoices={Female:['Petite','Voluptuous','Athletic'],Male:['Lean','Fat','Athletic','Muscular'],
+    'Current style':['Balanced','Lean','Curvy','Athletic','Muscular']};
+function bodyMesh(a){return a.characterType==='Female'&&a.build==='Athletic'?'Female Athletic':a.build}
 const avatarHeights={Petite:.93,Medium:1,Tall:1.075};
 function avatarAppearance(a,slot){
-    return {build:a.build??(slot===1?'Curvy':'Athletic'),stature:a.stature??'Medium',
+    return {characterType:a.characterType||'Current style',build:a.build??(slot===1?'Curvy':'Athletic'),stature:a.stature??'Medium',
             outfit:a.outfit??'Pullover',eyes:a.eyes??'#845d4f'};
 }
 
@@ -67,8 +74,9 @@ function characterMeshes(){
         return [Math.sin(a)**3*r,y*r,Math.sin(b)];
     },36,14);
     for(const [name,b] of Object.entries(avatarBuilds)){
-        loft(name,[[-1,.86*b.hip,.087],[-.89,b.hip,.102],[-.62,b.hip*.97,.097],[-.16,b.waist,.081],
-            [.14,b.waist*1.035,.087],[.55,b.chest,.105+(name==='Curvy'?.028:name==='Muscular'?.017:0),.01],
+        const belly=name==='Fat',bust=name==='Voluptuous'?.046:name==='Curvy'?.028:name==='Female Athletic'?.018:name==='Muscular'?.017:0;
+        loft(name,[[-1,.86*b.hip,belly?.127:.087],[-.89,b.hip,belly?.150:.102],[-.62,b.hip*.97,belly?.153:.097],[-.16,b.waist,belly?.163:.081,belly?.013:0],
+            [.14,b.waist*1.035,belly?.158:.087],[.55,b.chest,(belly?.148:.105)+bust,.01],
             [.78,b.shoulder*.98,.099],[.90,b.shoulder*.88,.091],[1,.064,.060]]);
     }
     return meshes;
@@ -119,7 +127,7 @@ function animeFaceTexture(gl,a){
 // Activity portraits and the lightweight Canvas renderer.
 // Original, layered 128px chibi art. Pose parameters are continuous, not PNG swaps.
 function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
- const look=avatarAppearance(a,state.avatars.indexOf(a)),shape=avatarBuilds[look.build];
+ const look=avatarAppearance(a,state.avatars.indexOf(a)),shape=avatarBuilds[bodyMesh(look)];
  const W=ctx.canvas.width,H=ctx.canvas.height;ctx.clearRect(0,0,W,H);ctx.save();ctx.scale(W/128,H/128);ctx.imageSmoothingEnabled=false;
  const ink=mix(a.hair,'#30232f',.65), hair=a.hair, skin=a.skin, shirt=a.shirt,pants=a.pants;
  const hs=mix(hair,'#e8b2aa',.32),hh=mix(hair,'#f0c6b5',.48),hd=shadeColor(hair,.62),ss=mix(skin,'#ffe7cc',.50),sd=mix(skin,'#a85d72',.32),sh=mix(shirt,'#ffebd7',.30),sl=shadeColor(shirt,.70),ph=mix(pants,'#d5b7cc',.24),pd=shadeColor(pants,.68);
@@ -327,7 +335,7 @@ function desired(avatar,slot){
         const sofa=slot===1&&current(state.avatars[0])==='Resting';
         return {key:'rest-'+(sofa?'sofa':'armchair'),anim:'rest',mode:'sit',
             approach:sofa?[-2.23,0,-1.62]:[2.68,0,1.48],
-            end:sofa?[-2.23,.55,-2.55]:[2.69,.58,2.15],heading:sofa?0:Math.PI};
+            end:sofa?[-2.23,.55,-2.36]:[2.69,.58,1.94],heading:sofa?0:Math.PI};
     }
     if(kind==='Sleep & cuddle'||(!kind&&activity==='Sleeping')){
         const cuddle=Boolean(kind);
@@ -477,7 +485,7 @@ function createCharacterRenderer(gl){
     const attributes=['point','normal','uv','center','radii','angles','tint'].map(n=>gl.getAttribLocation(model,n));
     const loc=Object.fromEntries(['root','camera','light','yawSC','tiltSC','scale','studio','makeup','isFace','blink'].map(n=>[n,gl.getUniformLocation(model,n)]));
     return function drawModel(m,a,anim,pose,light,index,theme,studioCamera){
-        const look=avatarAppearance(a,index),b=avatarBuilds[look.build],batches=new Map();
+        const look=avatarAppearance(a,index),b=avatarBuilds[bodyMesh(look)],batches=new Map();
         function add(shape,x,y,z,rx,ry,rz,paint,ax=0,az=0,ay=0){
             if(!colors.has(paint)){if(colors.size>=256)colors.clear();colors.set(paint,rgb(paint))}
             if(!batches.has(shape))batches.set(shape,[]);
@@ -524,7 +532,7 @@ function createCharacterRenderer(gl){
             for(let j=0;j<2;j++)oval(footX,sole+.066-j*.003,ankle[2]+.044+j*.019,.034,.004,.004,shadow);
         }
         const chestTilt=stoop*1.5+(walk?.035:0),fore=stoop*.17;
-        add(look.build,sway,hem+.166+breath*.55,fore,1,.204,1,shirt,chestTilt,sway*.85);
+        add(bodyMesh(look),sway,hem+.166+breath*.55,fore,1,.204,1,shirt,chestTilt,sway*.85);
         oval(sway,shoulderY+.059,.009,.060,.069,.052,skin);
         oval(sway,shoulderY+.033,.007,.080,.023,.069,jacket?jacketTrim:trim);
         if(jacket){
@@ -640,7 +648,7 @@ function characterEditor(avatar,slot){
     return '<h2>Your character</h2><div id="studioMount"></div>'+
         '<div class="studioTools"><label for="studioAngle">Rotate</label><input id="studioAngle" type="range" min="-180" max="180" value="-12"><select id="studioPose" aria-label="Preview animation"><option>Stand</option><option>Walk</option><option>Wave</option></select></div>'+
         '<label for="name">Name</label><input id="name" maxlength="24" value="'+esc(a.name)+'"><div class="two">'+
-        select('build','Build',Object.keys(avatarBuilds))+select('stature','Height',Object.keys(avatarHeights))+
+        select('characterType','Character type',a.characterType==='Current style'?['Current style','Female','Male']:['Female','Male'])+select('build','Build',buildChoices[a.characterType])+select('stature','Height',Object.keys(avatarHeights))+
         select('style','Hair',['Short','Long','Curly','Bun','Layered','Ponytail'])+select('outfit','Outfit',['Pullover','Fitted tee','Academy jacket'])+
         '</div><div class="studioColors">'+[['skin','Skin'],['hair','Hair'],['eyes','Eyes'],['shirt','Top'],['pants','Bottom']].map(([id,label])=>
             '<label>'+label+'<input type="color" id="'+id+'" value="'+esc(a[id])+'"></label>').join('')+
@@ -660,8 +668,14 @@ function wireCharacterEditor(a){
     $('studioMount').append(surface);
     function values(){
         const v=Object.fromEntries(['build','stature','style','outfit','skin','hair','eyes','shirt','pants'].map(id=>[id,$(id).value]));
+        if($('characterType').value!=='Current style')v.characterType=$('characterType').value;
         return {...v,name:$('name').value.trim()||a.name,glasses:$('glasses').checked};
     }
+    $('characterType').oninput=e=>{
+        const type=e.target.value,build=$('build'),previous=build.value,choices=buildChoices[type];
+        build.replaceChildren(...choices.map(name=>new Option(name,name)));
+        build.value=choices.includes(previous)?previous:type==='Male'?'Athletic':choices[0];
+    };
     let draft=values(),last=-100;
     const mount=$('studioMount');
     mount.parentElement.querySelectorAll('input,select').forEach(control=>control.addEventListener('input',()=>{draft=values();last=-100}));

@@ -145,12 +145,12 @@ async def authorization(jwk, origin):
 
 
 async def notify(env, code, slot, event):
-    from workers import fetch
     result = await env.DB.prepare(
         "SELECT d.* FROM members m JOIN web_sessions s ON s.username=m.username "
         "JOIN push_devices d ON d.session=s.digest WHERE m.code=? AND m.slot=? AND s.expires_at>unixepoch() "
         "ORDER BY s.expires_at DESC LIMIT 4").bind(code, 1-slot).all()
     async def send(row):
+        from workers import fetch
         origin = "https://" + urlsplit(row.endpoint).netloc
         body = await encrypt(json.dumps(event, ensure_ascii=False).encode(), decode(row.public_key,65), decode(row.auth_key,16))
         response = await fetch(row.endpoint, method="POST", redirect="manual", body=array(body),

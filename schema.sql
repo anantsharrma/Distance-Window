@@ -52,3 +52,29 @@ CREATE TRIGGER IF NOT EXISTS forget_push_device AFTER DELETE ON web_sessions
 BEGIN
     DELETE FROM push_devices WHERE session=OLD.digest;
 END;
+
+CREATE TABLE IF NOT EXISTS account_starters (
+    username TEXT PRIMARY KEY REFERENCES accounts(username),
+    appearance TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS apply_character_on_pair AFTER INSERT ON members
+WHEN EXISTS (SELECT 1 FROM account_starters WHERE username=NEW.username)
+BEGIN
+    UPDATE account_rooms
+       SET state=json_set(state, '$.avatars['||NEW.slot||']',
+           json_patch(json_extract(state,'$.avatars['||NEW.slot||']'),
+                      (SELECT appearance FROM account_starters WHERE username=NEW.username)))
+     WHERE code=NEW.code;
+END;
+
+CREATE VIEW IF NOT EXISTS signup_with_character AS
+    SELECT a.username,a.salt,a.password_hash,p.appearance FROM accounts a
+    JOIN account_starters p ON p.username=a.username;
+CREATE TRIGGER IF NOT EXISTS create_account_with_character INSTEAD OF INSERT ON signup_with_character
+BEGIN
+    INSERT OR IGNORE INTO accounts(username,salt,password_hash)
+        VALUES(NEW.username,NEW.salt,NEW.password_hash);
+    INSERT OR IGNORE INTO account_starters(username,appearance)
+        SELECT username,NEW.appearance FROM accounts WHERE username=NEW.username
+        AND salt=NEW.salt AND password_hash=NEW.password_hash;
+END;

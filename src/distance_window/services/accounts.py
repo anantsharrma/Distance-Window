@@ -8,6 +8,7 @@ import time
 from ..database.provider import cloud
 from ..errors import APIError
 from .world import initial
+from .characters import starter
 
 
 async def password_hash(password, salt):
@@ -89,9 +90,10 @@ async def authenticate(repo, data, register):
         if not (len(password) >= 12 and re.search("[a-z]", password)
                 and re.search("[A-Z]", password) and re.search("[0-9]", password)):
             raise APIError("Use 12–128 characters with an uppercase letter, a lowercase letter, and a number")
+        look = starter(data.get("characterType"))
         salt = secrets.token_hex(16)
         verifier = await password_hash(password, salt)
-        if not await repo.add_account(username, salt, verifier):
+        if not await repo.add_account(username, salt, verifier, look):
             raise APIError("Username unavailable", 409)
     else:
         account = await repo.account(username)
