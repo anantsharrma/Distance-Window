@@ -16,7 +16,8 @@ static.mkdir(parents=True, exist_ok=True)
 # Serve stable, integrity-pinned bundles while keeping the authored features separate.
 bundles = {
     "keepsakes.js": ["room/keepsakes.js", "room/interior.js", "room/decorations.js", "room/lighting.js"],
-    "characters.js": ["characters/portraits.js", "characters/models.js"],
+    "characters.js": ['characters/shapes.js', 'characters/face.js', 'characters/portraits.js', 'characters/activities.js', 'characters/motion.js', 'characters/models.js', 'characters/editor.js'],
+    "controls.js": ["interface/controls.js"],
     "letters.js": ["letters/placement.js", "letters/letters.js"],
 }
 for name in ("sw.js", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"):
@@ -47,9 +48,9 @@ for name, paths in bundles.items():
     assert html.count(tags) == 1, f"Missing source tags for {name}"
     html = html.replace(tags, f'<script src="{url}" integrity="{integrity}"></script>')
 
-stylesheet = "frontend/letters/letter-style.css"
-url = publish("letter-style.css", (root / stylesheet).read_bytes())
-html = html.replace(f'href="{stylesheet}"', f'href="{url}"')
+for stylesheet in ("frontend/letters/letter-style.css", "frontend/interface/controls.css"):
+    url = publish(Path(stylesheet).name, (root / stylesheet).read_bytes())
+    html = html.replace(f'href="{stylesheet}"', f'href="{url}"')
 # Keep previous immutable URLs available to installed apps across a deployment.
 (public / "index.html").write_text(html)
 config = {"cloud": True, "build": BUILD, "backend": "FastAPI", "sync": "polling"}

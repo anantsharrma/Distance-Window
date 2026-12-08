@@ -12,7 +12,7 @@ shellCount=verts.length/6;rugStart=shellCount;ovalRug();rugEnd=verts.length/6;
 function shadow(x,z,rx,rz,col){
     const base=x===0?'#eed2a5':floor;
     for(let ring=0;ring<5;ring++){
-        const r=1-ring*.085,y=.075+ring*.00065,color=mix(base,col,.12+.18*ring);
+        const r=1-ring*.085,y=(x===0?.075:.006)+ring*.00065,color=mix(base,col,.12+.18*ring);
         for(let i=0;i<24;i++){
             const edge=k=>[x+rx*r*Math.cos(k*Math.PI/12),y,z+rz*r*Math.sin(k*Math.PI/12)];
             face([x,y,z],edge(i),edge(i+1),[x,y,z],color,1);

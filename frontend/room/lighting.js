@@ -24,7 +24,7 @@ vec3 roomLight(vec3 p){
 `;
 function duskAmount(theme){return theme==='Night'?1:theme==='Evening'?.48:theme==='Morning'?.10:0}
 const roomLightLocations=new WeakMap();
-function bindRoomLights(program,theme){
+function bindRoomLights(program,theme,context=gl){const gl=context;
     if(!roomLightLocations.has(program))roomLightLocations.set(program,{
         dusk:gl.getUniformLocation(program,'dusk'),lamps:gl.getUniformLocation(program,'lamps')
     });

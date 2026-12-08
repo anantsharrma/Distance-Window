@@ -1,146 +1,213 @@
-// Each avatar is a poseable set of rounded forms sharing one sphere mesh.
-// The same activity state drives these models and the Canvas fallback portraits.
+// Draw the room and studio models from the same indexed meshes and animation rig.
 function createCharacterRenderer(gl){
     const instances=gl.getExtension('ANGLE_instanced_arrays');
     if(!instances)return null;
     const vertex=`
         ${roomLightGLSL}
-        attribute vec3 sphere, center, radii, angles, tint;
+        attribute vec3 point,normal,center,radii,angles,tint;
+        attribute vec2 uv;
         uniform mat4 camera;
-        uniform vec3 root, light;
-        uniform vec2 yawSC, tiltSC;
-        varying vec3 color;
-        vec3 rotateX(vec3 v, vec2 sc){return vec3(v.x,v.y*sc.y-v.z*sc.x,v.y*sc.x+v.z*sc.y);}
-        vec3 rotateY(vec3 v, vec2 sc){return vec3(v.x*sc.y+v.z*sc.x,v.y,-v.x*sc.x+v.z*sc.y);}
+        uniform vec3 root,light;
+        uniform vec2 yawSC,tiltSC;
+        uniform float scale,studio;
+        varying vec3 fabric,illumination;
+        varying vec2 faceUV;
+        vec3 rx(vec3 v,vec2 sc){return vec3(v.x,v.y*sc.y-v.z*sc.x,v.y*sc.x+v.z*sc.y);}
+        vec3 ry(vec3 v,vec2 sc){return vec3(v.x*sc.y+v.z*sc.x,v.y,-v.x*sc.x+v.z*sc.y);}
         vec3 local(vec3 v){
-            v=rotateX(v,vec2(sin(angles.x),cos(angles.x)));
+            v=rx(v,vec2(sin(angles.x),cos(angles.x)));
+            v=ry(v,vec2(sin(angles.y),cos(angles.y)));
             float s=sin(angles.z),c=cos(angles.z);
             return vec3(c*v.x-s*v.y,s*v.x+c*v.y,v.z);
         }
-        vec3 world(vec3 v){return rotateX(rotateY(v,yawSC),tiltSC);}
+        vec3 world(vec3 v){return rx(ry(v,yawSC),tiltSC);}
         void main(){
-            vec3 p=root+world(center+local(sphere*radii));
-            vec3 n=normalize(world(local(sphere/radii)));
-            float key=max(dot(n,normalize(vec3(-.55,.82,.52))),0.);
-            float fill=max(dot(n,normalize(vec3(.65,.35,-.72))),0.);
-            color=tint*(vec3(.72,.70,.74)+vec3(.36,.31,.25)*key+.10*fill)*light*roomLight(p);
+            vec3 p=root+scale*world(center+local(point*radii));
+            vec3 n=normalize(world(local(normal/radii)));
+            float key=dot(n,normalize(vec3(-.48,.72,.54)));
+            float cel=smoothstep(-.17,.16,key);
+            float rim=smoothstep(.32,.94,dot(n,normalize(vec3(.65,.36,-.64))));
+            vec3 paint=vec3(.68,.66,.72)+vec3(.29,.26,.24)*cel+.13*max(key,0.)+.12*rim;
+            illumination=paint*mix(light*roomLight(p),vec3(1.),studio);
+            fabric=tint;faceUV=uv;
             gl_Position=camera*vec4(p,1.);
         }`;
-    const model=program(vertex,'precision mediump float; varying vec3 color; void main(){gl_FragColor=vec4(color,1.);}');
-    const positions=[],indices=[],columns=16,rows=12;
-    for(let j=0;j<=rows;j++)for(let i=0;i<=columns;i++){
-        const a=j*Math.PI/rows,b=i*2*Math.PI/columns;
-        positions.push(Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b));
-        if(j<rows&&i<columns){const k=j*(columns+1)+i;indices.push(k,k+1,k+columns+1,k+1,k+columns+2,k+columns+1)}
+    const model=program(vertex,`precision mediump float;
+        uniform sampler2D makeup;
+        uniform float isFace,blink;
+        varying vec3 fabric,illumination;
+        varying vec2 faceUV;
+        void main(){
+            vec3 color=fabric;
+            if(isFace>.5){
+                vec2 uv=vec2(faceUV.x,clamp(faceUV.y,.003,.997)*.5);
+                vec4 art=mix(texture2D(makeup,uv),texture2D(makeup,uv+vec2(0.,.5)),blink);
+                color=mix(color,art.rgb,art.a);
+            }
+            gl_FragColor=vec4(color*illumination,1.);
+        }`,gl);
+    const meshes=new Map();
+    for(const [name,mesh] of characterMeshes()){
+        const vertices=gl.createBuffer(),indices=gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER,vertices);gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
+        meshes.set(name,{vertices,indices,count:mesh.indices.length});
     }
-    const sphere=gl.createBuffer(), triangles=gl.createBuffer(), parts=gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER,sphere);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(positions),gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,triangles);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
-    const attribute=name=>gl.getAttribLocation(model,name),uniform=name=>gl.getUniformLocation(model,name);
-    const position=attribute('sphere'),attrs=['center','radii','angles','tint'].map(attribute);
-    const loc=Object.fromEntries(['root','camera','light','yawSC','tiltSC'].map(n=>[n,uniform(n)]));
-    const rgbCache=new Map();
-    function color(code){
-        if(!rgbCache.has(code)){if(rgbCache.size>512)rgbCache.clear();rgbCache.set(code,rgb(code))}
-        return rgbCache.get(code);
-    }
-    return function drawModel(m,a,anim,pose,light,index,theme){
-        const data=[];
-        function form(x,y,z,rx,ry,rz,paint,ax=0,az=0){
-            data.push(x,y,z,rx,ry,rz,ax,0,az,...color(paint));
+    const colors=new Map(),faces=new Map(),parts=gl.createBuffer();
+    const attributes=['point','normal','uv','center','radii','angles','tint'].map(n=>gl.getAttribLocation(model,n));
+    const loc=Object.fromEntries(['root','camera','light','yawSC','tiltSC','scale','studio','makeup','isFace','blink'].map(n=>[n,gl.getUniformLocation(model,n)]));
+    return function drawModel(m,a,anim,pose,light,index,theme,studioCamera){
+        const look=avatarAppearance(a,index),b=avatarBuilds[look.build],batches=new Map();
+        function add(shape,x,y,z,rx,ry,rz,paint,ax=0,az=0,ay=0){
+            if(!colors.has(paint)){if(colors.size>=256)colors.clear();colors.set(paint,rgb(paint))}
+            if(!batches.has(shape))batches.set(shape,[]);
+            batches.get(shape).push(x,y,z,rx,ry,rz,ax,ay,az,...colors.get(paint));
         }
-        function joint(from,to,r,paint){
-            const [dx,dy,dz]=to.map((v,i)=>v-from[i]),length=Math.hypot(dx,dy,dz);
-            const mid=to.map((v,i)=>(v+from[i])/2);
-            form(...mid,r,length/2+r*.48,r,paint,Math.asin(dz/length),-Math.atan2(dx,dy));
+        function oval(...args){add('round',...args)}
+        function limb(shape,top,bottom,width,depth,paint){
+            const [dx,dy,dz]=top.map((v,i)=>v-bottom[i]),len=Math.hypot(dx,dy,dz);
+            add(shape,...top.map((v,i)=>(v+bottom[i])/2),width,len*.50+width*.38,depth,
+                paint,Math.asin(dz/len),-Math.atan2(dx,dy));
         }
-        const t=m.phase,walking=anim==='walk',sleep=['sleep','cuddle'].includes(anim);
-        const sitting=['read','type','sit'].includes(anim)?pose:0;
-        const lift=anim==='pickup'&&delivery?ease(clamp((delivery.elapsed-.15)/.72,0,1)):0;
-        const stoop=anim==='pickup'?(1-lift)*.14:0;
-        const bob=walking?.018*(1-Math.cos(2*t)):anim==='dance'?.037*Math.sin(t*2):.007*Math.sin(t*1.3);
-        const hips=.47+bob-(m.p[1]>.25?.30:0)*sitting-stoop;
-        const chest=hips+.23,head=chest+.32, skin=a.skin,hair=a.hair;
-        const shoe='#ead6bc',sole='#ad8473',cuff=mix(a.shirt,'#fae9cc',.28);
+        const walk=anim==='walk',dance=anim==='dance';
+        const t=dance&&state.interaction?(Date.now()-state.interaction.until)*.003:m.phase;
+        const gestureName=walk&&m.goal?.anim==='heart'?'heart':anim;
+        const gestureWeight=gestureName!==anim?1:pose;
+        const asleep=['sleep','cuddle'].includes(anim);
+        const seated=['read','type','write','sit'].includes(anim)?pose:0,step=walk?Math.sin(t):dance?.58*Math.sin(t):0;
+        const pickup=anim==='pickup'&&delivery?ease(clamp((delivery.elapsed-.15)/.72,0,1)):0;
+        const stoop=anim==='pickup'?.16*(1-pickup):0;
+        const breath=.006*Math.sin(t*.82+index),sway=walk?.014*Math.cos(t):dance?.064*Math.sin(t):anim==='rest'?.017*Math.sin(t*.39):.004*Math.sin(t*.6);
+        const contact=['kiss','hug'].includes(anim)?pose:0;
+        const heightMatch=contact*(actorScale(1-index)/avatarHeights[look.stature]-1)*.51;
+        const hips=.558+heightMatch+.021*step*step+(dance?.026*Math.sin(t*2):0)-stoop-(m.p[1]>.25?.29:.052)*seated;
+        const hem=hips-.01,chest=hips+.255,shoulderY=hips+.325+breath;
+        const skin=a.skin,hair=a.hair,shirt=a.shirt,pants=a.pants;
+        const trim=mix(shirt,'#ffeece',.23),shadow=mix(pants,'#342b3a',.20);
+        const tee=look.outfit==='Fitted tee',jacket=look.outfit==='Academy jacket';
+        const jacketTrim=mix(shirt,'#f5deaf',.66);
+        oval(sway,hips-.025,0,b.hip*.94,.104,.091,pants);
         for(const k of [-1,1]){
-            const stride=walking?Math.sin(t)*k:0,x=k*.084;
-            const hip=[x,hips,.005],knee=[x,hips-.20+.18*sitting,.105*stride+.21*sitting];
-            const foot=[x,hips-.38+.20*sitting+.048*Math.max(0,stride),.16*stride+.19*sitting];
-            joint(hip,knee,.076,a.pants);joint(knee,foot,.065,a.pants);
-            form(x,foot[1]-.032,foot[2]+.035,.077,.035,.112,sole);
-            form(x,foot[1]-.008,foot[2]+.042,.078,.045,.112,shoe);
-        }
-        form(0,hips+.15,.009,.204,.244,.143,a.shirt);
-        form(0,hips+.017,.015,.181,.044,.131,cuff);
-        form(0,chest+.15,.008,.10,.052,.094,cuff);
-        for(let i=0;i<3;i++)form(0,chest+.068-i*.064,.149,.009,.009,.006,'#e5c29b');
-        for(const k of [-1,1]){
-            const shoulder=[k*.158,chest+.062,0],swing=walking?-.11*k*Math.sin(t):0;
-            let elbow=[k*.205,chest-.065,swing*.52],palm=[k*.212,chest-.19,swing+.024];
-            if(sitting){elbow=[k*.2,chest-.10,.11];palm=[k*.105,chest-.09,.21]}
-            if(anim==='wave'&&k===1){elbow=[.243,chest+.09,.046];palm=[.26+.047*Math.sin(t*2),chest+.255,.057]}
-            if(['hug','kiss','hold','cuddle'].includes(anim)){
-                const forward=(anim==='hold'?.35:.31)*pose;
-                elbow=[k*.20,chest-.055,.52*forward];palm=[k*(anim==='hold'?.09:.16),chest+(anim==='hold'?-.15:.045)*pose,forward];
+            const stride=k*step,raise=(walk?.094:dance?.106:0)*Math.max(0,Math.cos(t)*k);
+            const x=k*b.hip*.49,footX=x+(dance?k*.028+.047*Math.sin(t)*raise/.106:0);
+            const hip=[sway+x,hips,0],knee=[x,hips-.229+.19*seated+.042*Math.max(0,stride)+raise*.28,.022+.092*stride+.205*seated+stoop*.57];
+            const sole=.018+raise-Math.max(0,m.p[1])*seated/avatarHeights[look.stature];
+            const ankle=[footX,sole+.077,.175*stride+.16*seated-stoop*.19];
+            limb('upperLimb',hip,knee,b.leg*1.16,b.leg*1.24,pants);
+            limb('lowerLimb',knee,ankle,b.leg*.86,b.leg*.87,pants);
+            if(asleep){
+                oval(footX,sole+.037,.038,.052,.038,.083,'#f4ddca');
+                continue;
             }
-            if(anim==='dance'||anim==='gym'){elbow=[k*.237,chest+.06*Math.sin(t+k),.055];palm=[k*.29,chest+.10+.11*Math.sin(t+k),.09]}
-            if(anim==='heart'||anim==='eat'||anim==='pickup'){
-                palm=[k*.085,chest-(anim==='pickup'?.28*(1-lift)+.055:.045),.20];
-                elbow=[k*.185,chest-.095,.096];
-            }
-            joint(shoulder,elbow,.071,a.shirt);joint(elbow,palm,.057,a.shirt);
-            form(...palm,.053,.053,.05,skin);
+            oval(footX,sole+.013,ankle[2]+.032,.058,.020,.104,'#816a69',-.17*stride);
+            oval(footX,sole+.037,ankle[2]+.036,.059,.037,.104,'#ecdbc8',-.17*stride);
+            for(let j=0;j<2;j++)oval(footX,sole+.066-j*.003,ankle[2]+.044+j*.019,.034,.004,.004,shadow);
         }
-        if(anim==='read'||anim==='type'||(anim==='pickup'&&delivery?.elapsed>=.95)){
-            const letter=anim==='pickup';
-            form(0,chest-.071,.215,.146,.021,.096,letter?'#f6ddba':anim==='type'?'#77859b':'#b88c73',-.18);
-            if(letter)form(0,chest-.050,.23,.022,.010,.019,'#ae4f64');
+        const chestTilt=stoop*1.5+(walk?.035:0),fore=stoop*.17;
+        add(look.build,sway,hem+.166+breath*.55,fore,1,.204,1,shirt,chestTilt,sway*.85);
+        oval(sway,shoulderY+.059,.009,.060,.069,.052,skin);
+        oval(sway,shoulderY+.033,.007,.080,.023,.069,jacket?jacketTrim:trim);
+        if(jacket){
+            for(const k of [-1,1])add('lock',sway+k*.042,chest+.035,.104,.037,.074,.011,jacketTrim,0,-k*.42);
+            for(let i=0;i<3;i++)oval(sway,chest-.056-i*.049,.092,.007,.007,.005,'#dfb66c');
+        }else if(!tee){
+            oval(sway,hem-.012,.004,b.hip*.94,.018,.096,trim);
         }
-        const nod=.012*Math.sin(t*.7),hy=head+nod;
-        form(0,hy,-.005,.216,.211,.192,skin);
+        const hands=[];
         for(const k of [-1,1]){
-            form(k*.202,hy-.015,.006,.041,.052,.038,skin);
-            form(k*.135,hy-.040,.133,.045,.021,.014,mix(skin,'#e58982',.45),0,k*.18);
-        }
-        const closed=sleep||(['hug','kiss'].includes(anim)&&pose>.64)||Math.cos(t*1.55+index)>.997;
-        for(const k of [-1,1]){
-            form(k*.079,hy+.010,.174,.028,closed?.006:.034,.016,'#49373a',0,k*.065);
-            if(!closed)form(k*.079-.007,hy+.020,.19,.008,.009,.004,'#fff1d5');
-            form(k*.081,hy+.066,.161,.035,.009,.012,hair,0,-k*.12);
-        }
-        form(0,hy-.027,.188,.019,.017,.021,mix(skin,'#c08d77',.27));
-        form(0,hy-.073,.174,.023,.006,.006,'#ab7771');
-        form(0,hy+.10,-.031,.222,.149,.185,hair);
-        form(0,hy+.014,-.109,.205,.175,.109,hair);
-        const highlight=mix(hair,'#c69382',.16);
-        for(let i=0;i<5;i++){
-            const x=(i-2)*.073;
-            form(x,hy+.117-.026*Math.abs(i-2),.097+(2-Math.abs(i-2))*.017,
-                .068,.085,.045,i%2?hair:highlight,-.21,-.49);
-        }
-        if(a.style==='Long'||a.style==='Bun')for(const k of [-1,1])
-            form(k*.178,hy-.072,-.062,.066,.152,.088,hair,0,k*.08);
-        if(a.style==='Curly')for(let i=0;i<9;i++){
-            const u=i*Math.PI/8;form(.175*Math.cos(u),hy+.109+.088*Math.sin(u),.048,.071,.061,.075,i%2?hair:highlight);
-        }
-        if(a.style==='Bun'){form(0,hy+.246,-.074,.104,.091,.093,hair);form(.076,hy+.217,-.036,.046,.022,.028,cuff)}
-        if(a.glasses)for(const k of [-1,1]){
-            for(let i=0;i<12;i++){
-                const u=i*Math.PI/6;form(k*.08+.052*Math.cos(u),hy+.012+.043*Math.sin(u),.194,.016,.010,.006,'#594c50',0,u);
+            const shoulder=[sway+k*(b.shoulder-.018),shoulderY,fore+.002];
+            let elbow=[sway+k*(b.shoulder+.020),shoulderY-.143,.015-k*step*.061];
+            let hand=[sway+k*(b.shoulder+.031),shoulderY-.278,.041-k*step*.123+breath];
+            if(seated){elbow=[sway+k*(b.shoulder+.012),chest-.086,.078];hand=[sway+k*.092,chest-.066,.223+Math.sin(t*2+k)*.009]}
+            if(anim==='wave'&&k===1){elbow=[b.shoulder+.095,chest+.135,.106];hand=[b.shoulder+.104+Math.sin(t*1.75)*.055,chest+.326,.137]}
+            if(dance){elbow=[sway+k*(b.shoulder+.080),chest+.064*Math.sin(t+k),.052];hand=[sway+k*.29,chest+.12+.12*Math.sin(t+k),.088]}
+            if(anim==='pickup'){elbow=[sway+k*.16,chest-.088,.10];hand=[sway+k*.075,chest-.24*(1-pickup)-.046,.19]}
+            const gesture=gestureArms(gestureName,k,b,chest,sway,t,index);
+            if(gesture){elbow=elbow.map((v,i)=>lerp(v,gesture[0][i],gestureWeight));hand=hand.map((v,i)=>lerp(v,gesture[1][i],gestureWeight))}
+            hands.push(hand);
+            limb('upperLimb',shoulder,elbow,b.arm*1.13,b.arm*1.13,tee?skin:shirt);
+            if(tee){
+                const sleeveEnd=shoulder.map((v,i)=>v+(elbow[i]-v)*.50);
+                limb('upperLimb',shoulder,sleeveEnd,b.arm*1.25,b.arm*1.26,shirt);
             }
-            form(0,hy+.022,.196,.028,.006,.006,'#594c50');
+            limb('lowerLimb',elbow,hand,b.arm*.82,b.arm*.86,tee?skin:shirt);
+            oval(...hand,.032,.043,.027,skin);
+            oval(hand[0]-k*.022,hand[1]+.005,hand[2]+.015,.014,.026,.014,skin,0,-k*.27);
         }
-        if(anim==='music')for(const k of [-1,1])form(k*.211,hy,.014,.039,.065,.058,'#ad9bbb');
-        const yaw=m.heading+(sleep?Math.PI*pose:0);
-        gl.useProgram(model);bindRoomLights(model,theme);
-        gl.uniformMatrix4fv(loc.camera,false,vp);gl.uniform3fv(loc.light,light);
-        gl.uniform3f(loc.root,m.p[0],m.p[1]+.16*Math.sin(m.tilt),m.p[2]);
-        gl.uniform2f(loc.yawSC,Math.sin(yaw),Math.cos(yaw));
-        gl.uniform2f(loc.tiltSC,Math.sin(m.tilt),Math.cos(m.tilt));
-        gl.bindBuffer(gl.ARRAY_BUFFER,sphere);gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,3,gl.FLOAT,false,0,0);
-        gl.bindBuffer(gl.ARRAY_BUFFER,parts);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
-        attrs.forEach((attr,i)=>{gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,3,gl.FLOAT,false,48,i*12);instances.vertexAttribDivisorANGLE(attr,1)});
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,triangles);instances.drawElementsInstancedANGLE(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0,data.length/12);
-        attrs.forEach(attr=>{instances.vertexAttribDivisorANGLE(attr,0);gl.disableVertexAttribArray(attr)});
+        if(anim!=='pickup'||delivery?.elapsed>=.95)drawActivityItem(gestureName,hands,add,oval,t);
+        const hy=shoulderY+.207+breath,hx=sway*.72+(anim==='hug'?.086*contact:0);
+        const hz=.016+stoop*.76+(anim==='kiss'?.024*contact:0)+(asleep?.048*pose:0);
+        const roll=walk?.045*Math.cos(t):dance?.095*Math.sin(t):anim==='kiss'?(index?-.18:.18)*contact:anim==='music'?.077*Math.sin(t):.019*Math.sin(t*.65+index);
+        const pitch=seated*.095+stoop*.75-(anim==='kiss'?.13*contact:0)+(anim==='reflect'?.17:anim==='heart'?.10:0)+.018*Math.sin(t*.78);
+        function head(shape,x,y,z,w,h,d,paint,ax=0,az=0,ay=0){
+            const yy=y*Math.cos(pitch)-z*Math.sin(pitch),zz=z*Math.cos(pitch)+y*Math.sin(pitch);
+            add(shape,hx+x*Math.cos(roll)-yy*Math.sin(roll),hy+x*Math.sin(roll)+yy*Math.cos(roll),hz+zz,w,h,d,paint,ax+pitch,az+roll,ay);
+        }
+        head('face',0,0,0,.160,.174,.144,skin);
+        head('round',0,-.032,.142,.012,.022,.019,mix(skin,'#ecb191',.19),-.22);
+        if(anim==='kiss'&&contact>.5)head('round',0,-.062,.140,.017,.008,.009,mix(skin,'#a55267',.47));
+        for(const k of [-1,1])head('round',k*.153,-.012,.001,.020,.033,.019,skin,0,k*.15);
+        const highlight=mix(hair,'#dfbdac',.16);
+        head('hairCap',0,.018,-.008,.173,.181,.160,hair);
+        const flow=.043*Math.sin(t*.89)+(walk?.07*Math.sin(t-.55):0);
+        for(let j=0;j<7;j++){
+            const x=(j-3)*.041,u=x/.165,fringe=Math.sqrt(Math.max(.15,1-u*u));
+            const length=a.style==='Layered'?.074+(j%3)*.011:.054+.022*(1-fringe);
+            head('lock',x,.107-.030*Math.abs(u),.127*fringe,.031+.009*fringe,length,.023,
+                j%3===1?highlight:hair,-.26,-.40+u*.18+flow*.45,u*.63);
+        }
+        const long=['Long','Ponytail'].includes(a.style);
+        for(const k of [-1,1]){
+            head('lock',k*.145,.009,.047,.036,.098,.037,hair,-.22,-k*.18+flow*.37,k*.40);
+            if(long||a.style==='Layered')head('lock',k*.132,-.078,-.054,.045,long?.162:.09,.052,highlight,.16+flow,k*.14+flow);
+        }
+        if(a.style==='Long')for(let j=-2;j<=2;j++)
+            head('lock',j*.054,-.069,-.104,.051,.198-Math.abs(j)*.015,.062,j%2?hair:highlight,.21+flow,j*.08+flow);
+        if(a.style==='Bun'||a.style==='Ponytail'){
+            head('round',0,.131,-.136,.073,.060,.058,trim);
+            if(a.style==='Bun')head('round',.01,.151,-.147,.085,.079,.067,hair,0,.23);
+            else head('lock',0,-.005,-.157,.070,.181,.067,hair,-.18+flow,flow*1.3);
+        }
+        if(a.style==='Curly')for(let j=0;j<10;j++){
+            const u=j*Math.PI/5;head('round',Math.sin(u)*.136,.103+.013*Math.sin(j*2),Math.cos(u)*.108,.052,.059,.046,j%3?hair:highlight);
+        }
+        if(a.glasses){
+            for(const k of [-1,1])for(let j=0;j<14;j++){
+                const u=j*Math.PI/7;
+                head('round',k*.066+.045*Math.cos(u),-.003+.032*Math.sin(u),.144-.013*k*Math.cos(u),.012,.004,.004,'#52444d',0,u+Math.PI/2);
+            }
+            head('round',0,.006,.150,.024,.004,.004,'#52444d');
+        }
+        if(anim==='music')for(const k of [-1,1])head('round',k*.162,-.006,.009,.027,.050,.042,'#b6a3bd');
+        const cold=asleep||(['hug','kiss'].includes(anim)&&pose>.65);
+        const blink=cold?1:Math.max(0,1-Math.abs(((t+index*3.1)%12.4)-11.7)/.23);
+        const faceKey=look.eyes+hair;
+        let face=faces.get(index);
+        if(!face||face.key!==faceKey){
+            if(face)gl.deleteTexture(face.texture);
+            face={key:faceKey,texture:animeFaceTexture(gl,{eyes:look.eyes,hair})};faces.set(index,face);
+        }
+        const ground=studioCamera?0:rugHeight(m.p[0],m.p[2])*clamp(1-5*m.p[1],0,1);
+        const heading=m.heading+(asleep?(Math.PI+(anim==='cuddle'?(index?-.60:.60):.1))*pose:0);
+        gl.useProgram(model);bindRoomLights(model,theme,gl);
+        gl.uniformMatrix4fv(loc.camera,false,studioCamera||vp);gl.uniform3fv(loc.light,light);
+        gl.uniform1f(loc.studio,studioCamera?1:0);gl.uniform1f(loc.scale,avatarHeights[look.stature]);
+        gl.uniform3f(loc.root,m.p[0],m.p[1]+ground+.013*Math.sin(m.tilt),m.p[2]);
+        gl.uniform2f(loc.yawSC,Math.sin(heading),Math.cos(heading));gl.uniform2f(loc.tiltSC,Math.sin(m.tilt),Math.cos(m.tilt));
+        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,face.texture);gl.uniform1i(loc.makeup,0);gl.uniform1f(loc.blink,blink);
+        const [point,normal,uv,...attrs]=attributes;
+        for(const attr of attributes)gl.enableVertexAttribArray(attr);
+        gl.bindBuffer(gl.ARRAY_BUFFER,parts);
+        attrs.forEach((attr,i)=>{gl.vertexAttribPointer(attr,3,gl.FLOAT,false,48,i*12);instances.vertexAttribDivisorANGLE(attr,1)});
+        for(const [name,data] of batches){
+            const mesh=meshes.get(name);
+            gl.bindBuffer(gl.ARRAY_BUFFER,parts);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
+            gl.bindBuffer(gl.ARRAY_BUFFER,mesh.vertices);
+            gl.vertexAttribPointer(point,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(normal,3,gl.FLOAT,false,32,12);gl.vertexAttribPointer(uv,2,gl.FLOAT,false,32,24);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices);gl.uniform1f(loc.isFace,name==='face'?1:0);
+            instances.drawElementsInstancedANGLE(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0,data.length/12);
+        }
+        attrs.forEach(attr=>instances.vertexAttribDivisorANGLE(attr,0));
+        attributes.forEach(attr=>gl.disableVertexAttribArray(attr));
     };
 }

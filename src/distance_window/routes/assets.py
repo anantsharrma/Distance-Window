@@ -21,6 +21,8 @@ async def assets(path: str, req: Request):
     if path not in {
         "index.html",
         "letters.js",
+        "controls.css",
+        "controls.js",
         "characters.js",
         "keepsakes.js",
         "letter-style.css",
@@ -29,7 +31,7 @@ async def assets(path: str, req: Request):
         "icon.svg",
         "icon-192.png",
         "icon-512.png",
-    } and not re.fullmatch(r"static/(?:(?:letters|keepsakes|characters)\.[0-9a-f]{20}\.js|letter-style\.[0-9a-f]{20}\.css)", path):
+    } and not re.fullmatch(r"static/(?:(?:letters|keepsakes|characters|controls)\.[0-9a-f]{20}\.js|(?:letter-style|controls)\.[0-9a-f]{20}\.css)", path):
         return reply({"error": "Not found"}, 404)
     file = Path(__file__).resolve().parents[3] / "public" / path
     if not file.is_file():

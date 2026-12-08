@@ -4,12 +4,18 @@ V1.4 visuals, animated characters, movement, decorating, six photo frames, four 
 
 The proposed Render/PostgreSQL/Supabase/WebSocket architecture was changed to meet the no-idle-suspension and zero-cost priorities. D1 is SQLite-compatible SQL, not PostgreSQL. Cloud sync retains version-aware HTTP polling (approximately every 4.2 seconds while visible; local mode approximately 1.4 seconds). There are no WebSockets in this release. Anyone can register a personal account and pair with one partner. Each pair has its own persistent room.
 
+## Room controls
+
+The round button at the bottom opens Activity, Character, Together, Gifts & letters, Decorate and Personalize. The **•••** button opens the camera controls, partner list and room settings. You can turn on the walking pad and character labels there. Incoming invitations also have a shortcut on the room screen.
+
+In **Character**, rotate the preview and try a walk or wave. Choose a build, height, hairstyle, outfit and colors, then select **Save character** to share your look with your partner.
+
 ## Local use (Windows)
 
 1. Extract into a new folder and close older local servers.
 2. Install Python 3.10 or newer (https://python.org/downloads/) if missing.
 3. Double-click START-WINDOWS.bat. The first launch installs FastAPI and Uvicorn into a virtual environment, so internet is required initially.
-4. Visit http://127.0.0.1:8315/ and confirm V1.5. Keep the terminal open.
+4. Visit http://127.0.0.1:8315/. Keep the terminal open.
 5. To check the actual API: http://127.0.0.1:8315/api/health should return {"ok":true,"build":"1.5","backend":"FastAPI"}.
 
 You can also open index.html directly as a local demo without installing dependencies. Direct-file mode does not synchronize. Local data is not automatically imported into the cloud. A fresh port also means fresh browser-local storage.

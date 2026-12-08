@@ -55,7 +55,12 @@ def read(c,t,v=0):
 
 def exercise(c,a,b):
     t=a['token'];u=b['token']
-    post(c,'update',{'type':'avatar','slot':1,'patch':{'activity':'Sleeping'}},t)
+    look = dict(build='Muscular', stature='Tall', outfit='Fitted tee', style='Layered', eyes='#514a76')
+    partner = read(c,u)['state']['avatars'][1]
+    post(c,'update',{'type':'avatar','slot':1,'patch':{**look,'activity':'Sleeping'}},t)
+    post(c,'update',{'type':'avatar','patch':dict(build='invalid',outfit='',eyes='invalid')},t)
+    avatars = read(c,u)['state']['avatars']
+    assert all(avatars[0][key] == value for key,value in look.items()) and avatars[1] == partner
     assert read(c,u)['state']['avatars'][0]['activity']=='Sleeping'
     post(c,'update',{'type':'book','slotId':'2','value':{'title':'Our story','author':'Us','color':'#998877'}},u)
     post(c,'update',{'type':'settings','patch':{'decor':{'wallColor':'#abcdef'}}},t)

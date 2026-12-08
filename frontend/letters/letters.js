@@ -82,9 +82,9 @@ function liftEnvelope(){
     const d=delivery;
     if(!d?.held||d.elapsed>=.95)return;
     const t=ease(clamp((d.elapsed-.38)/.57,0,1)),p=actors[me].p;
-    const angle=Math.atan2(cam[0]-p[0],cam[2]-p[2]);
-    envelopeMesh(lerp(d.item.x,p[0]+.12*Math.sin(angle),t),
-        lerp(d.item.y,p[1]+.51,t),lerp(d.item.z,p[2]+.12*Math.cos(angle),t));
+    const angle=actors[me].heading,scale=actorScale(me);
+    envelopeMesh(lerp(d.item.x,p[0]+.19*scale*Math.sin(angle),t),
+        lerp(d.item.y,p[1]+.767*scale,t),lerp(d.item.z,p[2]+.19*scale*Math.cos(angle),t));
 }
 function tickLetter(dt){
     const d=delivery;if(!d)return;

@@ -125,7 +125,7 @@ def avatar_patch(data):
     out = {}
     for k, v in data.items():
         if (
-            k in ("skin", "hair", "shirt", "pants")
+            k in ("skin", "hair", "shirt", "pants", "eyes")
             and isinstance(v, str)
             and re.fullmatch(r"#[0-9a-fA-F]{6}", v)
         ):
@@ -134,7 +134,13 @@ def avatar_patch(data):
             out[k] = v[:24] or "Partner"
         elif k == "custom" and isinstance(v, str):
             out[k] = v[:40]
-        elif k == "style" and v in ("Short", "Long", "Curly", "Bun"):
+        elif k == "style" and v in ("Short", "Long", "Curly", "Bun", "Layered", "Ponytail"):
+            out[k] = v
+        elif k == "build" and v in ("Balanced", "Lean", "Curvy", "Athletic", "Muscular"):
+            out[k] = v
+        elif k == "stature" and v in ("Petite", "Medium", "Tall"):
+            out[k] = v
+        elif k == "outfit" and v in ("Pullover", "Fitted tee", "Academy jacket"):
             out[k] = v
         elif k == "activity" and v in ACT:
             out[k] = v
