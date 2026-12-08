@@ -3,6 +3,8 @@ name: Deploy Distance Window
 on:
   workflow_dispatch:
 
+concurrency: distance-window-production
+
 permissions:
   contents: read
 
@@ -28,6 +30,11 @@ jobs:
 
       - name: Deploy to Cloudflare
         run: |
+          # Generate the VAPID key inside CI on first deployment; keep it stable on subsequent releases.
+          secrets_json=$(npx --yes wrangler@4.171.0 secret list --name distance-window)
+          if ! jq -e 'any(.[]; .name == "PUSH_PRIVATE_JWK")' <<< "$secrets_json" >/dev/null; then
+            node -e 'const {privateKey}=require("node:crypto").generateKeyPairSync("ec",{namedCurve:"P-256"});process.stdout.write(JSON.stringify(privateKey.export({format:"jwk"})))' | npx --yes wrangler@4.171.0 secret put PUSH_PRIVATE_JWK --name distance-window
+          fi
           npx --yes wrangler@4.171.0 d1 execute distance-window-db --remote --file=./schema.sql
           uv run --python 3.13 pywrangler deploy
         env:

@@ -40,3 +40,15 @@ CREATE TABLE IF NOT EXISTS letter_parts (
     part INTEGER NOT NULL, body TEXT NOT NULL, written INTEGER DEFAULT (unixepoch()),
     PRIMARY KEY(room,sender,letter,part)
 ) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS push_devices (
+    session TEXT PRIMARY KEY REFERENCES web_sessions(digest) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL UNIQUE,
+    public_key TEXT NOT NULL,
+    auth_key TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS web_sessions_user ON web_sessions(username);
+CREATE TRIGGER IF NOT EXISTS forget_push_device AFTER DELETE ON web_sessions
+BEGIN
+    DELETE FROM push_devices WHERE session=OLD.digest;
+END;

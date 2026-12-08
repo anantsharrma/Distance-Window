@@ -97,6 +97,35 @@ function drawKeepsakes(){
     for(const item of state.letters||[])if(!holdingLetter(item))envelopeMesh(item.x,item.y,item.z);
 }
 
+// Work surfaces, chairs and wrist targets share room-space coordinates.
+const deskStations=[2.06,3.12];
+const deskSeatZ=-2.48, deskPaperZ=-2.85, deskLaptopZ=-2.91;
+function deskMode(slot){
+    const activity=current(state.avatars[slot]),invitation=state.interaction;
+    const together=invitation?.status==='accepted'&&invitation.until>Date.now()?invitation.kind:null;
+    if(together&&together!=='Study together')return 'type';
+    if(activity==='In college')return 'write';
+    return activity==='Studying'||(together==='Study together'&&activity!=='Working')?'read':'type';
+}
+function drawWorkstation(x,mode,laptop){
+    if(mode==='type'){laptop(x,.978,deskLaptopZ);return}
+    const z=deskPaperZ,y=.960;
+    roundBox(x,y,z,.43,.018,.28,.009,'#a36e7c');
+    for(const side of [-1,1]){
+        roundBox(x+side*.103,y+.014,z,.199,.018,.259,.008,'#f6e3bf');
+        for(let row=0;row<6;row++)box(x+side*.105,y+.024,z-.087+row*.033,.13-(row%3)*.013,.002,.004,'#baada1');
+    }
+}
+function deskHands(anim,k,chest,t,slot){
+    const scale=actorScale(slot),seat=deskSeatHeight(slot);
+    const keys=anim==='type',writing=anim==='write'&&k===1;
+    const targetZ=keys?deskLaptopZ+.075:deskPaperZ+.034;
+    const x=writing?.045+.031*Math.sin(t*1.4):k*(keys?.09:.13);
+    const y=(keys?1.024+.008*Math.sin(t*2+k):.997+(writing?.004*Math.cos(t*3):0));
+    return [[k*.192,chest+.020,.145],[x/scale,(y-seat)/scale,(deskSeatZ-targetZ)/scale]];
+}
+function deskSeatHeight(slot){return .65-.506*actorScale(slot)}
+
 function buildRoom(){verts=[];baked=true;let d=decor(),wall=d.wallColor,floor=d.floorColor,sofa=d.sofaColor;let plank=shadeColor(floor,.78);
 // Floor: independently coloured staggered planks, with varied grain and seams.
 face([-4.1,-.02,4.1],[4.1,-.02,4.1],[4.1,-.02,-4.1],[-4.1,-.02,-4.1],plank,1);let tile=d.floorMaterial==='Tile', carpet=d.floorMaterial==='Carpet', darkwood=d.floorMaterial==='Walnut';let step=tile?1:carpet?1:.4;for(let i=0;i<Math.round(8/step);i++){let x=-4+step*(i+.5);let long=tile?1:carpet?1:1.6;for(let j=0;j<Math.ceil(8/long)+1;j++){let z0=-4+j*long-(tile||carpet?0:(i%2)*.8),z1=Math.min(4,z0+long),z2=Math.max(-4,z0);if(z1<=z2)continue;let co=shadeColor(floor,(darkwood?.75:1)+.035*Math.sin(i*17+j*9));let l=x-step/2+.007,r=x+step/2-.007,front=z1-.007,back=z2+.007;face([l,0,front],[r,0,front],[r,0,back],[l,0,back],co,1);if(!tile&&!carpet){for(let k=0;k<2;k++){let gx=x+(k-.5)*step*.32;face([gx,.002,z1-.04],[gx+.004,.002,z1-.04],[gx+.004,.002,z2+.04],[gx,.002,z2+.04],shadeColor(co,.89),1)}}}}
@@ -127,8 +156,8 @@ function laptop(x,y,z){roundBox(x,y,z,.70,.055,.45,.025,'#3c3043',3);box(x,y+.23
 function mug(x,y,z){keepsake('Coffee',x,y,z)}
 table(0,-.55,1.72,1.04,.67);book(-.55,.77,-.44,.38,.31,'#a57786');book(-.53,.86,-.44,.34,.27,'#c99c84');laptop(.03,.77,-.74);mug(.47,.75,-.28);roundBox(.57,.76,-.84,.35,.05,.27,.02,'#ebc5ab');for(let i=0;i<3;i++)ellipsoid(.48+i*.10,.84,-.83,.065,.065,.065,'#e9b577',8,5);
 // Desk, chair, laptop, lamp and books, alongside the window.
-table(2.63,-3.18,2.12,1.00,.88);laptop(2.03,.98,-3.29);laptop(3.04,.98,-3.28);book(2.52,.98,-3.02,.33,.24,'#a09c7f');book(2.53,1.06,-3.02,.28,.20,'#bd8599');mug(3.38,.96,-3.02);
-function chair(x,z){roundBox(x,.49,z,.64,.13,.63,.06,'#a47798');for(let a of [-1,1])for(let b of [-1,1])box(x+a*.24,.22,z+b*.24,.07,.44,.07,dark);roundBox(x,.73,z+.26,.65,.31,.15,.07,'#aa809b')};chair(2.09,-2.36);chair(3.13,-2.36);box(3.29,.99,-3.44,.34,.055,.34,dark);box(3.29,1.19,-3.44,.045,.42,.045,'#ba9375');ellipsoid(3.29,1.48,-3.44,.25,.15,.25,'#ffdfae');
+table(2.63,-3.18,2.12,1.00,.88);deskStations.forEach((x,i)=>drawWorkstation(x,deskMode(i),laptop));book(2.52,.98,-3.02,.33,.24,'#a09c7f');book(2.53,1.06,-3.02,.28,.20,'#bd8599');mug(3.38,.96,-3.02);
+function chair(x,z){roundBox(x,.49,z,.64,.13,.63,.06,'#a47798');for(let a of [-1,1])for(let b of [-1,1])box(x+a*.24,.22,z+b*.24,.07,.44,.07,dark);roundBox(x,.73,z+.26,.65,.31,.15,.07,'#aa809b')};deskStations.forEach(x=>chair(x,deskSeatZ));box(3.29,.99,-3.44,.34,.055,.34,dark);box(3.29,1.19,-3.44,.045,.42,.045,'#ba9375');ellipsoid(3.29,1.48,-3.44,.25,.15,.25,'#ffdfae');
 // Bed in rear-left corner, with layered mattress and pillows.
 roundBox(-2.64,.28,2.25,1.78,.42,2.65,.08,dark);roundBox(-2.64,.53,2.25,1.67,.27,2.54,.10,'#e4c4bb');roundBox(-2.64,.72,1.93,1.69,.14,1.77,.06,'#d7a767');for(let i=0;i<4;i++)box(-3.28+i*.41,.795,1.93,.035,.006,1.7,'#e5c592');for(let x of [-3.04,-2.24])roundBox(x,.76,3.15,.70,.23,.49,.09,'#f4dbca');roundBox(-2.64,.85,3.58,1.85,1.14,.18,.08,'#815878');roundBox(-1.35,.42,3.05,.62,.75,.62,.05,wood);ellipsoid(-1.26,.88,3.10,.105,.09,.105,'#bc8c79');box(-1.26,1.06,3.10,.037,.24,.037,'#b59669');linenShade(-1.26,1.15,3.10,.16,.18,'#f2c48e');
 // Bookshelf along right wall. Real depth and book spine detail.

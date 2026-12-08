@@ -123,7 +123,7 @@ function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
  const W=ctx.canvas.width,H=ctx.canvas.height;ctx.clearRect(0,0,W,H);ctx.save();ctx.scale(W/128,H/128);ctx.imageSmoothingEnabled=false;
  const ink=mix(a.hair,'#30232f',.65), hair=a.hair, skin=a.skin, shirt=a.shirt,pants=a.pants;
  const hs=mix(hair,'#e8b2aa',.32),hh=mix(hair,'#f0c6b5',.48),hd=shadeColor(hair,.62),ss=mix(skin,'#ffe7cc',.50),sd=mix(skin,'#a85d72',.32),sh=mix(shirt,'#ffebd7',.30),sl=shadeColor(shirt,.70),ph=mix(pants,'#d5b7cc',.24),pd=shadeColor(pants,.68);
- const walking=anim==='walk', seated=['read','write','type','sit'].includes(anim), sit=seated?pose:0, asleep=['sleep','cuddle'].includes(anim), hug=anim==='hug', kiss=anim==='kiss', cuddle=anim==='cuddle', hold=anim==='hold', t=phase||frame*.52;
+ const walking=anim==='walk', seated=['read','write','type','sit','rest'].includes(anim), sit=seated?pose:0, asleep=['sleep','cuddle'].includes(anim), hug=anim==='hug', kiss=anim==='kiss', cuddle=anim==='cuddle', hold=anim==='hold', t=phase||frame*.52;
  const step=walking?Math.sin(t):0,bob=walking?(1-Math.cos(2*t))*1.05:anim==='dance'?Math.sin(t)*2.3:Math.sin(t*.45)*.65;
  const poly=(pts,c)=>{ctx.fillStyle=c;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(Math.round(x),Math.round(y)):ctx.moveTo(Math.round(x),Math.round(y)));ctx.closePath();ctx.fill()};
  const r=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
@@ -155,7 +155,7 @@ function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
  }
  if(seated){elbow=[64+k*(22-3*sit),81];hand=anim==='sit'?[64+k*(24-12*sit),91+2*sit+Math.sin(t*.5+i)*.4]:[64+k*(24-13*sit),91-12*sit+Math.sin(t*1.7+i)*sit*1.5];}
  if(anim==='reflect'){elbow=[64+k*19,82];hand=i?[71,58]:[73,83];}
- if(anim==='rest'){hand=[64+k*14,91];}
+ if(anim==='rest'){hand=[64+k*6,77+(i?Math.sin(t)*2:0)];}
  if(anim==='write'&&i===1){hand=[68+4*Math.sin(t),78];}
  if(anim==='wave'&&i===1){elbow=[89,71];hand=[95+Math.sin(t*1.3)*5,56+Math.cos(t)*3];}
  if(anim==='gym'||anim==='dance'){elbow=[64+k*27,76-Math.sin(t)*6];hand=[64+k*32,70-Math.sin(t)*10];}
@@ -179,7 +179,7 @@ function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
  else {let blink=asleep||(hug||kiss)&&pose>.65||anim==='music'&&Math.sin(t*.6)>.65||frame%34===33;for(let x of profile?[67]:[48,73]){line([[x,32],[x+5,30],[x+10,32]],hd,2);if(blink){line([[x,42],[x+4,39],[x+9,42]],ink,2.5)}else{poly([[x,37],[x+9,36],[x+12,39],[x+11,47],[x+2,47],[x,44]],ink);ellipse(x+6,42,4.4,5.2,look.eyes);ellipse(x+6,43,2.7,3.1,mix(look.eyes,'#f5d1bf',.4));ellipse(x+3.8,38.8,2.1,2.3,'#fff4dc');r(x+8,44,2,2,'#f5c7bd');r(x-2,37,3,2,ink)}}if(profile){poly([[86,43],[91,46],[86,48]],sd);if(kiss&&pose>.5){ellipse(89,52,3,2,'#ac6575')}else line([[82,52],[86,53],[89,51]],'#a65d6e',2)}else{r(63,46,3,2,sd);line([[60,52],[64,54],[68,52]],'#a65d6e',2);}if(a.glasses){for(let x of [44,70]){ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.strokeRect(x,35,17,15)}r(61,40,9,2,ink)}}
  if(anim==='music'){line([[32,39],[32,22],[45,13],[82,13],[96,23],[96,39]],'#d3b6df',4);for(let x of [29,91]){r(x,32,9,17,ink);r(x+1,33,7,14,'#c6a3d6');r(x+2,35,2,10,'#e9d6ea');}}
  if(look.outfit==='Academy jacket'){poly([[50,64],[62,71],[60,81]],sh);poly([[76,64],[66,71],[68,81]],sh)}
- if(lean){ctx.translate(64,43);ctx.rotate(-(kiss?.13:hug?.09:.06)*pose);ctx.translate(-64,-43)}ctx.translate(-lean,-hy);if(['read','write','type'].includes(anim)&&pose>.25&&!back){let y=77+(1-pose)*10;poly([[43,y],[63,y+4],[84,y],[84,y+13],[64,y+16],[43,y+12]],ink);poly([[45,y+2],[63,y+6],[63,y+14],[45,y+10]],anim==='type'?'#a4aebe':'#ead6b2');poly([[65,y+6],[82,y+2],[82,y+11],[65,y+14]],anim==='type'?'#c1c7d0':'#fff0d1');for(let j=0;j<3;j++)r(48,y+4+j*2,11,1,'#b3a2a1');}
+ if(lean){ctx.translate(64,43);ctx.rotate(-(kiss?.13:hug?.09:.06)*pose);ctx.translate(-64,-43)}ctx.translate(-lean,-hy);if(anim==='rest'&&pose>.3&&!back){r(59,68,10,17,ink);r(60,70,8,12,'#b9a7cb');r(61,72+Math.round((Math.sin(t)+1)*2),5,3,'#f1d6b7')}
  if(anim==='pickup'&&delivery?.elapsed>=.95){poly([[51,75],[79,75],[79,90],[51,90]],'#a26d60');poly([[52,76],[78,76],[78,89],[52,89]],'#ffedcb');poly([[52,76],[65,85],[78,76]],'#e1c19f');ellipse(65,84,3,3,'#ae4f64');}
  if(anim==='eat'){r(57,75,16,15,ink);r(59,76,12,12,'#f1d3bb');r(72,79,5,7,'#d9b1a1');r(62,81,6,5,'#d78392');}
  if(asleep&&!cuddle&&pose>.48){let f=ease(clamp((pose-.48)/.52,0,1)),y=124-47*f;poly([[39,y],[88,y],[93,117],[87,124],[41,124],[35,118]],'#635879');poly([[42,y+2],[85,y+2],[89,117],[85,121],[43,121],[39,117]],'#a59ac1');for(let j=0;j<5;j++)r(43+j*9,y+4,1,Math.max(0,116-y),'#c1b3d5');line([[42,y+3],[85,y+3]],'#e2c8d8',3);}
@@ -259,11 +259,9 @@ function gestureArms(anim,k,b,chest,sway,t,index){
     }
     if(anim==='heart')return [[k*.19,chest-.10,.084],[k*.077,chest-.049,.171]];
     if(anim==='music'&&k===1)return [[.22,chest+.024,.062],[.152,chest+.22,.040]];
-    if(anim==='rest')return [[sway+k*(b.shoulder+.009),chest-.105,.028],[sway+k*.127,chest-.181,.072]];
+    if(anim==='rest')return [[k*.17,chest-.10,.070],[k*(k<0?.047:.027),chest-.014+(k>0?.027*Math.sin(t*1.15):0),.199]];
     if(anim==='reflect')return k===1?[[.167,chest-.085,.134],[.038,chest+.131,.137]]:[[-.148,chest-.109,.068],[.067,chest-.080,.112]];
-    if(anim==='write')return k===1?[[.178,chest-.053,.117],[.041+.037*Math.sin(t*1.3),chest-.049,.22+.008*Math.cos(t*2)]]:[[-.176,chest-.084,.10],[-.099,chest-.074,.197]];
-    if(anim==='type')return [[k*.185,chest-.076,.102],[k*.09,chest-.083+.012*Math.sin(3*t+k*2),.233]];
-    if(anim==='read')return [[k*.183,chest-.078,.087],[k*.094,chest-.047+.007*Math.sin(.8*t),.193]];
+    if(['write','read','type'].includes(anim))return deskHands(anim,k,chest,t,index);
     if(anim==='sit')return [[k*.195,chest-.09,.046],[k*.118,chest-.15,.145]];
     return null;
 }
@@ -288,27 +286,17 @@ function drawActivityItem(anim,hands,add,oval,t){
         for(let j=0;j<9;j++){
             const a=j*Math.PI/8;oval(x+.058+.034*Math.sin(a),y+.024+.032*Math.cos(a),z+.018,.011,.012,.009,'#d9a48e');
         }
-    }else if(anim==='type'){
-        const base=.235,deck=y-.017;
-        add('page',0,deck,base,.155,.007,.086,'#9996a5');
-        for(let row=0;row<3;row++)for(let col=0;col<8;col++)
-            add('page',(col-3.5)*.028,deck+.009,base+(row-1)*.025,.011,.002,.009,'#4a4759');
-        add('page',0,deck+.074,base+.096,.153,.079,.007,'#6f697d',.16);
-        add('page',0,deck+.075,base+.087,.14,.068,.002,'#9caec9',.16);
     }else if(anim==='write'){
-        const [lx,ly,lz]=left,[rx,ry,rz]=right;
-        add('page',lx+.092,ly-.010,lz+.012,.116,.006,.076,'#e7ccaa',-.07);
-        for(let j=0;j<4;j++)add('page',lx+.082,ly-.001,lz-.026+j*.014,.070,.001,.001,'#aa938f');
-        oval(rx+.014,ry+.021,rz+.010,.006,.046,.006,'#ba885b',.22,-.43);
-    }else if(anim==='read'||anim==='pickup'){
-        const book=anim==='read';
-        if(book)for(const k of [-1,1]){
-            add('page',x+k*.053,y+.003,z,.063,.008,.077,'#ba847b',-.52,k*.12);
-            add('page',x+k*.053,y+.012,z,.061,.005,.075,'#f1ddad',-.52,k*.12);
-        }else{
-            add('page',x,y,z,.109,.009,.069,'#f5ddbc',-.6);
-            oval(x,y+.01,z+.014,.017,.008,.017,'#b65e72',-.6);
-        }
+        const [rx,ry,rz]=right;
+        oval(rx+.012,ry+.018,rz,.006,.050,.006,'#a47848',.22,-.43);
+    }else if(anim==='rest'){
+        const [hx,hy,hz]=left;
+        add('page',hx+.033,hy+.031,hz+.017,.046,.075,.009,'#443b50',-.26);
+        add('page',hx+.033,hy+.034,hz+.007,.038,.062,.002,'#a69bc4',-.26);
+        oval(hx+.022,hy+.039+.019*Math.sin(t*1.15),hz-.001,.019,.013,.003,'#f2cab6',-.26);
+    }else if(anim==='pickup'){
+        add('page',x,y,z,.109,.009,.069,'#f5ddbc',-.6);
+        oval(x,y+.01,z+.014,.017,.008,.017,'#b65e72',-.6);
     }else if(anim==='music'){
         // Earpieces follow the head mesh; a small player stays in the free hand.
         add('page',...left,.029,.043,.012,'#787489',-.15);
@@ -331,9 +319,15 @@ function desired(avatar,slot){
     const kind=invite?.status==='accepted'&&invite.until>Date.now()?invite.kind:null;
     const key=kind?invite.id+kind:activity,side=slot===0?-1:1;
     if(kind==='Study together'||(!kind&&['Studying','Working','In college'].includes(activity))){
-        const x=slot===0?2.09:3.13;
+        const x=deskStations[slot];
         const anim=activity==='Working'?'type':activity==='In college'?'write':'read';
-        return {key,anim,mode:'sit',approach:[x,0,-1.70],end:[x,0,-2.36],heading:Math.PI};
+        return {key,anim,mode:'sit',approach:[x,0,-1.70],end:[x,deskSeatHeight(slot),deskSeatZ],heading:Math.PI};
+    }
+    if(!kind&&activity==='Resting'){
+        const sofa=slot===1&&current(state.avatars[0])==='Resting';
+        return {key:'rest-'+(sofa?'sofa':'armchair'),anim:'rest',mode:'sit',
+            approach:sofa?[-2.23,0,-1.62]:[2.68,0,1.48],
+            end:sofa?[-2.23,.55,-2.55]:[2.69,.58,2.15],heading:sofa?0:Math.PI};
     }
     if(kind==='Sleep & cuddle'||(!kind&&activity==='Sleeping')){
         const cuddle=Boolean(kind);
@@ -500,7 +494,7 @@ function createCharacterRenderer(gl){
         const gestureName=walk&&m.goal?.anim==='heart'?'heart':anim;
         const gestureWeight=gestureName!==anim?1:pose;
         const asleep=['sleep','cuddle'].includes(anim);
-        const seated=['read','type','write','sit'].includes(anim)?pose:0,step=walk?Math.sin(t):dance?.58*Math.sin(t):0;
+        const seated=['read','type','write','sit','rest'].includes(anim)?pose:0,step=walk?Math.sin(t):dance?.58*Math.sin(t):0;
         const pickup=anim==='pickup'&&delivery?ease(clamp((delivery.elapsed-.15)/.72,0,1)):0;
         const stoop=anim==='pickup'?.16*(1-pickup):0;
         const breath=.006*Math.sin(t*.82+index),sway=walk?.014*Math.cos(t):dance?.064*Math.sin(t):anim==='rest'?.017*Math.sin(t*.39):.004*Math.sin(t*.6);
@@ -564,7 +558,7 @@ function createCharacterRenderer(gl){
         const hy=shoulderY+.207+breath,hx=sway*.72+(anim==='hug'?.086*contact:0);
         const hz=.016+stoop*.76+(anim==='kiss'?.024*contact:0)+(asleep?.048*pose:0);
         const roll=walk?.045*Math.cos(t):dance?.095*Math.sin(t):anim==='kiss'?(index?-.18:.18)*contact:anim==='music'?.077*Math.sin(t):.019*Math.sin(t*.65+index);
-        const pitch=seated*.095+stoop*.75-(anim==='kiss'?.13*contact:0)+(anim==='reflect'?.17:anim==='heart'?.10:0)+.018*Math.sin(t*.78);
+        const pitch=seated*(anim==='rest'?.20:.12)+stoop*.75-(anim==='kiss'?.13*contact:0)+(anim==='reflect'?.17:anim==='heart'?.10:0)+.018*Math.sin(t*.78);
         function head(shape,x,y,z,w,h,d,paint,ax=0,az=0,ay=0){
             const yy=y*Math.cos(pitch)-z*Math.sin(pitch),zz=z*Math.cos(pitch)+y*Math.sin(pitch);
             add(shape,hx+x*Math.cos(roll)-yy*Math.sin(roll),hy+x*Math.sin(roll)+yy*Math.cos(roll),hz+zz,w,h,d,paint,ax+pitch,az+roll,ay);

@@ -14,9 +14,15 @@ function desired(avatar,slot){
     const kind=invite?.status==='accepted'&&invite.until>Date.now()?invite.kind:null;
     const key=kind?invite.id+kind:activity,side=slot===0?-1:1;
     if(kind==='Study together'||(!kind&&['Studying','Working','In college'].includes(activity))){
-        const x=slot===0?2.09:3.13;
+        const x=deskStations[slot];
         const anim=activity==='Working'?'type':activity==='In college'?'write':'read';
-        return {key,anim,mode:'sit',approach:[x,0,-1.70],end:[x,0,-2.36],heading:Math.PI};
+        return {key,anim,mode:'sit',approach:[x,0,-1.70],end:[x,deskSeatHeight(slot),deskSeatZ],heading:Math.PI};
+    }
+    if(!kind&&activity==='Resting'){
+        const sofa=slot===1&&current(state.avatars[0])==='Resting';
+        return {key:'rest-'+(sofa?'sofa':'armchair'),anim:'rest',mode:'sit',
+            approach:sofa?[-2.23,0,-1.62]:[2.68,0,1.48],
+            end:sofa?[-2.23,.55,-2.55]:[2.69,.58,2.15],heading:sofa?0:Math.PI};
     }
     if(kind==='Sleep & cuddle'||(!kind&&activity==='Sleeping')){
         const cuddle=Boolean(kind);

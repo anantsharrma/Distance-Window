@@ -6,7 +6,9 @@ The proposed Render/PostgreSQL/Supabase/WebSocket architecture was changed to me
 
 ## Room controls
 
-The round button at the bottom opens Activity, Character, Together, Gifts & letters, Decorate and Personalize. The **•••** button opens the camera controls, partner list and room settings. You can turn on the walking pad and character labels there. Incoming invitations also have a shortcut on the room screen.
+The round button on the right opens Activity, Character, Together, Gifts & letters, Decorate and Personalize. The **•••** button opens the camera controls, partner list and room settings. You can turn on the walking pad and character labels there. Incoming invitations also have a shortcut on the room screen.
+
+Phone notifications are opt-in per device under **••• → Room settings**. On iPhone, add the app to the Home Screen and open the installed app before enabling alerts. Delivery requires system notification permission and a live push subscription.
 
 In **Character**, rotate the preview and try a walk or wave. Choose a build, height, hairstyle, outfit and colors, then select **Save character** to share your look with your partner.
 

@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request, Response
 from ..config import BUILD, HEADERS
 from ..database.provider import cloud, repository
 from ..errors import APIError
-from ..services import accounts, letters
+from ..services import accounts, letters, push
 from ..services.auth import auth
 from ..services.rooms import enter, read_state, update
 from .http import parse, reply
@@ -38,10 +38,17 @@ async def config(req: Request):
     )
 
 
+@router.get("/api/push-key")
+async def push_key(req: Request):
+    if not cloud(req) or not getattr(req.scope["env"], "PUSH_PRIVATE_JWK", None):
+        raise APIError("Phone notifications unavailable", 503)
+    return reply({"key": push.public_key(str(req.scope["env"].PUSH_PRIVATE_JWK))})
+
+
 @router.post("/api/{action}")
 async def post(action: str, req: Request):
     if action not in {"register", "signin", "session", "logout", "create", "join",
-                      "letter-part", "letter-place", "letter-read", "update"}:
+                      "letter-part", "letter-place", "letter-read", "push-device", "update"}:
         raise APIError("Unknown endpoint", 404)
     try:
         if req.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
@@ -85,10 +92,14 @@ async def post(action: str, req: Request):
             if req.headers.get("x-dw-room", code) != code:
                 raise APIError("Room changed", 409)
             return reply(await letters.handle(repo, code, slot, action, d))
+        if action == "push-device" and cloud(req):
+            await auth(req,repo)
+            await push.device(repo.db, accounts.session_digest(token), d)
+            return reply({"ok": True})
         if action == "update":
             code, slot = await auth(req, repo)
 
-            version, changed = await update(repo, code, slot, d)
+            version, changed, notice = await update(repo, code, slot, d)
             if changed and cloud(req) and d.get("type") == "interaction":
                 try:
                     room = req.scope["env"].INVITATIONS.getByName(code)
@@ -97,6 +108,11 @@ async def post(action: str, req: Request):
                 except Exception:
                     # The edit is already committed. Polling also delivers it.
                     pass
+            if notice and cloud(req):
+                try:
+                    await push.notify(req.scope["env"], code, slot, notice)
+                except Exception:
+                    print("Partner push unavailable")
             return reply({"version": version})
         raise APIError("Unknown endpoint", 404)
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError):

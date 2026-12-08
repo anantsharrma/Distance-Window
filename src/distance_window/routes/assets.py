@@ -29,6 +29,7 @@ async def assets(path: str, req: Request):
         "manifest.webmanifest",
         "sw.js",
         "icon.svg",
+        "window-180.png",
         "icon-192.png",
         "icon-512.png",
     } and not re.fullmatch(r"static/(?:(?:letters|keepsakes|characters|controls)\.[0-9a-f]{20}\.js|(?:letter-style|controls)\.[0-9a-f]{20}\.css)", path):

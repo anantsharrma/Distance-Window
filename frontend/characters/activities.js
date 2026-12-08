@@ -70,11 +70,9 @@ function gestureArms(anim,k,b,chest,sway,t,index){
     }
     if(anim==='heart')return [[k*.19,chest-.10,.084],[k*.077,chest-.049,.171]];
     if(anim==='music'&&k===1)return [[.22,chest+.024,.062],[.152,chest+.22,.040]];
-    if(anim==='rest')return [[sway+k*(b.shoulder+.009),chest-.105,.028],[sway+k*.127,chest-.181,.072]];
+    if(anim==='rest')return [[k*.17,chest-.10,.070],[k*(k<0?.047:.027),chest-.014+(k>0?.027*Math.sin(t*1.15):0),.199]];
     if(anim==='reflect')return k===1?[[.167,chest-.085,.134],[.038,chest+.131,.137]]:[[-.148,chest-.109,.068],[.067,chest-.080,.112]];
-    if(anim==='write')return k===1?[[.178,chest-.053,.117],[.041+.037*Math.sin(t*1.3),chest-.049,.22+.008*Math.cos(t*2)]]:[[-.176,chest-.084,.10],[-.099,chest-.074,.197]];
-    if(anim==='type')return [[k*.185,chest-.076,.102],[k*.09,chest-.083+.012*Math.sin(3*t+k*2),.233]];
-    if(anim==='read')return [[k*.183,chest-.078,.087],[k*.094,chest-.047+.007*Math.sin(.8*t),.193]];
+    if(['write','read','type'].includes(anim))return deskHands(anim,k,chest,t,index);
     if(anim==='sit')return [[k*.195,chest-.09,.046],[k*.118,chest-.15,.145]];
     return null;
 }
@@ -99,27 +97,17 @@ function drawActivityItem(anim,hands,add,oval,t){
         for(let j=0;j<9;j++){
             const a=j*Math.PI/8;oval(x+.058+.034*Math.sin(a),y+.024+.032*Math.cos(a),z+.018,.011,.012,.009,'#d9a48e');
         }
-    }else if(anim==='type'){
-        const base=.235,deck=y-.017;
-        add('page',0,deck,base,.155,.007,.086,'#9996a5');
-        for(let row=0;row<3;row++)for(let col=0;col<8;col++)
-            add('page',(col-3.5)*.028,deck+.009,base+(row-1)*.025,.011,.002,.009,'#4a4759');
-        add('page',0,deck+.074,base+.096,.153,.079,.007,'#6f697d',.16);
-        add('page',0,deck+.075,base+.087,.14,.068,.002,'#9caec9',.16);
     }else if(anim==='write'){
-        const [lx,ly,lz]=left,[rx,ry,rz]=right;
-        add('page',lx+.092,ly-.010,lz+.012,.116,.006,.076,'#e7ccaa',-.07);
-        for(let j=0;j<4;j++)add('page',lx+.082,ly-.001,lz-.026+j*.014,.070,.001,.001,'#aa938f');
-        oval(rx+.014,ry+.021,rz+.010,.006,.046,.006,'#ba885b',.22,-.43);
-    }else if(anim==='read'||anim==='pickup'){
-        const book=anim==='read';
-        if(book)for(const k of [-1,1]){
-            add('page',x+k*.053,y+.003,z,.063,.008,.077,'#ba847b',-.52,k*.12);
-            add('page',x+k*.053,y+.012,z,.061,.005,.075,'#f1ddad',-.52,k*.12);
-        }else{
-            add('page',x,y,z,.109,.009,.069,'#f5ddbc',-.6);
-            oval(x,y+.01,z+.014,.017,.008,.017,'#b65e72',-.6);
-        }
+        const [rx,ry,rz]=right;
+        oval(rx+.012,ry+.018,rz,.006,.050,.006,'#a47848',.22,-.43);
+    }else if(anim==='rest'){
+        const [hx,hy,hz]=left;
+        add('page',hx+.033,hy+.031,hz+.017,.046,.075,.009,'#443b50',-.26);
+        add('page',hx+.033,hy+.034,hz+.007,.038,.062,.002,'#a69bc4',-.26);
+        oval(hx+.022,hy+.039+.019*Math.sin(t*1.15),hz-.001,.019,.013,.003,'#f2cab6',-.26);
+    }else if(anim==='pickup'){
+        add('page',x,y,z,.109,.009,.069,'#f5ddbc',-.6);
+        oval(x,y+.01,z+.014,.017,.008,.017,'#b65e72',-.6);
     }else if(anim==='music'){
         // Earpieces follow the head mesh; a small player stays in the free hand.
         add('page',...left,.029,.043,.012,'#787489',-.15);

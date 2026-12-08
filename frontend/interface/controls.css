@@ -31,3 +31,8 @@ body:not(.show-names) .tag,.tray-open #panel{display:none}
 @keyframes unroll{from{opacity:0;translate:0 8px}to{opacity:1;translate:0}}
 @media(max-width:600px){#panel{top:auto;bottom:calc(max(15px,env(safe-area-inset-bottom)) + 64px);max-height:calc(100dvh - 146px)}}
 @media(prefers-reduced-motion:reduce){#actionTray,#roomActions>span{animation:none;transition:none}}
+#roomActions{left:auto;right:max(12px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 54px);bottom:auto;transform:none;width:48px;height:48px}
+#actionTray{left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 56px);top:calc(max(14px,env(safe-area-inset-top)) + 54px);bottom:auto;transform:none;width:min(310px,calc(100% - 80px));max-height:calc(100dvh - 88px)}
+#viewMenu{right:calc(max(12px,env(safe-area-inset-right)) + 56px);width:min(285px,calc(100% - 80px));top:max(14px,env(safe-area-inset-top));max-height:calc(100dvh - 32px)}
+#panel{right:76px;max-width:calc(100% - 90px);max-height:calc(100dvh - 38px);top:max(14px,env(safe-area-inset-top));bottom:auto}
+@media(max-width:600px){#panel{left:8px;right:66px;width:auto;max-width:none;max-height:calc(100dvh - 28px)}#actionTray{grid-template-columns:repeat(2,1fr)}}
