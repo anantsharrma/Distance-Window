@@ -106,6 +106,11 @@ def book_patch(v):
 
 
 FURNISHINGS = {
+    "curtainPosition": ('Open', 'Half open', 'Closed'),
+    "curtainFabric": ('Sage linen', 'Rose velvet', 'Lavender gingham'),
+    "curtainTrim": ('Gold piping', 'Pearl fringe', 'Plain hem'),
+    "wallPattern": ('Botanical sprigs', 'Pinstripes', 'Starlight', 'Plain'),
+
     "sofaFriend": ("Sleepy cat", "Honey bear", "Rose rabbit", "None"),
     "pillows": ("Classic pair", "Cloud cushions", "Daisy cushions", "None"),
     "bedFriend": ("None", "Honey bear", "Rose rabbit"),

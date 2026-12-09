@@ -110,6 +110,10 @@ async function refresh(){
                 if(invite?.id===old.id&&invite.status==='accepted')toast(state.avatars[1-me].name+' accepted your invitation');
                 else if(!invite)toast('Invitation closed');
             }
+            if(panel==='decor')for(const select of document.querySelectorAll('[data-furnishing]')){
+                const key=select.dataset.furnishing;
+                select.value=state.decor?.[key]||furnishings[key][1];
+            }
             if(panel==='together'&&JSON.stringify(old)!==JSON.stringify(invite))renderPanel();
             if(panel==='gifts'&&!['message','spot'].includes(document.activeElement?.id))renderPanel();
             if(panel==='photos'&&oldPhotos!==roomPersonalKey()&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))renderPanel();

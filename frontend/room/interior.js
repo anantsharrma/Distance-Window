@@ -7,7 +7,7 @@ function wallPanel(x,y,z,w,h,d,c){let nx=Math.max(1,Math.ceil(w/.65)),ny=Math.ce
 for(let i=0;i<8;i++)for(let j=0;j<8;j++){let x=-4+i,z=-4+j;face([x,3.47,z],[x+1,3.47,z],[x+1,3.47,z+1],[x,3.47,z+1],d.ceilingColor,.87)}wallPanel(-4,1.75,0,.12,3.5,8,wall);wallPanel(4,1.75,0,.12,3.5,8,wall);wallPanel(0,1.75,4,8,3.5,.12,wall);wallPanel(-2.8,1.75,-4,2.4,3.5,.12,wall);wallPanel(2.8,1.75,-4,2.4,3.5,.12,wall);wallPanel(0,.49,-4,3.2,.98,.12,wall);wallPanel(0,3.16,-4,3.2,.68,.12,wall);
 for(let x of [-3.91,3.91]){box(x,.10,0,.12,.2,8,'#a67d73');box(x,3.41,0,.15,.12,8,'#d1a7a3')}for(let z of [-3.91,3.91]){box(0,.10,z,8,.2,.12,'#a67d73');box(0,3.41,z,8,.12,.15,'#d1a7a3')}
 // Window, recessed glass opening and folded curtains.
-box(0,.99,-3.96,3.4,.13,.23,pale);box(0,2.82,-3.96,3.4,.13,.18,pale);for(let x of [-1.6,0,1.6])box(x,1.9,-3.96,.105,1.9,.18,pale);box(0,1.91,-3.96,3.2,.075,.14,pale);box(0,1,-3.76,3.55,.12,.46,'#c99a86');box(0,2.97,-3.7,3.8,.07,.08,dark);windowDrapes();
+box(0,.99,-3.96,3.4,.13,.23,pale);box(0,2.82,-3.96,3.4,.13,.18,pale);for(let x of [-1.6,0,1.6])box(x,1.9,-3.96,.105,1.9,.18,pale);box(0,1.91,-3.96,3.2,.075,.14,pale);box(0,1,-3.76,3.55,.12,.46,'#c99a86');box(0,2.97,-3.7,3.8,.07,.08,dark);windowDrapes(d);
 shellCount=verts.length/6;rugStart=shellCount;ovalRug();rugEnd=verts.length/6;
 function shadow(x,z,rx,rz,col){
     const base=x===0?'#eed2a5':floor;
@@ -47,6 +47,6 @@ shelfGreenery(d.shelfPlant||'Trailing ivy');
 // Bed quilting: inset seams and soft folded edge.
 for(let j=0;j<6;j++)box(-2.64,.796,1.12+j*.28,1.62,.006,.018,'#d0ae78');roundBox(-2.64,.80,2.72,1.68,.12,.27,.055,'#e5c592',6);
 windowLights(d.fairyLights||'Warm white');
-archedBookcase();shelfDetails();windowHerbs();plush(d.sofaFriend||'Sleepy cat',-3.46,.79,-2.71);plush(d.bedFriend||'None',-3.16,.80,1.26,.74);galleryClock();botanicalBorder(wall);
+archedBookcase();shelfDetails();windowHerbs();plush(d.sofaFriend||'Sleepy cat',-3.46,.79,-2.71);plush(d.bedFriend||'None',-3.16,.80,1.26,.74);galleryClock();wallpaper(wall,d.wallPattern);
 // Wall stickers are dynamic textures.
 staticVerts=new Float32Array(verts);gl.bindBuffer(gl.ARRAY_BUFFER,gb);gl.bufferData(gl.ARRAY_BUFFER,staticVerts,gl.STATIC_DRAW);decorKey=JSON.stringify(d)+photoKey();}

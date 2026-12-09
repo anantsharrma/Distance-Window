@@ -1,4 +1,9 @@
 const furnishings={
+    curtainPosition:['Curtain position', 'Open', 'Half open', 'Closed'],
+    curtainFabric:['Curtain fabric', 'Sage linen', 'Rose velvet', 'Lavender gingham'],
+    curtainTrim:['Curtain decoration', 'Gold piping', 'Pearl fringe', 'Plain hem'],
+    wallPattern:['Wallpaper', 'Botanical sprigs', 'Pinstripes', 'Starlight', 'Plain'],
+
     sofaFriend:['Sofa plushie','Sleepy cat','Honey bear','Rose rabbit','None'],
     pillows:['Sofa pillows','Classic pair','Cloud cushions','Daisy cushions','None'],
     bedFriend:['Foot of the bed','None','Honey bear','Rose rabbit'],

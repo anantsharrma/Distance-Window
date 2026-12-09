@@ -1,9 +1,11 @@
+import secrets
+
 from fastapi import APIRouter, Request, Response
 
 from ..config import BUILD, HEADERS
 from ..database.provider import cloud, repository
 from ..errors import APIError
-from ..services import accounts, account_controls, letters, push, room_events
+from ..services import accounts, account_controls, letters, push, room_events, email
 from ..services.auth import auth
 from ..services.rooms import enter, read_state, update
 from .http import parse, reply
@@ -34,8 +36,11 @@ async def health():
 @router.get("/api/config")
 async def config(req: Request):
     return reply(
-        {"cloud": cloud(req), "build": BUILD, "backend": "FastAPI", "sync": "room-events" if cloud(req) else "polling"}
+        {"cloud": cloud(req), "emailDeliveryConfigured": cloud(req) and email.available(req.scope["env"]), "build": BUILD, "backend": "FastAPI", "sync": "room-events" if cloud(req) else "polling"}
     )
+
+
+EMAIL_ACTIONS = {"email-link", "email-verify", "email-forgot", "email-reset"}
 
 
 @router.get("/api/push-key")
@@ -48,7 +53,7 @@ async def push_key(req: Request):
 @router.post("/api/{action}")
 async def post(action: str, req: Request):
     if action not in {"register", "signin", "session", "logout", "create", "join",
-                      "letter-part", "letter-place", "letter-read", "push-device", "update", "recovery-code", "reset-password", "delete-room", "delete-account"}:
+                      "letter-part", "letter-place", "letter-read", "push-device", "push-test", *EMAIL_ACTIONS, "update", "recovery-code", "reset-password", "delete-room", "delete-account"}:
         raise APIError("Unknown endpoint", 404)
     try:
         if req.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
@@ -56,23 +61,47 @@ async def post(action: str, req: Request):
         origin = req.headers.get("origin")
         if (origin and origin != str(req.base_url).rstrip("/")) or req.headers.get("sec-fetch-site") == "cross-site":
             raise APIError("Same-origin requests required", 403)
-        if cloud(req) and action in ("register", "signin", "join", "reset-password", "recovery-code", "delete-room", "delete-account"):
+        if cloud(req) and action in (*EMAIL_ACTIONS, "push-test", "register", "signin", "join", "reset-password", "recovery-code", "delete-room", "delete-account"):
             key = req.headers.get("cf-connecting-ip", "unknown")
             await check_limit(req, "client:" + key)
         d = await parse(req)
         if cloud(req) and action in ("signin","reset-password"):
             name = d.get("username")
-            if isinstance(name, str) and len(name) <= 64:
+            if isinstance(name, str) and len(name) <= 254:
                 await check_limit(req, "account:" + accounts.digest(name.strip().lower()))
         repo = repository(req)
         token = accounts.bearer(req)
         if cloud(req) and action in ("register", "signin"):
+            signup_email = ""
+            if action=="register":
+                login = d.get("username", "")
+                email_login = isinstance(login,str) and "@" in login
+                if email_login or d.get("email"):
+                    signup_email = email.address(login if email_login else d["email"])
+                    if not email.available(req.scope["env"]):
+                        raise APIError("Email signup is awaiting sender setup. Leave email blank to register with a username.",503)
+                    if email_login or not login:
+                        # A private email address must never become the avatar's public name.
+                        d["username"] = "window_" + secrets.token_hex(5)
+                    d["email"] = signup_email
             result = await accounts.authenticate(repo, d, action == "register")
             token = result.pop("token")
+            if signup_email:
+                try:
+                    await email.request_code(req.scope["env"],repo,d,"verify",token,fresh_signup=True)
+                    result["verifyEmail"] = True
+                except Exception:
+                    result["emailNotice"] = "Account created. Email could not be sent. Use Verify email in account settings to retry."
             response = reply(result)
             response.set_cookie(accounts.COOKIE, token, max_age=accounts.SESSION_SECONDS,
                                 secure=True, httponly=True, samesite="strict", path="/")
             return response
+        if cloud(req) and action in EMAIL_ACTIONS:
+            if action in ("email-link","email-forgot"):
+                await email.request_code(req.scope["env"],repo,d,"verify" if action=="email-link" else "reset",token)
+            else:
+                await email.redeem(repo,d,"verify" if action=="email-verify" else "reset",token)
+            return reply({"ok":True})
         if cloud(req) and action == "reset-password":
             return reply(await account_controls.reset(repo,d))
         if cloud(req) and action in ("recovery-code","delete-room","delete-account"):
@@ -108,6 +137,10 @@ async def post(action: str, req: Request):
             if version is not None and cloud(req):
                 await room_events.signal(req.scope["env"], code, slot, version, "letter")
             return reply(result)
+        if action == "push-test" and cloud(req):
+            await auth(req,repo)
+            await push.test_device(req.scope["env"], accounts.session_digest(token))
+            return reply({"accepted":True})
         if action == "push-device" and cloud(req):
             await auth(req,repo)
             await push.device(repo.db, accounts.session_digest(token), d)

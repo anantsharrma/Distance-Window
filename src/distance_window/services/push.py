@@ -144,23 +144,38 @@ async def authorization(jwk, origin):
     return header
 
 
+async def send(env, row, event):
+    from workers import fetch
+    origin = "https://" + urlsplit(row.endpoint).netloc
+    body = await encrypt(json.dumps(event, ensure_ascii=False).encode(), decode(row.public_key,65), decode(row.auth_key,16))
+    response = await fetch(row.endpoint, method="POST", redirect="manual", body=array(body),
+        headers={"Authorization":await authorization(str(env.PUSH_PRIVATE_JWK),origin),
+                 "TTL":"1800", "Urgency":"high", "Content-Encoding":"aes128gcm",
+                 "Content-Type":"application/octet-stream", "Topic":event["tag"]})
+    if response.status in (404,410):
+        await env.DB.prepare("DELETE FROM push_devices WHERE session=? AND endpoint=?").bind(row.session,row.endpoint).run()
+    elif not 200 <= response.status < 300:
+        print("Push service returned",response.status)
+    return response.status
+
+
+async def test_device(env, session):
+    row = await env.DB.prepare("SELECT * FROM push_devices WHERE session=?").bind(session).first()
+    if not row:
+        raise APIError("Register notifications on this phone first.",409)
+    status = await send(env,row,{"title":"Your window is open","body":"Phone notifications are working on this device.",
+                                 "target":"room","tag":"test"})
+    if status in (404,410):
+        raise APIError("This phone subscription expired. Enable notifications again.",410)
+    if not 200<=status<300:
+        raise APIError(f"The phone push service declined this test (HTTP {status}).",502)
+
+
 async def notify(env, code, slot, event):
     result = await env.DB.prepare(
         "SELECT d.* FROM members m JOIN web_sessions s ON s.username=m.username "
         "JOIN push_devices d ON d.session=s.digest WHERE m.code=? AND m.slot=? AND s.expires_at>unixepoch() "
         "ORDER BY s.expires_at DESC LIMIT 4").bind(code, 1-slot).all()
-    async def send(row):
-        from workers import fetch
-        origin = "https://" + urlsplit(row.endpoint).netloc
-        body = await encrypt(json.dumps(event, ensure_ascii=False).encode(), decode(row.public_key,65), decode(row.auth_key,16))
-        response = await fetch(row.endpoint, method="POST", redirect="manual", body=array(body),
-            headers={"Authorization":await authorization(str(env.PUSH_PRIVATE_JWK),origin),
-                     "TTL":"1800", "Urgency":"normal", "Content-Encoding":"aes128gcm",
-                     "Content-Type":"application/octet-stream", "Topic":event["tag"]})
-        if response.status in (404,410):
-            await env.DB.prepare("DELETE FROM push_devices WHERE session=? AND endpoint=?").bind(row.session,row.endpoint).run()
-        elif not 200 <= response.status < 300:
-            print("Push service returned",response.status)
-    results = await asyncio.gather(*(send(row) for row in result.results),return_exceptions=True)
+    results = await asyncio.gather(*(send(env,row,event) for row in result.results),return_exceptions=True)
     if any(isinstance(value,Exception) for value in results):
         print("Partner push delivery failed")

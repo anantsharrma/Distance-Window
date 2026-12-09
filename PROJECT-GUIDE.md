@@ -128,3 +128,9 @@ Paths below are relative to the repository root.
 | `manifest.webmanifest`, `sw.js`, `icon.svg`, `icon-192.png`, `icon-512.png`, `window-180.png` | Built copies of the installation and service-worker assets. |
 
 For a frontend change, edit the authored files and run `python prepare_assets.py`. For backend changes, run `python test_api.py`. Direct-file demo mode saves browser-local state. The local server uses SQLite. The deployed site uses Cloudflare's persistent D1 database and authenticated accounts.
+
+### Email, curtains and installed icons
+
+- `frontend/interface/email.js` provides the verification and recovery dialogs. `services/email.py` in the backend validates addresses, creates one-time codes, renders HTML and plain-text email, and submits messages to Resend. `database/email.py` manages the verified addresses, hashed challenges, and send budgets in D1. Room snapshots shared with partners contain neither an email address nor a code.
+- `frontend/room/furnishings.js` lists the decoration choices. `decorations.js` draws the curtains and wallpaper, and `lighting.js` adjusts window light for the curtain position. Shared decor changes follow the existing room update path.
+- `icons/` holds the moon-window artwork at install sizes, including the Android maskable icon. The manifest, iOS touch icon, favicon and service worker use the same artwork. The device test in `frontend/interface/notifications.js` registers the browser’s subscription, then calls the authenticated `push-test` endpoint. It sends through the same encrypted Web Push function as partner alerts.

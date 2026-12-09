@@ -1,19 +1,45 @@
-// Pleated cloth is a single scalloped surface, gathered at each tie.
-function windowDrapes(){
+// Each pleat belongs to one cloth panel; the two inner edges meet when closed.
+function windowDrapes(d){
+    const closed=d.curtainPosition==='Closed', half=d.curtainPosition==='Half open';
+    const velvet=d.curtainFabric==='Rose velvet', checked=d.curtainFabric==='Lavender gingham';
+    const trim=d.curtainTrim||'Gold piping', waves=velvet?8:12;
     for(const side of [-1,1]){
-        const cloth=(u,v)=>{
-            const gather=Math.exp(-((v-.65)**2)/.035);
-            const width=.53-.32*gather+.09*v;
-            const x=side*(1.78-(1-u)*width-.05*Math.sin(v*3.14));
-            const fold=Math.cos(u*Math.PI*12);
-            return [x,2.96-v*1.82+(fold*.025)*v,-3.62+.06*fold*(1-.5*gather)+.02*Math.sin(v*7)];
-        };
-        for(let i=0;i<36;i++)for(let j=0;j<10;j++){
-            const u=i/36,v=j/10,tone=k=>.90+.12*Math.cos(k*Math.PI*12-.5);
-            face(cloth(u,v),cloth((i+1)/36,v),cloth((i+1)/36,(j+1)/10),cloth(u,(j+1)/10),
-                '#88afa1',[tone(u),tone((i+1)/36),tone((i+1)/36),tone(u)]);
+        function cloth(u,v){
+            const gather=closed?0:Math.exp(-((v-.65)**2)/.035);
+            const width=closed?1.79:half?1.13-.22*gather:.53-.32*gather+.09*v;
+            const fold=Math.cos(u*Math.PI*waves);
+            return [side*(1.78-(1-u)*width),2.97-v*1.94+.022*v*fold,
+                -3.62+.065*fold*(1-.5*gather)+.015*Math.sin(v*7)];
         }
-        ellipsoid(side*1.60,1.78,-3.56,.16,.024,.047,'#ddbc7b',12,5);
+        for(let i=0;i<36;i++)for(let j=0;j<16;j++){
+            const u=i/36,v=j/16,right=(i+1)/36,bottom=(j+1)/16;
+            const tone=k=>.9+.13*Math.cos(k*Math.PI*waves-.5);
+            const gingham=['#dccee6','#c6b3d4','#af97c1'][(Math.floor(i/3)%2)+(Math.floor(j/2)%2)];
+            const color=trim==='Gold piping'&&j===15?'#cfac72':velvet?'#bc8292':checked?gingham:'#88afa1';
+            face(cloth(u,v),cloth(right,v),cloth(right,bottom),cloth(u,bottom),color,[tone(u),tone(right),tone(right),tone(u)]);
+        }
+        if(trim==='Pearl fringe')for(let i=0;i<=14;i++){
+            const [x,y,z]=cloth(i/14,1);
+            ellipsoid(x,y-.022,z+.01,.022,.033,.021,'#f4dec8',8,5);
+        }
+    }
+}
+
+function wallpaper(wall,kind='Botanical sprigs'){
+    if(kind==='Botanical sprigs'){botanicalBorder(wall);return}
+    if(kind==='Plain')return;
+    const ink=mix(wall,'#fff0d8',.34), z=-3.925;
+    for(const side of [-1,1])for(let i=0;i<9;i++){
+        const x=side*(1.72+i*.26);
+        if(kind==='Pinstripes'){
+            face([x,.20,z],[x+.022,.20,z],[x+.022,3.34,z],[x,3.34,z],ink,1);
+        }else for(let j=0;j<7;j++){
+            const y=.47+j*.41+(i%2)*.14;
+            for(let k=0;k<4;k++){
+                const a=k*Math.PI/2,point=(t,r)=>[x+r*Math.cos(t),y+1.35*r*Math.sin(t),z];
+                face([x,y,z],point(a-.78,.014),point(a,.062),point(a+.78,.014),ink,1);
+            }
+        }
     }
 }
 

@@ -277,3 +277,58 @@ with tempfile.TemporaryDirectory() as td:
         manage(owner,'delete-account',{'room':room['code'],'confirmation':'DELETE','currentPassword':recover['newPassword']})
         assert post(c,'session',{},outside['token'])['code']==separate['code']
 print('PASS single-use password recovery, multi-device sign-out, owner-only room deletion, and atomic account cleanup.')
+
+# Exercise email signup, code ownership, expiry, single-use reset and phone test targeting.
+from unittest.mock import AsyncMock, patch
+import re
+from src.distance_window.services import email as email_service
+
+with tempfile.TemporaryDirectory() as td:
+    env = SimpleNamespace(DB=D1(td+'/mail.sqlite3'),AUTH_LIMIT=Limiter())
+    mailbox = AsyncMock(return_value=True)
+    def mail_code():
+        payload = mailbox.await_args.args[2]
+        code = re.search(r'(?:[A-Z2-7]{4}-){3}[A-Z2-7]{4}',payload['text'])[0]
+        assert code in payload['html'] and email_service.LOGO in payload['html']
+        return code
+    with TestClient(CloudScope(env)) as c, patch.object(email_service,'deliver',mailbox):
+        signup = {**credentials('luna'),'email':' Luna@Example.org '}
+        post(c,'register',signup,status=503)
+        env.RESEND_API_KEY='fixture';env.EMAIL_FROM='fixture@example.org'
+        a=post(c,'register',signup);assert a['verifyEmail'] and not a['emailVerified']
+        t=a['token']; verification=mail_code()
+        other=post(c,'register',credentials('orion'))['token']
+        post(c,'signin',{**signup,'username':'luna@example.org'},status=401)
+        post(c,'email-verify',{'code':verification},other,400)
+        post(c,'email-verify',{'code':verification},t)
+        post(c,'email-verify',{'code':verification},t,400)
+        assert post(c,'signin',{**signup,'username':'LUNA@example.org'})['emailVerified']
+        post(c,'email-link',{'email':'orion@example.org','password':'incorrect'},other,403)
+        post(c,'email-link',{**credentials('orion'),'email':'luna@example.org'},other,409)
+        post(c,'email-forgot',{'email':'unused@example.org'})
+        assert mailbox.await_count==1
+        post(c,'email-forgot',{'email':'luna@example.org'})
+        reset={'code':mail_code(),'newPassword':'New-moon-password9'}
+        post(c,'email-forgot',{'email':'luna@example.org'})
+        assert mailbox.await_count==2
+        with sqlite3.connect(env.DB.path) as db:
+            db.execute("UPDATE email_challenges SET issued=unixepoch()-901")
+        post(c,'email-reset',reset,status=400)
+        post(c,'email-forgot',{'email':'luna@example.org'})
+        reset['code']=mail_code()
+        post(c,'email-reset',reset)
+        post(c,'email-reset',reset,status=400)
+        post(c,'session',{},t,401)
+        owner=post(c,'signin',{'username':'luna@example.org','password':reset['newPassword']})['token']
+        room=post(c,'create',{},owner);post(c,'join',{'code':room['code']},other)
+        choices={'curtainPosition':'Closed','curtainFabric':'Rose velvet','curtainTrim':'Pearl fringe','wallPattern':'Starlight'}
+        post(c,'update',{'type':'settings','patch':{'decor':choices}},owner)
+        assert read(c,other)['state']['decor']==choices
+        post(c,'push-device',sub,owner)
+        post(c,'push-test',{},other,409)
+        with patch.object(push,'send',AsyncMock(return_value=201)) as send:
+            assert post(c,'push-test',{},owner)['accepted']
+            assert send.await_args.args[1].endpoint==sub['endpoint']
+        with patch.object(push,'send',AsyncMock(return_value=410)):
+            post(c,'push-test',{},owner,410)
+print('PASS branded signup and recovery email, verified sign-in, single-use codes, shared window treatments and session-specific test push.')

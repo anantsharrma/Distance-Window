@@ -67,7 +67,7 @@ async def identity(repo, token):
 
 
 async def snapshot(repo, person):
-    result = {"username": person.username, "code": person.code}
+    result = {"username": person.username, "code": person.code, "emailVerified":bool(person.email_verified)}
     if person.code:
         row = await repo.read(person.code)
         if not row:
@@ -90,7 +90,11 @@ async def authenticate(repo, data, register):
     username = data.get("username")
     password = data.get("password")
     username = username.strip().lower() if isinstance(username, str) else ""
-    if not re.fullmatch("[a-z0-9_]{3,32}", username):
+    if not register and "@" in username and len(username)<=254:
+        from ..database.email import owner
+        match = await owner(repo.db,username)
+        username = match.username if match else ""
+    elif not re.fullmatch("[a-z0-9_]{3,32}", username):
         raise APIError("Use 3–32 letters, numbers, or underscores for your username")
     if not isinstance(password, str) or not 1 <= len(password) <= 128:
         raise APIError("Enter a password of up to 128 characters")

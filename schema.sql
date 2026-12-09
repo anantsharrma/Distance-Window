@@ -105,3 +105,31 @@ WHEN NOT EXISTS (SELECT 1 FROM account_rooms WHERE code=NEW.room)
 BEGIN
     SELECT RAISE(ABORT,'Room no longer exists');
 END;
+
+CREATE TABLE IF NOT EXISTS verified_emails (
+    username TEXT PRIMARY KEY REFERENCES accounts(username) ON DELETE CASCADE,
+    address TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS email_challenges (
+    username TEXT NOT NULL REFERENCES accounts(username) ON DELETE CASCADE,
+    purpose TEXT NOT NULL CHECK(purpose IN ('verify','reset')),
+    address TEXT NOT NULL, digest TEXT NOT NULL UNIQUE, issued INTEGER NOT NULL,
+    PRIMARY KEY(username,purpose)
+);
+CREATE TABLE IF NOT EXISTS email_send_budget (
+    day INTEGER NOT NULL, recipient TEXT NOT NULL, sent INTEGER NOT NULL,
+    PRIMARY KEY(day,recipient)
+);
+CREATE TRIGGER IF NOT EXISTS forget_email_tokens AFTER UPDATE OF password_hash ON accounts
+BEGIN
+    DELETE FROM email_challenges WHERE username=NEW.username;
+END;
+CREATE TRIGGER IF NOT EXISTS forget_account_email BEFORE DELETE ON accounts
+BEGIN
+    DELETE FROM email_challenges WHERE username=OLD.username;
+    DELETE FROM verified_emails WHERE username=OLD.username;
+END;
+CREATE TRIGGER IF NOT EXISTS consume_email_verification AFTER INSERT ON verified_emails
+BEGIN
+    DELETE FROM email_challenges WHERE username=NEW.username;
+END;

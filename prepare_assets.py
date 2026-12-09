@@ -17,10 +17,13 @@ static.mkdir(parents=True, exist_ok=True)
 bundles = {
     "keepsakes.js": ["room/keepsakes.js", "room/furnishings.js", "room/workstations.js", "room/interior.js", "room/decorations.js", "room/lighting.js"],
     "characters.js": ['characters/shapes.js', 'characters/face.js', 'characters/portraits.js', 'characters/activities.js', 'characters/motion.js', 'characters/models.js', 'characters/editor.js'],
-    "controls.js": ["interface/accounts.js", "interface/sync.js", "interface/notifications.js", "interface/controls.js"],
+    "controls.js": ["interface/email.js", "interface/accounts.js", "interface/sync.js", "interface/notifications.js", "interface/controls.js"],
     "letters.js": ["letters/placement.js", "letters/letters.js"],
 }
-for name in ("sw.js", "window-180.png", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"):
+(public / "icons").mkdir(exist_ok=True)
+for icon in (root / "icons").glob("*.png"):
+    copyfile(icon, public / "icons" / icon.name)
+for name in ("favicon.ico", "sw.js", "window-180.png", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"):
     copyfile(root / name, public / name)
 
 
@@ -66,6 +69,7 @@ policy = (
     "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n"
     "  X-Frame-Options: DENY\n  Content-Security-Policy: " + policy +
     "\n/static/*\n  Cache-Control: public, max-age=31536000, immutable\n"
+    "/manifest.webmanifest\n  Cache-Control: no-cache\n/sw.js\n  Cache-Control: no-cache\n"
     "/runtime-config.json\n  Cache-Control: public, max-age=300\n"
 )
 print("Frontend assets prepared.")

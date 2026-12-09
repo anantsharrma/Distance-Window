@@ -7,16 +7,22 @@
   "theme_color": "#24242d",
   "icons": [
     {
-      "src": "icon-192.png?logo=window",
+      "src": "/icons/moon-window-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png?logo=window",
+      "src": "/icons/moon-window-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icons/moon-window-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "id": "/"

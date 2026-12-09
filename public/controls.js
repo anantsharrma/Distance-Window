@@ -1,16 +1,62 @@
+// Both codes are entered in-app. No credential is placed in browser history.
+function emailTools(){
+    if(!account)return '<button class="wide" data-email="email-forgot">Recover by email</button>';
+    if(account.emailVerified)return '<p>Recovery email verified</p>';
+    return '<button class="wide" data-email="email-link">Add a recovery email</button><button class="wide" data-email="email-verify">Enter email verification code</button>';
+}
+function emailDialog(action){
+    const dlg=$('accountDialog'), owner=account?.username;
+    const details={
+        'email-link':['Add a recovery email','Confirm your password to send a verification code.','Send code'],
+        'email-verify':['Verify your email','Paste the code from your welcome email. It expires in 15 minutes.','Verify email'],
+        'email-forgot':['Recover by email','Enter the address you verified for your account.','Request recovery code'],
+        'email-reset':['Choose a new password','If that address is verified, a code will arrive by email. Check your spam folder too.','Set password']
+    };
+    const [title,detail,label]=details[action],request=action==='email-link'||action==='email-forgot';
+    dlg.innerHTML='<form><h2 id="accountTitle">'+title+'</h2><p>'+detail+'</p>'+
+        (request?'<label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>':
+        '<label>Email code<input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required></label>')+
+        (action==='email-link'?'<label>Current password<input type="password" name="password" autocomplete="current-password" required></label>':'')+
+        (action==='email-reset'?'<label>New password<input type="password" name="newPassword" autocomplete="new-password" minlength="12" maxlength="128" required></label><small>12–128 characters with uppercase, lowercase and a number.</small>':'')+
+        '<p role="status"></p><div><button type="button" data-cancel>Cancel</button> <button>'+label+'</button></div>'+
+        (action==='email-forgot'?'<button type="button" data-existing>Already have an email code?</button>':'')+'</form>';
+    const form=dlg.firstElementChild,status=form.querySelector('[role=status]');
+    let busy=false;
+    dlg.onclose=null;dlg.oncancel=e=>{if(busy)e.preventDefault()};
+    form.querySelector('[data-cancel]').onclick=()=>{dlg.close();form.reset()};
+    if(action==='email-forgot')form.querySelector('[data-existing]').onclick=()=>emailDialog('email-reset');
+    form.onsubmit=async event=>{
+        event.preventDefault();if(busy||account?.username!==owner)return;
+        busy=true;const buttons=form.querySelectorAll('button');for(const b of buttons)b.disabled=true;
+        try{
+            await accountRequest(action,Object.fromEntries(new FormData(form)));
+            if(account?.username!==owner){dlg.close();return}
+            if(action==='email-forgot'){emailDialog('email-reset');return}
+            if(action==='email-link'){emailDialog('email-verify');return}
+            form.reset();dlg.close();
+            if(action==='email-verify'){account.emailVerified=true;renderPanel();toast('Email verified. You can sign in or recover with this address.')}
+            else toast('Password changed. Sign in with your new password.');
+        }catch(err){status.textContent=err.message}
+        finally{busy=false;for(const b of buttons)b.disabled=false}
+    };
+    if(!dlg.open)dlg.showModal();
+    form.querySelector('input')?.focus();
+}
+
 // Recovery codes are displayed in memory and never persisted by the app.
 let issuedRecovery=null;
 function securityActions(){
     if(!cloudMode)return '';
-    if(!account)return '<button class="wide" data-account-action="reset-password">Forgot password?</button>';
+    if(!account)return '<button class="wide" data-account-action="reset-password">Use a saved recovery code</button>'+emailTools();
     const saved=issuedRecovery?.owner===account.username?
         '<section class="recovery-card"><strong>Save your recovery code</strong><p>Keep it in your password manager. You’ll need it if you forget your password.</p><code>'+esc(issuedRecovery.code)+'</code><button id="savedRecovery">I’ve saved it</button></section>':'';
     return saved+'<details class="account-tools"><summary>Account and room management</summary>'+
-        '<p>A recovery code lets you set a new password if you forget this one.</p><button class="wide" data-account-action="recovery-code">Generate a recovery code</button>'+
+        emailTools()+'<p>A recovery code lets you set a new password if you forget this one.</p><button class="wide" data-account-action="recovery-code">Generate a recovery code</button>'+
         (sync&&me===0?'<button class="wide" data-account-action="delete-room">Delete shared room</button>':'')+
         '<button class="wide" data-account-action="delete-account">Delete my account</button></details>';
 }
 function wireSecurity(el){
+    el.querySelectorAll("[data-email]").forEach(b=>b.onclick=()=>emailDialog(b.dataset.email));
     el.querySelectorAll('[data-account-action]').forEach(b=>b.onclick=()=>openAccountDialog(b.dataset.accountAction));
     if($('savedRecovery'))$('savedRecovery').onclick=()=>{issuedRecovery=null;renderPanel()};
 }
@@ -177,6 +223,10 @@ async function refresh(){
                 if(invite?.id===old.id&&invite.status==='accepted')toast(state.avatars[1-me].name+' accepted your invitation');
                 else if(!invite)toast('Invitation closed');
             }
+            if(panel==='decor')for(const select of document.querySelectorAll('[data-furnishing]')){
+                const key=select.dataset.furnishing;
+                select.value=state.decor?.[key]||furnishings[key][1];
+            }
             if(panel==='together'&&JSON.stringify(old)!==JSON.stringify(invite))renderPanel();
             if(panel==='gifts'&&!['message','spot'].includes(document.activeElement?.id))renderPanel();
             if(panel==='photos'&&oldPhotos!==roomPersonalKey()&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))renderPanel();
@@ -201,46 +251,80 @@ function canPush(){
 }
 function notificationControls(){
     if(!cloudMode||!sync||!account)return '';
-    if(!canPush())return '<p>For phone alerts on iPhone, add the room to your Home Screen and open it there. On Android, use a browser with notification support.</p>';
+    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(ios&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches)
+        return '<p>For phone alerts, use Safari → Share → Add to Home Screen. Open the installed app, sign in and enable notifications there (iOS 16.4 or newer).</p>';
+    if(!canPush())return '<p>This browser does not offer phone notifications. Open the room in a browser that supports Web Push.</p>';
     const enabled=localStorage.getItem(pushOwnerKey)===account.username&&Notification.permission==='granted';
-    return '<button class="wide" id="pushToggle" aria-pressed="'+enabled+'">'+(enabled?'Turn off phone notifications':'Enable phone notifications')+'</button><small id="pushStatus" role="status">Together invitations, Missing you, and activity changes from your partner.</small>';
+    return '<button class="wide" id="pushToggle" aria-pressed="'+enabled+'">'+(enabled?'Turn off phone notifications':'Enable phone notifications')+'</button>'+
+        (enabled?'<button class="wide" id="pushTest">Send a test to this device</button>':'')+
+        '<small id="pushStatus" role="status">'+(Notification.permission==='denied'?'Notifications are blocked. Allow them in your device’s app or browser settings.':'Get alerts when your partner invites you, misses you or changes activity.')+'</small>';
+}
+async function pushRegistration(){
+    let timer;
+    try{return await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('The app update is still loading. Reopen the room and try again.')),8000);
+    })])}finally{clearTimeout(timer)}
+}
+async function registerPush(member){
+    const registration=await pushRegistration();
+    const result=await fetch('/api/push-key',{cache:'no-store'});
+    if(!result.ok)throw Error('The room’s push service is unavailable.');
+    const {key}=await result.json();
+    const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    let sub=await registration.pushManager.getSubscription();
+    const prior=sub?.options.applicationServerKey;
+    if(sub&&((sub.expirationTime&&sub.expirationTime<=Date.now())||!prior||String(new Uint8Array(prior))!==String(raw))){
+        await sub.unsubscribe();sub=null;
+    }
+    sub??=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
+    if(account?.username!==member)throw Error('Account changed. Open settings again.');
+    await accountRequest('push-device',sub.toJSON());
+    localStorage.setItem(pushOwnerKey,member);
+    return sub;
 }
 async function togglePush(button){
     const member=account?.username;if(!member)return;
     button.disabled=true;
     const note=$('pushStatus'),off=button.getAttribute('aria-pressed')==='true';
     try{
-        if(!off&&await Notification.requestPermission()!=='granted')
-            throw Error('Allow notifications in this device’s site settings, then try again.');
-        const registration=await navigator.serviceWorker.ready;
-        let sub=await registration.pushManager.getSubscription();
         if(off){
             await accountRequest('push-device',{enabled:false});
-            if(sub)await sub.unsubscribe();
             localStorage.removeItem(pushOwnerKey);
+            const sub=await (await pushRegistration()).pushManager.getSubscription();
+            if(sub)await sub.unsubscribe();
         }else{
-            const result=await fetch('/api/push-key');
-            if(!result.ok)throw Error('Notifications are temporarily unavailable.');
-            const {key}=await result.json();
-            const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-            const prior=sub?.options.applicationServerKey;
-            if(sub&&(!prior||String(new Uint8Array(prior))!==String(raw))){await sub.unsubscribe();sub=null}
-            sub??=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
-            if(account?.username!==member)throw Error('Account changed. Open settings again.');
-            await accountRequest('push-device',sub.toJSON());localStorage.setItem(pushOwnerKey,member);
+            if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted')
+                throw Error('Allow notifications in this device’s site settings, then try again.');
+            await registerPush(member);
         }
         if(panel==='settings')renderPanel();
     }catch(error){note.textContent=error.message||'Could not change notifications.'}
     finally{button.disabled=false}
 }
+async function testPush(button){
+    const note=$('pushStatus'),member=account?.username;button.disabled=true;
+    try{
+        const sub=await registerPush(member);
+        try{await accountRequest('push-test',{})}
+        catch(err){
+            if(err.status!==410)throw err;
+            await sub.unsubscribe();await registerPush(member);await accountRequest('push-test',{});
+        }
+        note.textContent='Your phone’s push service accepted the test. Check Notification Centre and your Focus or Do Not Disturb settings if it stays quiet.';
+    }catch(error){note.textContent=error.message||'The test could not be sent.'}
+    finally{button.disabled=false}
+}
 async function restorePush(member){
     if(!canPush()||!member||!sync||localStorage.getItem(pushOwnerKey)!==member)return;
     try{
-        const registration=await navigator.serviceWorker.ready,sub=await registration.pushManager.getSubscription();
+        const reg=await pushRegistration(),sub=await reg.pushManager.getSubscription();
         if(account?.username!==member)return;
-        if(!sub||Notification.permission!=='granted'){localStorage.removeItem(pushOwnerKey);return}
+        if(!sub||Notification.permission!=='granted'){
+            localStorage.removeItem(pushOwnerKey);if(panel==='settings')renderPanel();return;
+        }
         await accountRequest('push-device',sub.toJSON());
-    }catch{/* A transient connection error can be retried on the next visit. */}
+    }catch{/* The test button also repairs registration after a temporary failure. */}
 }
 
 let panelOpener='roomActions';

@@ -1,6 +1,6 @@
 // World-space window projection and local lamp falloff, shared by scenery and characters.
 const roomLightGLSL=`
-uniform float dusk, lamps;
+uniform float dusk, lamps, curtainLight;
 float insideEdge(float value,float radius,float softness){
     return 1.-smoothstep(radius-softness,radius+softness,abs(value));
 }
@@ -14,7 +14,7 @@ vec3 roomLight(vec3 p){
     float windowFill=1./(1.+.075*dot(p-vec3(0.,2.1,-3.8),p-vec3(0.,2.1,-3.8)));
     vec3 windowColor=mix(vec3(.56,.43,.26),vec3(.42,.38,.87),dusk);
     vec3 ambient=mix(vec3(.86,.88,.89),vec3(.34,.35,.53),dusk);
-    vec3 light=ambient+windowColor*(.46*windowFill+.77*pane);
+    vec3 light=ambient+windowColor*curtainLight*(.46*windowFill+.77*pane);
     vec3 a=p-vec3(-1.33,1.28,3.04), b=p-vec3(-3.67,2.39,-3.30);
     vec3 c=p-vec3(3.30,1.45,-3.40), d=p-vec3(.10,2.82,-.40);
     float glow=1./(.85+1.5*dot(a,a))+1./(.95+1.1*dot(b,b))
@@ -26,9 +26,11 @@ function duskAmount(theme){return theme==='Night'?1:theme==='Evening'?.48:theme=
 const roomLightLocations=new WeakMap();
 function bindRoomLights(program,theme,context=gl){const gl=context;
     if(!roomLightLocations.has(program))roomLightLocations.set(program,{
-        dusk:gl.getUniformLocation(program,'dusk'),lamps:gl.getUniformLocation(program,'lamps')
+        curtainLight:gl.getUniformLocation(program,'curtainLight'),dusk:gl.getUniformLocation(program,'dusk'),lamps:gl.getUniformLocation(program,'lamps')
     });
     const locations=roomLightLocations.get(program);
+    const position=state.decor?.curtainPosition;
+    gl.uniform1f(locations.curtainLight,position==='Closed'?.14:position==='Half open'?.62:1);
     gl.uniform1f(locations.dusk,duskAmount(theme));
     gl.uniform1f(locations.lamps,state.lamp?1:0);
 }

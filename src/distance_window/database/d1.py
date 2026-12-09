@@ -75,7 +75,7 @@ class D1Repository:
     async def session(self, digest):
         return (
             await self.db.prepare(
-                "SELECT s.username,m.code,m.slot FROM web_sessions s LEFT JOIN members m ON m.username=s.username WHERE s.digest=? AND s.expires_at > unixepoch()"
+                "SELECT s.username,m.code,m.slot,EXISTS(SELECT 1 FROM verified_emails e WHERE e.username=s.username) AS email_verified FROM web_sessions s LEFT JOIN members m ON m.username=s.username WHERE s.digest=? AND s.expires_at > unixepoch()"
             )
             .bind(digest)
             .first()

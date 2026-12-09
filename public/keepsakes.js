@@ -98,6 +98,11 @@ function drawKeepsakes(){
 }
 
 const furnishings={
+    curtainPosition:['Curtain position', 'Open', 'Half open', 'Closed'],
+    curtainFabric:['Curtain fabric', 'Sage linen', 'Rose velvet', 'Lavender gingham'],
+    curtainTrim:['Curtain decoration', 'Gold piping', 'Pearl fringe', 'Plain hem'],
+    wallPattern:['Wallpaper', 'Botanical sprigs', 'Pinstripes', 'Starlight', 'Plain'],
+
     sofaFriend:['Sofa plushie','Sleepy cat','Honey bear','Rose rabbit','None'],
     pillows:['Sofa pillows','Classic pair','Cloud cushions','Daisy cushions','None'],
     bedFriend:['Foot of the bed','None','Honey bear','Rose rabbit'],
@@ -226,7 +231,7 @@ function wallPanel(x,y,z,w,h,d,c){let nx=Math.max(1,Math.ceil(w/.65)),ny=Math.ce
 for(let i=0;i<8;i++)for(let j=0;j<8;j++){let x=-4+i,z=-4+j;face([x,3.47,z],[x+1,3.47,z],[x+1,3.47,z+1],[x,3.47,z+1],d.ceilingColor,.87)}wallPanel(-4,1.75,0,.12,3.5,8,wall);wallPanel(4,1.75,0,.12,3.5,8,wall);wallPanel(0,1.75,4,8,3.5,.12,wall);wallPanel(-2.8,1.75,-4,2.4,3.5,.12,wall);wallPanel(2.8,1.75,-4,2.4,3.5,.12,wall);wallPanel(0,.49,-4,3.2,.98,.12,wall);wallPanel(0,3.16,-4,3.2,.68,.12,wall);
 for(let x of [-3.91,3.91]){box(x,.10,0,.12,.2,8,'#a67d73');box(x,3.41,0,.15,.12,8,'#d1a7a3')}for(let z of [-3.91,3.91]){box(0,.10,z,8,.2,.12,'#a67d73');box(0,3.41,z,8,.12,.15,'#d1a7a3')}
 // Window, recessed glass opening and folded curtains.
-box(0,.99,-3.96,3.4,.13,.23,pale);box(0,2.82,-3.96,3.4,.13,.18,pale);for(let x of [-1.6,0,1.6])box(x,1.9,-3.96,.105,1.9,.18,pale);box(0,1.91,-3.96,3.2,.075,.14,pale);box(0,1,-3.76,3.55,.12,.46,'#c99a86');box(0,2.97,-3.7,3.8,.07,.08,dark);windowDrapes();
+box(0,.99,-3.96,3.4,.13,.23,pale);box(0,2.82,-3.96,3.4,.13,.18,pale);for(let x of [-1.6,0,1.6])box(x,1.9,-3.96,.105,1.9,.18,pale);box(0,1.91,-3.96,3.2,.075,.14,pale);box(0,1,-3.76,3.55,.12,.46,'#c99a86');box(0,2.97,-3.7,3.8,.07,.08,dark);windowDrapes(d);
 shellCount=verts.length/6;rugStart=shellCount;ovalRug();rugEnd=verts.length/6;
 function shadow(x,z,rx,rz,col){
     const base=x===0?'#eed2a5':floor;
@@ -266,26 +271,52 @@ shelfGreenery(d.shelfPlant||'Trailing ivy');
 // Bed quilting: inset seams and soft folded edge.
 for(let j=0;j<6;j++)box(-2.64,.796,1.12+j*.28,1.62,.006,.018,'#d0ae78');roundBox(-2.64,.80,2.72,1.68,.12,.27,.055,'#e5c592',6);
 windowLights(d.fairyLights||'Warm white');
-archedBookcase();shelfDetails();windowHerbs();plush(d.sofaFriend||'Sleepy cat',-3.46,.79,-2.71);plush(d.bedFriend||'None',-3.16,.80,1.26,.74);galleryClock();botanicalBorder(wall);
+archedBookcase();shelfDetails();windowHerbs();plush(d.sofaFriend||'Sleepy cat',-3.46,.79,-2.71);plush(d.bedFriend||'None',-3.16,.80,1.26,.74);galleryClock();wallpaper(wall,d.wallPattern);
 // Wall stickers are dynamic textures.
 staticVerts=new Float32Array(verts);gl.bindBuffer(gl.ARRAY_BUFFER,gb);gl.bufferData(gl.ARRAY_BUFFER,staticVerts,gl.STATIC_DRAW);decorKey=JSON.stringify(d)+photoKey();}
 
-// Pleated cloth is a single scalloped surface, gathered at each tie.
-function windowDrapes(){
+// Each pleat belongs to one cloth panel; the two inner edges meet when closed.
+function windowDrapes(d){
+    const closed=d.curtainPosition==='Closed', half=d.curtainPosition==='Half open';
+    const velvet=d.curtainFabric==='Rose velvet', checked=d.curtainFabric==='Lavender gingham';
+    const trim=d.curtainTrim||'Gold piping', waves=velvet?8:12;
     for(const side of [-1,1]){
-        const cloth=(u,v)=>{
-            const gather=Math.exp(-((v-.65)**2)/.035);
-            const width=.53-.32*gather+.09*v;
-            const x=side*(1.78-(1-u)*width-.05*Math.sin(v*3.14));
-            const fold=Math.cos(u*Math.PI*12);
-            return [x,2.96-v*1.82+(fold*.025)*v,-3.62+.06*fold*(1-.5*gather)+.02*Math.sin(v*7)];
-        };
-        for(let i=0;i<36;i++)for(let j=0;j<10;j++){
-            const u=i/36,v=j/10,tone=k=>.90+.12*Math.cos(k*Math.PI*12-.5);
-            face(cloth(u,v),cloth((i+1)/36,v),cloth((i+1)/36,(j+1)/10),cloth(u,(j+1)/10),
-                '#88afa1',[tone(u),tone((i+1)/36),tone((i+1)/36),tone(u)]);
+        function cloth(u,v){
+            const gather=closed?0:Math.exp(-((v-.65)**2)/.035);
+            const width=closed?1.79:half?1.13-.22*gather:.53-.32*gather+.09*v;
+            const fold=Math.cos(u*Math.PI*waves);
+            return [side*(1.78-(1-u)*width),2.97-v*1.94+.022*v*fold,
+                -3.62+.065*fold*(1-.5*gather)+.015*Math.sin(v*7)];
         }
-        ellipsoid(side*1.60,1.78,-3.56,.16,.024,.047,'#ddbc7b',12,5);
+        for(let i=0;i<36;i++)for(let j=0;j<16;j++){
+            const u=i/36,v=j/16,right=(i+1)/36,bottom=(j+1)/16;
+            const tone=k=>.9+.13*Math.cos(k*Math.PI*waves-.5);
+            const gingham=['#dccee6','#c6b3d4','#af97c1'][(Math.floor(i/3)%2)+(Math.floor(j/2)%2)];
+            const color=trim==='Gold piping'&&j===15?'#cfac72':velvet?'#bc8292':checked?gingham:'#88afa1';
+            face(cloth(u,v),cloth(right,v),cloth(right,bottom),cloth(u,bottom),color,[tone(u),tone(right),tone(right),tone(u)]);
+        }
+        if(trim==='Pearl fringe')for(let i=0;i<=14;i++){
+            const [x,y,z]=cloth(i/14,1);
+            ellipsoid(x,y-.022,z+.01,.022,.033,.021,'#f4dec8',8,5);
+        }
+    }
+}
+
+function wallpaper(wall,kind='Botanical sprigs'){
+    if(kind==='Botanical sprigs'){botanicalBorder(wall);return}
+    if(kind==='Plain')return;
+    const ink=mix(wall,'#fff0d8',.34), z=-3.925;
+    for(const side of [-1,1])for(let i=0;i<9;i++){
+        const x=side*(1.72+i*.26);
+        if(kind==='Pinstripes'){
+            face([x,.20,z],[x+.022,.20,z],[x+.022,3.34,z],[x,3.34,z],ink,1);
+        }else for(let j=0;j<7;j++){
+            const y=.47+j*.41+(i%2)*.14;
+            for(let k=0;k<4;k++){
+                const a=k*Math.PI/2,point=(t,r)=>[x+r*Math.cos(t),y+1.35*r*Math.sin(t),z];
+                face([x,y,z],point(a-.78,.014),point(a,.062),point(a+.78,.014),ink,1);
+            }
+        }
     }
 }
 
@@ -409,7 +440,7 @@ function botanicalBorder(wall){
 
 // World-space window projection and local lamp falloff, shared by scenery and characters.
 const roomLightGLSL=`
-uniform float dusk, lamps;
+uniform float dusk, lamps, curtainLight;
 float insideEdge(float value,float radius,float softness){
     return 1.-smoothstep(radius-softness,radius+softness,abs(value));
 }
@@ -423,7 +454,7 @@ vec3 roomLight(vec3 p){
     float windowFill=1./(1.+.075*dot(p-vec3(0.,2.1,-3.8),p-vec3(0.,2.1,-3.8)));
     vec3 windowColor=mix(vec3(.56,.43,.26),vec3(.42,.38,.87),dusk);
     vec3 ambient=mix(vec3(.86,.88,.89),vec3(.34,.35,.53),dusk);
-    vec3 light=ambient+windowColor*(.46*windowFill+.77*pane);
+    vec3 light=ambient+windowColor*curtainLight*(.46*windowFill+.77*pane);
     vec3 a=p-vec3(-1.33,1.28,3.04), b=p-vec3(-3.67,2.39,-3.30);
     vec3 c=p-vec3(3.30,1.45,-3.40), d=p-vec3(.10,2.82,-.40);
     float glow=1./(.85+1.5*dot(a,a))+1./(.95+1.1*dot(b,b))
@@ -435,9 +466,11 @@ function duskAmount(theme){return theme==='Night'?1:theme==='Evening'?.48:theme=
 const roomLightLocations=new WeakMap();
 function bindRoomLights(program,theme,context=gl){const gl=context;
     if(!roomLightLocations.has(program))roomLightLocations.set(program,{
-        dusk:gl.getUniformLocation(program,'dusk'),lamps:gl.getUniformLocation(program,'lamps')
+        curtainLight:gl.getUniformLocation(program,'curtainLight'),dusk:gl.getUniformLocation(program,'dusk'),lamps:gl.getUniformLocation(program,'lamps')
     });
     const locations=roomLightLocations.get(program);
+    const position=state.decor?.curtainPosition;
+    gl.uniform1f(locations.curtainLight,position==='Closed'?.14:position==='Half open'?.62:1);
     gl.uniform1f(locations.dusk,duskAmount(theme));
     gl.uniform1f(locations.lamps,state.lamp?1:0);
 }

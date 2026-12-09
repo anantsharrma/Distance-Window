@@ -2,15 +2,16 @@
 let issuedRecovery=null;
 function securityActions(){
     if(!cloudMode)return '';
-    if(!account)return '<button class="wide" data-account-action="reset-password">Forgot password?</button>';
+    if(!account)return '<button class="wide" data-account-action="reset-password">Use a saved recovery code</button>'+emailTools();
     const saved=issuedRecovery?.owner===account.username?
         '<section class="recovery-card"><strong>Save your recovery code</strong><p>Keep it in your password manager. You’ll need it if you forget your password.</p><code>'+esc(issuedRecovery.code)+'</code><button id="savedRecovery">I’ve saved it</button></section>':'';
     return saved+'<details class="account-tools"><summary>Account and room management</summary>'+
-        '<p>A recovery code lets you set a new password if you forget this one.</p><button class="wide" data-account-action="recovery-code">Generate a recovery code</button>'+
+        emailTools()+'<p>A recovery code lets you set a new password if you forget this one.</p><button class="wide" data-account-action="recovery-code">Generate a recovery code</button>'+
         (sync&&me===0?'<button class="wide" data-account-action="delete-room">Delete shared room</button>':'')+
         '<button class="wide" data-account-action="delete-account">Delete my account</button></details>';
 }
 function wireSecurity(el){
+    el.querySelectorAll("[data-email]").forEach(b=>b.onclick=()=>emailDialog(b.dataset.email));
     el.querySelectorAll('[data-account-action]').forEach(b=>b.onclick=()=>openAccountDialog(b.dataset.accountAction));
     if($('savedRecovery'))$('savedRecovery').onclick=()=>{issuedRecovery=null;renderPanel()};
 }

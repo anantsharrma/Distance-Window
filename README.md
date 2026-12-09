@@ -107,3 +107,22 @@ Backend subdirectories are relative to src/distance_window/. The browser entry p
 Open **Gifts & letters → Write a letter**, write your message, and tap or drag the marker on the room map to choose a clear floor spot or a green writing surface. Select **Seal & leave**. Either member can tap the envelope or select it in the gifts panel to walk over, pick it up and read. The letter stays in the room for rereading. Arrow keys move the placement cursor when the map has focus.
 
 Letter text is sent in ordered pieces and fetched when opened. Only sealed envelope locations and small descriptors travel with room polling. There is no application character limit on a letter. Device memory and the database storage quota still apply. In a standalone demo the browser stores letter text in IndexedDB. Shared rooms use SQLite locally and D1 on Cloudflare. Select **View in room** beside a placed gift to see it close up. The link `/?view=gifts` opens the panel after sign-in and pairing.
+
+## Window decorations and phone alerts
+
+Open **Decorate → Room objects** for curtain position, fabric, trim and wallpaper. The room saves these choices for both partners. Closing the curtains also dims the light from the window.
+
+Open **••• → Room settings → Enable phone notifications**, then **Send a test to this device**. The test registers the current subscription and reports whether the phone’s push service accepted the message. On iOS 16.4 or newer, open the installed Home Screen app before enabling alerts. Check the app’s notification permission and Focus if the service accepts the test and the alert stays silent.
+
+## Email signup and recovery
+
+Distance Window can send branded verification and password recovery emails through Resend. To turn on live delivery, verify a sender domain in Resend and create a sending-only key for that domain. In **Cloudflare → Workers & Pages → distance-window → Settings → Variables and Secrets**, add two **Secret** values and deploy the settings.
+
+| Secret | Value |
+| --- | --- |
+| `RESEND_API_KEY` | The Resend sending key |
+| `EMAIL_FROM` | The verified sender, such as `Distance Window <hello@your-domain.example>` |
+
+The public `/api/config` field `emailDeliveryConfigured` shows whether both settings are present. A successful inbox test confirms that the provider accepts the sender. Username registration and saved recovery codes work independently of these settings.
+
+Register with an email address or add one to a username account under **Account and room management**. Enter the 16-character code in the app to verify ownership. A verified address works for sign-in and **Recover by email**. Codes expire after 15 minutes and can be redeemed once. A successful password reset signs out all sessions. Email delivery is capped at six attempts per recipient and 90 across the app per UTC day.

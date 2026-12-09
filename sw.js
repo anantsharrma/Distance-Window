@@ -1,6 +1,6 @@
 // V1.5: never return cached HTML while a server is reachable.
-const CACHE='distance-window-window-logo-v2';
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./manifest.webmanifest','./window-180.png','./icon-192.png?logo=window','./icon-512.png?logo=window'])).then(()=>self.skipWaiting())));
+const CACHE='distance-window-moon-window-v3';
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./manifest.webmanifest','./icons/moon-window-180.png','./icons/moon-window-192.png'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('distance-window-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||u.pathname.startsWith('/api/'))return;if(e.request.mode==='navigate'||u.pathname==='/'||u.pathname==='/index.html'){e.respondWith(fetch(e.request,{cache:'no-cache'}).catch(()=>new Response('<!doctype html><meta name="viewport" content="width=device-width"><title>Distance Window offline</title><h1>Our room is offline</h1><p>Reconnect and reload to open the current version.</p>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}})));return;}e.respondWith(fetch(e.request).catch(()=>caches.match(e.request).then(r=>r||Response.error())));});
 
@@ -8,7 +8,7 @@ self.addEventListener('push',event=>{
     if(!event.data)return;
     const notice=event.data.json();
     event.waitUntil(self.registration.showNotification(notice.title,{
-        body:notice.body,icon:'./icon-192.png?logo=window',tag:'dw-'+notice.tag,
+        body:notice.body,icon:'/icons/moon-window-192.png',tag:'dw-'+notice.tag,
         data:{target:notice.target==='together'?'together':'room'}
     }));
 });
