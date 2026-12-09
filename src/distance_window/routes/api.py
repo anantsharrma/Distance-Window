@@ -53,7 +53,7 @@ async def push_key(req: Request):
 @router.post("/api/{action}")
 async def post(action: str, req: Request):
     if action not in {"register", "signin", "session", "logout", "create", "join",
-                      "letter-part", "letter-place", "letter-read", "push-device", "push-test", *EMAIL_ACTIONS, "update", "recovery-code", "reset-password", "delete-room", "delete-account"}:
+                      "letter-part", "letter-place", "letter-read", "push-device", "push-renew", "push-test", *EMAIL_ACTIONS, "update", "recovery-code", "reset-password", "delete-room", "delete-account"}:
         raise APIError("Unknown endpoint", 404)
     try:
         if req.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
@@ -141,6 +141,10 @@ async def post(action: str, req: Request):
             await auth(req,repo)
             await push.test_device(req.scope["env"], accounts.session_digest(token))
             return reply({"accepted":True})
+        if action == "push-renew" and cloud(req):
+            await auth(req,repo)
+            await push.renew(repo.db, accounts.session_digest(token), d)
+            return reply({"ok":True})
         if action == "push-device" and cloud(req):
             await auth(req,repo)
             await push.device(repo.db, accounts.session_digest(token), d)

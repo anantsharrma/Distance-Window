@@ -318,13 +318,16 @@ async function testPush(button){
 async function restorePush(member){
     if(!canPush()||!member||!sync||localStorage.getItem(pushOwnerKey)!==member)return;
     try{
-        const reg=await pushRegistration(),sub=await reg.pushManager.getSubscription();
-        if(account?.username!==member)return;
-        if(!sub||Notification.permission!=='granted'){
-            localStorage.removeItem(pushOwnerKey);if(panel==='settings')renderPanel();return;
+        if(Notification.permission==='granted'){
+            await registerPush(member);
+        }else{
+            localStorage.removeItem(pushOwnerKey);
+            if(panel==='settings')renderPanel();
         }
-        await accountRequest('push-device',sub.toJSON());
-    }catch{/* The test button also repairs registration after a temporary failure. */}
+    }catch{
+        if(account?.username===member&&$('pushStatus'))
+            $('pushStatus').textContent='Registration needs attention. Use the test button to reconnect this device.';
+    }
 }
 
 let panelOpener='roomActions';

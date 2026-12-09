@@ -29,6 +29,7 @@
 <script src="frontend/interface/controls.js"></script>
 <script src="frontend/letters/placement.js"></script>
 <script src="frontend/letters/letters.js"></script><script>
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 'use strict';
 const BUILD='1.5';
 const $=id=>document.getElementById(id), canvas=$('world');
@@ -226,5 +227,5 @@ let last=0,frame=0,lastAnim=-1,texKey=['',''];function loop(now){if($('postbox')
 navigator.serviceWorker?.addEventListener('message',e=>{
     if(e.data?.type==='room-notification'&&sync){reconcileRoom();if(e.data.target==='together'){dismissRoomMenus();panel='together';renderPanel()}}
 });
-setupPostbox();updatePeople();loadConfig();requestAnimationFrame(loop);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+setupPostbox();updatePeople();loadConfig();requestAnimationFrame(loop);
 </script></body></html>

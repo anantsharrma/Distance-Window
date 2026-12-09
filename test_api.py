@@ -329,6 +329,13 @@ with tempfile.TemporaryDirectory() as td:
         with patch.object(push,'send',AsyncMock(return_value=201)) as send:
             assert post(c,'push-test',{},owner)['accepted']
             assert send.await_args.args[1].endpoint==sub['endpoint']
+        new_sub={**sub,'endpoint':sub['endpoint']+'-renewed','previous':sub['endpoint']}
+        post(c,'push-renew',new_sub,other)
+        with sqlite3.connect(env.DB.path) as db:
+            assert db.execute("SELECT endpoint FROM push_devices").fetchone()==(sub['endpoint'],)
+        post(c,'push-renew',new_sub,owner)
+        with sqlite3.connect(env.DB.path) as db:
+            assert db.execute("SELECT endpoint FROM push_devices").fetchone()==(new_sub['endpoint'],)
         with patch.object(push,'send',AsyncMock(return_value=410)):
             post(c,'push-test',{},owner,410)
 print('PASS branded signup and recovery email, verified sign-in, single-use codes, shared window treatments and session-specific test push.')

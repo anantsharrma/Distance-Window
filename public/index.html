@@ -11,8 +11,9 @@
 <dialog id="accountDialog" aria-labelledby="accountTitle"></dialog><dialog id="postbox" aria-labelledby="paperTitle"><header><h2 id="paperTitle">Letter</h2><button id="paperClose" aria-label="Close letter">Close</button></header><section id="letterPage"></section><footer id="letterFooter"></footer></dialog>
 <script src="static/keepsakes.f41f1191872ba7002dda.js" integrity="sha256-9B8RkYcrpwAt2qFP5l3MsuAwWiEoOgs7UKwsTH9GI3w="></script>
 <script src="static/characters.b5a1a4d1040aea29b53c.js" integrity="sha256-taGk0QQK6im1PEU84QKJsZ3Q5w9Qf89knk/DgTdtBAY="></script>
-<script src="static/controls.381d381a7e244631534d.js" integrity="sha256-OB04Gn4kRjFTTXpf/bXubGFAs1pmKvKIVXRePnsGBkQ="></script>
+<script src="static/controls.ed529d59ce668c28a169.js" integrity="sha256-7VKdWc5mjCihaUJkSL6C46WtMJEDgqECWNR6XP5taUU="></script>
 <script src="static/letters.b76d24a04aba902caa95.js" integrity="sha256-t20koEq6kCyqlRC1uR00CeKcQB0LC8rWCOSG82eqWms="></script><script>
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 'use strict';
 const BUILD='1.5';
 const $=id=>document.getElementById(id), canvas=$('world');
@@ -210,5 +211,5 @@ let last=0,frame=0,lastAnim=-1,texKey=['',''];function loop(now){if($('postbox')
 navigator.serviceWorker?.addEventListener('message',e=>{
     if(e.data?.type==='room-notification'&&sync){reconcileRoom();if(e.data.target==='together'){dismissRoomMenus();panel='together';renderPanel()}}
 });
-setupPostbox();updatePeople();loadConfig();requestAnimationFrame(loop);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+setupPostbox();updatePeople();loadConfig();requestAnimationFrame(loop);
 </script></body></html>

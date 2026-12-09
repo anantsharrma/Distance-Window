@@ -82,6 +82,16 @@ async def device(db, session, data):
         raise APIError("Four devices already receive alerts. Turn off alerts on another device first.", 409)
 
 
+async def renew(db,session,data):
+    previous = data.get("previous")
+    if not isinstance(previous,str) or len(previous)>2048:
+        raise APIError("Missing previous subscription",400)
+    endpoint,key,auth = validate(data)
+    # An opt-out, sign-out or account switch wins over a late browser renewal.
+    await db.prepare("UPDATE OR IGNORE push_devices SET endpoint=?,public_key=?,auth_key=? "
+                     "WHERE session=? AND endpoint=?").bind(endpoint,key,auth,session,previous).run()
+
+
 def js_object(value):
     from js import Object
     from pyodide.ffi import to_js
