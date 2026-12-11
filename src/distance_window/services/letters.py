@@ -4,6 +4,7 @@ import re
 import time
 
 from ..database.encoding import encode
+from ..database.packages import require_visit
 from ..errors import APIError
 
 
@@ -34,6 +35,7 @@ async def handle(repo, room, slot, action, data):
     for _ in range(5):
         row = await repo.read(room)
         state = json.loads(row["state"])
+        require_visit(state,data)
         letters = state.setdefault("letters", [])
         existing = next(
             (

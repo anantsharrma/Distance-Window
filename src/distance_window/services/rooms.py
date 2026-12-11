@@ -1,6 +1,7 @@
 import json
 
 from ..database.encoding import encode
+from ..database.packages import require_visit
 from ..errors import APIError
 from .validation import avatar_patch, decor_patch, require_dict, short
 from .push import notification
@@ -18,11 +19,17 @@ def enter(action, repo, d):
 
 
 async def update(repo, code, slot, d):
+    if d.get("type")=="package":
+        version = await repo.switch_package(code,d)
+        if version is None:
+            raise APIError("Room already switched. Refreshing the current room.",409)
+        return version, True, None
     for _ in range(5):
         row = await repo.read(code)
         if not row:
             raise APIError("Please sign in again", 401)
         s = json.loads(row["state"])
+        require_visit(s,d)
         actor = s["avatars"][slot]
         before = actor["activity"], actor.get("custom", "") if actor["activity"] == "Custom" else ""
         s = apply(s, d, slot)

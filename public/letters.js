@@ -92,10 +92,10 @@ function openPaper(title,html,footer){
     $('letterFooter').hidden=false;$('paperTitle').textContent=title;$('letterPage').innerHTML=html;$('letterFooter').innerHTML=footer;
     if(!dialog.open)dialog.showModal();$('letterPage').scrollTop=0;
 }
-function roomForLetters(){return sync?.code||'demo'}
+function roomForLetters(){return sync?sync.code+(state.visit?'/'+state.visit:''):'demo'}
 async function letterAPI(action,data,room){
     if(room!==roomForLetters())throw Error('Room changed. Open the letter again.');
-    const response=await fetch('/api/letter-'+action,{method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(sync),'X-DW-Room':room},body:JSON.stringify(data),cache:'no-store'});
+    const response=await fetch('/api/letter-'+action,{method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(sync),'X-DW-Room':sync.code},body:JSON.stringify({...data,visit:state.visit||''}),cache:'no-store'});
     const result=await response.json();
     if(!response.ok)throw Error(result.error||'Could not save the letter');
     return result;
@@ -144,7 +144,7 @@ function composeLetter(){
             if(roomForLetters()!==edit.room)throw Error('Room changed');
             state.letters??=[];if(!state.letters.some(l=>sameLetter(l,item)))state.letters.push(item);
             if(sync)reconcileRoom();persist();edit.busy=false;$('postbox').close();toast('Your sealed letter is in the room');
-        }catch(error){$('letterStatus').textContent=error.message||'Could not save. Your draft is still here.'}
+        }catch(error){if($('letterStatus'))$('letterStatus').textContent=error.message||'Could not save. Your draft is still here.'}
         finally{edit.busy=false;if($('sealLetter'))$('sealLetter').disabled=false;if($('letterText'))$('letterText').readOnly=false}
     };
 }

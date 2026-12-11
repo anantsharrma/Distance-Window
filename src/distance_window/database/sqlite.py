@@ -1,4 +1,4 @@
-from . import letters
+from . import letters, packages
 import hmac
 import json
 import secrets
@@ -28,6 +28,9 @@ class SQLiteRepository:
                 "CREATE TABLE IF NOT EXISTS rooms (code TEXT PRIMARY KEY,t0 TEXT NOT NULL,t1 TEXT,state TEXT NOT NULL,version INTEGER NOT NULL)"
             )
 
+            schema = Path(__file__).resolve().parents[3] / "database/room_packages.sql"
+            c.executescript(schema.read_text().replace("account_rooms","rooms"))
+
     def connect(self):
         import sqlite3
 
@@ -43,6 +46,11 @@ class SQLiteRepository:
                 (code,),
             ).fetchone()
             return dict(row) if row else None
+
+    async def switch_package(self, code, data):
+        with self.connect() as c:
+            row = c.execute(packages.SWITCH,packages.arguments(code,data)).fetchone()
+            return int(row["version"]) if row else None
 
     async def cas(self, code, v, encoded_state):
         with self.connect() as c:

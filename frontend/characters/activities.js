@@ -18,7 +18,7 @@ let quiltKey='',quiltVertices=[];
 function drawBedQuilts(){
     const sleepers=actors.filter(m=>['sleep','cuddle'].includes(m.anim)&&m.tilt>.75);
     if(!sleepers.length)return;
-    const key=JSON.stringify(sleepers.map(m=>[m.anim,m.p,m.tilt,actorScale(actors.indexOf(m))]));
+    const key=activePackage()+(state.decor?.quilt||'')+JSON.stringify(sleepers.map(m=>[m.anim,m.p,m.tilt,actorScale(actors.indexOf(m))]));
     if(key===quiltKey){verts.push(...quiltVertices);return}
     const first=verts.length;
     const shared=sleepers.length===2&&sleepers.every(m=>m.anim==='cuddle');
@@ -37,8 +37,9 @@ function drawBedQuilts(){
             return [x,height,z];
         }
         const grid=Array.from({length:17},(_,i)=>Array.from({length:13},(_,j)=>vertex(i,j)));
+        const base=isAttic()?atticQuilt(state.decor||{}):'#c99c71';
         for(let i=0;i<16;i++)for(let j=0;j<12;j++){
-            const fabric=j===11?'#eed3ad':(i===2||i===13||j===9)?'#dbc29d':'#c99c71';
+            const fabric=j===11?'#eed3ad':(i===2||i===13||j===9)?'#dbc29d':base;
             face(grid[i][j],grid[i][j+1],grid[i+1][j+1],grid[i+1][j],fabric,.94+.04*Math.sin(i*.75));
         }
         // Fold the open end down onto the sheet; viewed from the pillow there is no gap.

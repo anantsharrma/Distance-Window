@@ -6,6 +6,12 @@ The proposed Render/PostgreSQL/Supabase/WebSocket architecture was changed to me
 
 See the [project and backend guide](PROJECT-GUIDE.md) for the current architecture, room lifecycle, database tables and file map.
 
+## Room packages
+
+In a paired room, open **Decorate → Shared room** to move both partners between **Apartment** and **Starlight attic**. The attic has a pitched timber roof, a starry skylight above the bed, and a round bedside window. In **Room objects**, choose the sky, flowers, quilt and lanterns along with the usual furnishings. **Personalize** opens your frames, stickers and bookshelf.
+
+Each package remembers its own decorations, lighting, photos, letters, gifts and books. Your avatars and activities travel with you. Switching ends the current together invitation or pose. The inactive package stays in the database. Both packages share one pair code, one active state, and the existing sync connection. Deleting the shared room removes both packages.
+
 ## Room controls
 
 The round button on the right opens Activity, Character, Together, Gifts & letters, Decorate and Personalize. The **•••** button opens the camera controls, partner list and room settings. You can turn on the walking pad and character labels there. Incoming invitations also have a shortcut on the room screen.
@@ -43,6 +49,7 @@ You can also open index.html directly as a local demo without installing depende
 5. Initialize the remote database (safe to rerun, does not overwrite an existing world):
 
     npx wrangler@latest d1 execute distance-window-db --remote --file=./schema.sql
+    npx wrangler@latest d1 execute distance-window-db --remote --file=./database/room_packages.sql
 
 6. Deploy the Python Worker:
 

@@ -215,7 +215,9 @@ async function refresh(){
         if(d.state&&d.version!==version){
             lastChange=lastSync;
             const old=state.interaction, oldPhotos=roomPersonalKey();
+            const previousVisit=state.visit;
             state=d.state;version=d.version;persist();
+            if(previousVisit!==state.visit)visitChanged();
             const invite=state.interaction;
             if(invite?.status==='pending'&&invite.from!==me&&invite.id!==old?.id){
                 toast(state.avatars[invite.from].name+' invited you to '+invite.kind.toLowerCase()+' · Tap Invitation to reply');
@@ -225,7 +227,7 @@ async function refresh(){
             }
             if(panel==='decor')for(const select of document.querySelectorAll('[data-furnishing]')){
                 const key=select.dataset.furnishing;
-                select.value=state.decor?.[key]||furnishings[key][1];
+                select.value=state.decor?.[key]||roomOptions()[key][1];
             }
             if(panel==='together'&&JSON.stringify(old)!==JSON.stringify(invite))renderPanel();
             if(panel==='gifts'&&!['message','spot'].includes(document.activeElement?.id))renderPanel();

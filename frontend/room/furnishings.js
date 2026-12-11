@@ -13,7 +13,7 @@ const furnishings={
     fairyLights:['Window fairy lights','Warm white','Lavender','Peach and mint','None']
 };
 function furnishingOptions(d){
-    return '<h3>Room objects</h3>'+Object.entries(furnishings).map(([key,[label,...choices]])=>
+    return '<h3>Room objects</h3>'+Object.entries(roomOptions()).map(([key,[label,...choices]])=>
         '<label for="item-'+key+'">'+label+'</label><select id="item-'+key+'" data-furnishing="'+key+'">'+
         choices.map(choice=>'<option'+((d[key]||choices[0])===choice?' selected':'')+'>'+choice+'</option>').join('')+'</select>').join('');
 }

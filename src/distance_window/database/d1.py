@@ -1,4 +1,4 @@
-from . import letters
+from . import letters, packages
 from .encoding import encode
 
 
@@ -31,6 +31,10 @@ class D1Repository:
             WHERE s.digest = ? AND s.expires_at > unixepoch()
               AND (? = 1 OR s.username = ?)
         """).bind(version, digest, int(expected_member is None), expected_member or "").first()
+
+    async def switch_package(self, code, data):
+        row = await self.db.prepare(packages.SWITCH).bind(*packages.arguments(code,data)).first()
+        return int(row.version) if row else None
 
     async def cas(self, code, v, encoded_state):
         result = await self.db.prepare(

@@ -36,4 +36,7 @@ def prune_drafts(room_table, room_key):
         AND NOT EXISTS (SELECT 1 FROM letter_parts AS recent WHERE recent.room=letter_parts.room
             AND recent.sender=letter_parts.sender AND recent.letter=letter_parts.letter
             AND recent.written>=unixepoch()-86400)
+        AND NOT EXISTS (SELECT 1 FROM room_package_archives a, json_each(a.state,'$.letters') entry
+            WHERE a.room=letter_parts.room AND entry.value->>'$.id'=letter_parts.letter
+              AND entry.value->>'$.sender'=letter_parts.sender)
         AND NOT """ + published(room_table, room_key)

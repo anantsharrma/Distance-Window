@@ -22,7 +22,7 @@ class D1:
     def __init__(self,path):
         self.path=path
         self.queries=[]
-        with sqlite3.connect(path) as c:c.executescript(open('schema.sql').read())
+        with sqlite3.connect(path) as c:c.executescript(open('schema.sql').read());c.executescript(open('database/room_packages.sql').read())
     def prepare(self,sql):
         self.queries.append(sql)
         return Statement(self,sql)
@@ -339,3 +339,51 @@ with tempfile.TemporaryDirectory() as td:
         with patch.object(push,'send',AsyncMock(return_value=410)):
             post(c,'push-test',{},owner,410)
 print('PASS branded signup and recovery email, verified sign-in, single-use codes, shared window treatments and session-specific test push.')
+
+def check_packages(c, owner, partner, room, dbpath):
+    letter='b7'*16
+    def switch(token,target,visit=''):
+        post(c,'update',{'type':'package','target':target,'visit':visit},token)
+        return read(c,partner)['state']['visit']
+    post(c,'letter-part',{'id':letter,'part':0,'body':'Keep this in the apartment'},owner)
+    post(c,'letter-place',{'id':letter,'part':0,'x':1,'y':.08,'z':1},owner)
+    post(c,'update',{'type':'settings','patch':{'decor':{'pillows':'Daisy cushions'}}},owner)
+    pending_invite={'id':'hello','kind':'Wave','status':'pending'}
+    post(c,'update',{'type':'interaction','value':pending_invite},owner)
+    attic=switch(partner,'attic')
+    s=read(c,owner)['state']
+    assert not s['letters'] and s['interaction'] is None and s['decor']=={}
+    post(c,'update',{'type':'settings','patch':{'decor':{'nightSky':'Crescent moon'}},'visit':attic},partner)
+    post(c,'update',{'type':'avatar','patch':{'name':'Moonbeam'},'visit':attic},owner)
+    post(c,'update',{'type':'settings','patch':{'lamp':False}},owner,409)
+    post(c,'letter-place',{'id':letter,'part':0,'x':1,'y':.08,'z':1},owner,409)
+    post(c,'letter-read',{'id':letter,'part':0,'sender':0},partner,404)
+    with sqlite3.connect(dbpath) as db:
+        db.execute('UPDATE letter_parts SET written=unixepoch()-90000 WHERE room=?',(room,))
+        assert db.execute('SELECT package FROM room_package_archives WHERE room=?',(room,)).fetchall()==[('apartment',)]
+    post(c,'letter-part',{'id':'e4'*16,'part':0,'body':'New draft'},owner)
+    apartment=switch(owner,'apartment',attic)
+    s=read(c,partner)['state']
+    assert s['decor']=={'pillows':'Daisy cushions'} and s['avatars'][0]['name']=='Moonbeam'
+    assert post(c,'letter-read',{'id':letter,'part':0,'sender':0},partner)['body']=='Keep this in the apartment'
+    assert s['interaction'] is None
+    post(c,'update',{'type':'package','target':'attic','visit':attic},partner,409)
+    switch(partner,'attic',apartment)
+    assert read(c,owner)['state']['decor']=={'nightSky':'Crescent moon'}
+    with sqlite3.connect(dbpath) as db:
+        assert db.execute('SELECT count(*) FROM room_package_archives WHERE room=?',(room,)).fetchone()==(1,)
+
+with tempfile.TemporaryDirectory() as td:
+    os.environ['DW_DB_PATH']=td+'/packages.sqlite';provider.local_repo=None
+    with TestClient(main.app) as c:
+        a=post(c,'create',{});b=post(c,'join',{'code':a['code']})
+        check_packages(c,a['token'],b['token'],a['code'],os.environ['DW_DB_PATH'])
+    env=SimpleNamespace(DB=D1(td+'/packages-d1.sqlite'),AUTH_LIMIT=Limiter())
+    with TestClient(CloudScope(env)) as c:
+        a,b=[post(c,'register',credentials(n))['token'] for n in ['earth','mars']]
+        room=post(c,'create',{},a)['code'];post(c,'join',{'code':room},b)
+        check_packages(c,a,b,room,env.DB.path)
+        with sqlite3.connect(env.DB.path) as db:
+            db.execute('DELETE FROM account_rooms WHERE code=?',(room,))
+            assert db.execute('SELECT count(*) FROM room_package_archives').fetchone()==(0,)
+print('PASS package round trips, stale writes, saved letters, cleanup, shared avatar and room deletion on persistent adapters.')

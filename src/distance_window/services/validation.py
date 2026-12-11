@@ -106,6 +106,10 @@ def book_patch(v):
 
 
 FURNISHINGS = {
+    "nightSky": ("Milky Way", "Crescent moon", "Constellations"),
+    "loftFlowers": ("Wisteria", "Wild roses", "Green ivy", "None"),
+    "quilt": ("Sea glass", "Dusty rose", "Blue dusk"),
+    "lanterns": ("Amber glass", "Blush glass", "Moonstone"),
     "curtainPosition": ('Open', 'Half open', 'Closed'),
     "curtainFabric": ('Sage linen', 'Rose velvet', 'Lavender gingham'),
     "curtainTrim": ('Gold piping', 'Pearl fringe', 'Plain hem'),
