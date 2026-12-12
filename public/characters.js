@@ -211,7 +211,7 @@ function actorScale(i){return avatarHeights[avatarAppearance(state.avatars[i],i)
 function bedDestination(slot,cuddling){
     const scale=actorScale(slot);
     // Heads meet the pillows even when the two characters have different heights.
-    return [cuddling?(slot===0?-2.45:-2.78):(slot===0?-2.24:-3.04),.894,3.12-1.08*scale];
+    return bedToWorld([cuddling?(slot===0?-2.45:-2.78):(slot===0?-2.24:-3.04),.894,3.12-1.08*scale]);
 }
 function pairDestination(kind,slot){
     const side=slot===0?-1:1,scale=actorScale(slot);
@@ -228,18 +228,19 @@ function drawBedQuilts(){
     const first=verts.length;
     const shared=sleepers.length===2&&sleepers.every(m=>m.anim==='cuddle');
     for(const group of shared?[sleepers]:sleepers.map(m=>[m])){
-        const center=group.reduce((sum,m)=>sum+m.p[0],0)/group.length;
+        const points=group.map(m=>worldToBed(m.p));
+        const center=points.reduce((sum,p)=>sum+p[0],0)/points.length;
         const half=shared?.64:.39;
-        const start=Math.min(...group.map(m=>m.p[2]))-.22;
-        const end=Math.max(...group.map(m=>m.p[2]+.86*actorScale(actors.indexOf(m))));
+        const start=Math.min(...points.map(p=>p[2]))-.22;
+        const end=Math.max(...points.map((p,k)=>p[2]+.86*actorScale(actors.indexOf(group[k]))));
         const tuck=Math.max(...group.map(m=>ease(clamp((m.tilt-.75)/.82,0,1))));
         function vertex(i,j){
             const u=i/16,v=j/12,x=center+(u*2-1)*half,z=lerp(start,end,v);
-            const mound=Math.max(...group.map(m=>Math.exp(-(Math.max(0,Math.abs(x-m.p[0])-.065)**2)/.087)));
+            const mound=Math.max(...points.map(p=>Math.exp(-(Math.max(0,Math.abs(x-p[0])-.065)**2)/.087)));
             const edge=Math.min(1,(1-Math.abs(2*u-1))*4);
             const rise=(.27+.032*Math.sin(v*Math.PI/2))*mound*Math.min(1,v*6+.14);
             const height=.803+tuck*edge*(.027+rise+.009*Math.cos(u*10*Math.PI+v*3));
-            return [x,height,z];
+            return bedToWorld([x,height,z]);
         }
         const grid=Array.from({length:17},(_,i)=>Array.from({length:13},(_,j)=>vertex(i,j)));
         const base=isAttic()?atticQuilt(state.decor||{}):'#c99c71';
@@ -377,8 +378,9 @@ function desired(avatar,slot){
     }
     if(kind==='Sleep & cuddle'||(!kind&&activity==='Sleeping')){
         const cuddle=Boolean(kind);
-        return {key,anim:cuddle?'cuddle':'sleep',mode:'sleep',approach:[-1.48,0,slot===0?1.55:2.37],
-            end:bedDestination(slot,cuddle),heading:0};
+        return {key:activePackage()+key,anim:cuddle?'cuddle':'sleep',mode:'sleep',
+            approach:isAttic()?[-.79,0,slot===0?2.62:1.82]:[-1.48,0,slot===0?1.55:2.37],
+            end:bedDestination(slot,cuddle),heading:isAttic()?-Math.PI/2:0};
     }
     if(kind==='Sit together'||kind==='Sit on sofa together'){
         return loungeGoal(slot,'sofa','sit',key);
@@ -492,7 +494,15 @@ function createCharacterRenderer(gl){
             float s=sin(angles.z),c=cos(angles.z);
             return vec3(c*v.x-s*v.y,s*v.x+c*v.y,v.z);
         }
-        vec3 world(vec3 v){return rx(ry(v,yawSC),tiltSC);}
+        vec3 world(vec3 v){
+            vec3 facing=ry(v,yawSC);
+            if(attic>.5 && tiltSC.x>0.){
+                // Rotate around the mattress width (world Z), keeping the head west.
+                return vec3(facing.x*tiltSC.y-facing.y*tiltSC.x,
+                            facing.x*tiltSC.x+facing.y*tiltSC.y,facing.z);
+            }
+            return rx(facing,tiltSC);
+        }
         void main(){
             vec3 p=root+scale*world(center+local(point*radii));
             vec3 n=normalize(world(local(normal/radii)));

@@ -40,8 +40,9 @@ function desired(avatar,slot){
     }
     if(kind==='Sleep & cuddle'||(!kind&&activity==='Sleeping')){
         const cuddle=Boolean(kind);
-        return {key,anim:cuddle?'cuddle':'sleep',mode:'sleep',approach:[-1.48,0,slot===0?1.55:2.37],
-            end:bedDestination(slot,cuddle),heading:0};
+        return {key:activePackage()+key,anim:cuddle?'cuddle':'sleep',mode:'sleep',
+            approach:isAttic()?[-.79,0,slot===0?2.62:1.82]:[-1.48,0,slot===0?1.55:2.37],
+            end:bedDestination(slot,cuddle),heading:isAttic()?-Math.PI/2:0};
     }
     if(kind==='Sit together'||kind==='Sit on sofa together'){
         return loungeGoal(slot,'sofa','sit',key);

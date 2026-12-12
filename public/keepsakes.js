@@ -43,60 +43,6 @@ function atticBeam(a,b,width,depth,color){
     for(let i=0;i<4;i++){const j=(i+1)%4;face(lo[i],lo[j],hi[j],hi[i],color,[.78,.94,1,.86][i])}
     face(...lo,color,.86);face(...hi,color,.9);
 }
-const atticSkyColors={Night:'#273968',Evening:'#e9a48e',Morning:'#f8cfa7',Day:'#a5d2e8'};
-function atticSky(d,theme){
-    const base=rgb(atticSkyColors[theme]),night=theme==='Night';
-    const {left,right,near,far}=skyOpening;
-    const point=(u,v,offset=.12)=>{
-        const x=left+(right-left)*u;
-        return [x,roofY(x)+offset,near+(far-near)*v];
-    };
-    const hash=n=>{const a=Math.sin(n*127.1+71.8)*43758.545;return a-Math.floor(a)};
-    const mist=(u,v)=>Math.exp(-Math.pow((v-.22-.48*u+.09*Math.sin(u*7))/.19,2));
-    // A band of starlight breaks into cooler dust lanes across the roof glass.
-    function noise(x,y){
-        const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j;
-        const u=f*f*(3-2*f),v=g*g*(3-2*g),at=(a,b)=>hash(a*23+b*317);
-        return (1-v)*((1-u)*at(i,j)+u*at(i+1,j))+v*((1-u)*at(i,j+1)+u*at(i+1,j+1));
-    }
-    function skyVertex(u,v){
-        const cloud=.49*noise(u*9,v*10)+.28*noise(u*22,v*25)+.16*noise(u*48,v*51)+.07*noise(u*96,v*99);
-        const glow=mist(u,v)*Math.max(0,(cloud-.25)*1.6);
-        const haze=night ? glow*.63 : .07*(cloud-.45);
-        return [...point(u,v),...base.map((value,i)=>value+haze*[.91,.89,1][i])];
-    }
-    const nx=soft?24:58,nz=soft?20:46;
-    let previous=Array.from({length:nz+1},(_,j)=>skyVertex(0,j/nz));
-    for(let i=1;i<=nx;i++){
-        const next=Array.from({length:nz+1},(_,j)=>skyVertex(i/nx,j/nz));
-        for(let j=0;j<nz;j++)verts.push(...previous[j],...next[j],...next[j+1],...previous[j],...next[j+1],...previous[j+1]);
-        previous=next;
-    }
-    if(!night)return;
-    function star(u,v,r,c){
-        const p=(x,y)=>point(x,y,.10);
-        face(p(u-r,v),p(u,v-r*1.5),p(u+r,v),p(u,v+r*1.5),c,1);
-    }
-    for(let i=0;i<820;i++){
-        const u=.012+.976*hash(i*3),v=.012+.976*hash(i*3+1),size=hash(i*3+2);
-        if(size<.46&&mist(u,v)<.3)continue;
-        star(u,v,.0011+.0024*size**4,i%5?'#d7e7fc':'#ffe7b7');
-        if(i%47===0)star(u,v,.006,'#fff3d5');
-    }
-    if(d.nightSky==='Constellations'){
-        const points=[[.16,.31],[.27,.44],[.39,.37],[.46,.48],[.62,.54],[.68,.70],[.77,.72]];
-        points.forEach(([u,v],i)=>{
-            if(i)atticBeam(point(...points[i-1],.09),point(u,v,.09),.006,.006,'#9eb6d3');
-            star(u,v,.009,'#fff4d8');
-        });
-    }else if(d.nightSky==='Crescent moon'){
-        for(let i=0;i<32;i++){
-            const edge=(j,inner)=>{const a=(j/32-.5)*Math.PI;
-                return point(.66+Math.cos(a)*(inner?.014:.054),.69+.067*Math.sin(a),.087)};
-            face(edge(i,false),edge(i+1,false),edge(i+1,true),edge(i,true),'#ffe7b3',1);
-        }
-    }
-}
 function atticRoof(d){
     const {left,right,near,far}=skyOpening;
     const roof=(x,z,offset=0)=>[x,roofY(x)+offset,z];
@@ -175,7 +121,12 @@ function atticShell(d){
     atticGarden(d.loftFlowers||'Wisteria',3.61);
     atticGarden(d.loftFlowers||'Wisteria',-3.70);
 }
+// The apartment bed is the coordinate system for poses, bedding and saved letters.
+// In the attic its long axis follows the skylight mullion toward the west wall.
+function bedToWorld([x,y,z]){return isAttic()?[-z-.21,y,x+4.86]:[x,y,z]}
+function worldToBed([x,y,z]){return isAttic()?[z-4.86,y,-x-.21]:[x,y,z]}
 function atticBed(d){
+    const first=verts.length;
     const quilt=atticQuilt(d);
     roundBox(-2.64,.31,2.25,1.83,.36,2.66,.07,'#a57755');
     roundBox(-2.64,.56,2.25,1.72,.28,2.56,.12,'#efdec7');
@@ -188,14 +139,22 @@ function atticBed(d){
     for(let j=0;j<6;j++)box(-2.64,.808,1.18+j*.265,1.58,.006,.013,mix(quilt,'#fff0d0',.35));
     roundBox(-1.35,.42,3.05,.65,.75,.64,.065,'#a97d5e');
     box(-1.35,.61,2.72,.5,.14,.025,'#bd9874');ellipsoid(-1.35,.62,2.69,.038,.027,.026,'#d7af74');
+    for(let j=first;j<verts.length;j+=6){
+        const x=verts[j];
+        verts[j]=-verts[j+2]-.21;
+        verts[j+2]=x+4.86;
+    }
+    roundBox(-3.83,.81,2.22,.12,.98,1.87,.056,'#895c43');
+    roundBox(-3.758,1.00,2.22,.09,.49,1.69,.044,'#c99468');
     const color={'Blush glass':'#efb8b3','Moonstone':'#cfdbef'}[d.lanterns]||'#ffe0a0';
-    for(const x of [-1.29,-3.72]){
-        if(x< -3)box(x,.77,3.13,.40,.09,.40,'#a97d5e');
-        box(x,.85,3.13,.21,.085,.21,'#8d694a');
-        ellipsoid(x,1.04,3.13,.142,.183,.142,color,20,10);
-        box(x,1.23,3.13,.15,.055,.15,'#b58c62');
-        for(const k of [-1,1])atticBeam([x+k*.087,.90,3.205],[x+k*.076,1.18,3.205],.013,.013,'#a37e52');
-        ellipsoid(x,1.225,3.13,.121,.045,.121,'#9e7b56',16,5);
+    for(const z of [1.14,3.57]){
+        const x=-3.34;
+        if(z<2)box(x,.77,z,.40,.09,.40,'#a97d5e');
+        box(x,.85,z,.21,.085,.21,'#8d694a');
+        ellipsoid(x,1.04,z,.142,.183,.142,color,20,10);
+        box(x,1.23,z,.15,.055,.15,'#b58c62');
+        for(const k of [-1,1])atticBeam([x+k*.087,.90,z+.075],[x+k*.076,1.18,z+.075],.013,.013,'#a37e52');
+        ellipsoid(x,1.225,z,.121,.045,.121,'#9e7b56',16,5);
     }
 }
 
@@ -276,24 +235,305 @@ function atticSettle(d){
     sofaPillows(d.pillows||'Classic pair');
 }
 
+// Both openings look into the same atmosphere. Only the two glass surfaces run
+// this shader. A small, seeded noise texture supplies cloud, star and ridge detail.
+const skyVertexShader=`
+attribute vec3 point;
+uniform mat4 vp;
+varying vec3 surface;
+void main(){
+    surface=point;
+    gl_Position=vp*vec4(point,1.);
+}`;
+const skyFragmentShader=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D field;
+uniform vec3 eye,zenith,horizon;
+uniform float time,night,style;
+varying vec3 surface;
+vec3 randomAt(vec2 i){return texture2D(field,(i+.5)/256.).rgb;}
+float noise(vec2 p){
+    vec2 f=fract(p);
+    return randomAt(floor(p)+f*f*(3.-2.*f)).x;
+}
+float cloud(vec2 p){
+    mat2 turn=mat2(1.67,1.24,-1.24,1.67);
+    float v=.48*noise(p);
+    p=turn*p;v+=.26*noise(p);
+    p=turn*p;v+=.14*noise(p);
+    p=turn*p;v+=.08*noise(p);
+    return v+.04*noise(turn*p);
+}
+float starField(vec2 p,float sparsity,float radius){
+    vec3 h=randomAt(floor(p));
+    vec2 delta=fract(p)-(.12+.76*h.yz);
+    float r=dot(delta,delta)/(radius*radius);
+    float twinkle=.83+.17*sin(time*1.35+42.*h.x);
+    return smoothstep(sparsity,1.,h.x)*twinkle*(exp(-r)+.12*exp(-.08*r));
+}
+float ridge(float x,float seed){
+    return .17*noise(vec2(x*4.,seed))+.073*noise(vec2(x*11.,seed))
+        +.032*noise(vec2(x*24.,seed))+.017*noise(vec2(x*53.,seed))+.008*noise(vec2(x*136.,seed));
+}
+float pines(vec2 p,float seed){
+    float x=p.x*36.,id=floor(x);
+    vec3 tree=randomAt(vec2(id,seed));
+    float y=p.y/(.038+.10*tree.x);
+    float branches=.25+.12*fract(-8.*y)+.12*noise(p*320.);
+    float edge=abs(fract(x)-.32-.36*tree.y)-branches*(1.-y);
+    return (1.-smoothstep(-.022,.022,edge))*(1.-step(1.,y));
+}
+vec3 valley(vec3 sky,vec2 p){
+    float x=p.x,y=p.y;
+    float peaks=.013+ridge(x,15.);
+    float slope=peaks-y;
+    if(slope<-.004)return sky;
+    float haze=smoothstep(0.,.17,slope);
+    float folds=cloud(vec2(x*23.+7.*y,11.*y));
+    float snow=smoothstep(.47,.61,folds-3.4*slope);
+    vec3 farColor=mix(vec3(.32,.43,.55),vec3(.18,.246,.40),night);
+    vec3 mountain=mix(farColor*(.65+.63*folds),mix(vec3(.93,.91,.89),vec3(.55,.66,.85),night),snow);
+    mountain=mix(mountain,horizon,.12+.38*haze);
+    sky=mix(sky,mountain,smoothstep(-.004,.001,slope));
+    float hill=.5*ridge(x+3.2,7.)-.045+.045*sin(x*11.);
+    vec3 forest=mix(vec3(.16,.32,.34),vec3(.08,.14,.25),night);
+    float mist=smoothstep(.0,.10,hill-y);
+    vec3 wooded=mix(forest*(.62+.6*noise(p*104.)),horizon,.10+.26*mist);
+    sky=mix(sky,wooded,smoothstep(-.006,.002,hill-y));
+    float bank=-.145+.062*sin(9.*x+1.2)+ridge(x,2.)*.32;
+    float treeline=max(pines(vec2(x,y-bank),3.),pines(vec2(x+.044,y-bank+.025),31.));
+    float cover=max(smoothstep(-.01,.01,bank-y),treeline);
+    vec3 nearColor=forest*(.34+.23*noise(vec2(x*120.,y*33.)));
+    return mix(sky,nearColor,cover);
+}
+float trace(vec2 p,vec2 a,vec2 b){
+    vec2 u=p-a,v=b-a;
+    float d=length(u-v*clamp(dot(u,v)/dot(v,v),0.,1.));
+    return .32*(1.-smoothstep(.0007,.0026,d))+exp(-44000.*dot(u,u));
+}
+void main(){
+    bool roof=surface.z>0.;
+    vec3 ray=normalize(surface-eye);
+    // Far stars shift less than the nearer tree line as the viewer moves.
+    vec2 local=roof?vec2((surface.x+2.175)/3.31,(surface.z-2.13)/3.4)
+                   :vec2(surface.x,surface.y-2.02)/1.86;
+    vec2 uv=local*.72+.28*(roof?ray.xz:ray.xy);
+    vec2 p=uv+(roof?vec2(5.7,4.1):vec2(.1,1.8));
+    float glow=roof?.035:.62*(1.-smoothstep(-.19,.39,uv.y));
+    vec3 sky=mix(zenith,horizon,glow);
+    float dust=cloud(p*6.2);
+    float grain=texture2D(field,p*1.63).y-.5;
+    if(night>.5){
+        float lane=uv.y-.46*uv.x-(roof?.06:.175)+.15*(dust-.5);
+        float band=exp(-lane*lane*28.);
+        float gas=cloud(p*18.3);
+        float veil=band*max(0.,(dust*.71+gas*.46-.29)+.13*grain);
+        float rift=.60*exp(-1600.*pow(abs(lane+.03+.14*(gas-.5)),2.));
+        sky+=vec3(.78,.77,1.)*veil*(1.-rift);
+        sky+=vec3(.51,.63,1.)*band*.11+grain*.022;
+        sky+=vec3(.76,.86,1.)*(starField(p*82.,.72,.092)*(.48+band)+starField(p*38.,.83,.076)*1.4);
+        sky+=vec3(1.,.88,.72)*starField(p*21.,.93,.072)*1.45;
+        if(roof&&style>1.5){
+            vec2 a=vec2(-.27,-.09),b=vec2(-.17,.036),c=vec2(-.06,.008),d=vec2(.04,.092);
+            vec2 e=vec2(.18,.13),f=vec2(.24,.225),g=vec2(.31,.24);
+            sky+=vec3(.78,.86,1.)*(trace(uv,a,b)+trace(uv,b,c)+trace(uv,c,d)+trace(uv,d,e)+trace(uv,e,f)+trace(uv,f,g)+trace(uv,g,g+.001));
+        }
+    }
+    if((!roof && (night<.5||style!=1.))||(roof&&night>.5&&style==1.)){
+        vec2 moon=(uv-(roof?vec2(-.085,.21):vec2(.146,.179)))/.049;
+        float radius=length(moon);
+        float disk=1.-smoothstep(.963,1.025,radius);
+        if(roof)disk*=smoothstep(.935,1.,length(moon-vec2(.45,.23)));
+        vec3 sun=vec3(1.,.92,.77);
+        sky+=sun*(.42*exp(-radius*.83)+.105*exp(-radius*.27));
+        float maria=night>.5?.85+.30*cloud(moon*3.):1.15;
+        sky=mix(sky,sun*maria,disk);
+    }
+    vec2 wind=vec2(time*.003,0.);
+    float clouds=cloud(p*vec2(3.,7.)+wind);
+    float coverage=smoothstep(.39,.72,clouds+.13*(dust-.5));
+    vec3 vapor=mix(vec3(1.,.964,.923),vec3(.54,.60,.78),night);
+    sky=mix(sky,vapor,coverage*mix(.87,.13,night));
+    if(!roof&&uv.y<.36)sky=valley(sky,local*.56+ray.xy*.44);
+    gl_FragColor=vec4(sky,1.);
+}`;
+
+const skyPalettes={
+    Night:['#172852','#6275a5'],Evening:['#977ca1','#ffb788'],
+    Morning:['#88b8d6','#ffcfaa'],Day:['#559cd7','#b4d9ef']
+};
+function createSkyRenderer(){
+    const shader=program(skyVertexShader,skyFragmentShader);
+    const texture=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+    const data=new Uint8Array(256*256*4);
+    let seed=75377;
+    for(let i=0;i<data.length;i++){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        data[i]=seed>>>24;
+    }
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    const {left,right,near,far}=skyOpening;
+    const pane=(a,b,c,d)=>[...a,...b,...c,...a,...c,...d];
+    const roof=(x,z)=>[x,roofY(x)+.035,z];
+    const x1=left-.14,x2=right+.14,z1=near-.14,z2=far+.14;
+    const planes=[...pane(roof(x1,z1),roof(x2,z1),roof(x2,z2),roof(x1,z2)),
+        ...pane([-1.17,.85,-3.985],[1.17,.85,-3.985],[1.17,3.19,-3.985],[-1.17,3.19,-3.985])];
+    gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(planes),gl.STATIC_DRAW);
+    const uniforms=Object.fromEntries(['vp','field','eye','time','zenith','horizon','night','style']
+        .map(name=>[name,gl.getUniformLocation(shader,name)]));
+    return {shader,texture,uniforms,point:gl.getAttribLocation(shader,'point')};
+}
+let skyRenderer=null;
+function renderSky(theme){
+    skyRenderer??=createSkyRenderer();
+    const {shader,texture,uniforms:u,point}=skyRenderer;
+    gl.useProgram(shader);
+    gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);
+    gl.enableVertexAttribArray(point);gl.vertexAttribPointer(point,3,gl.FLOAT,false,12,0);
+    gl.uniformMatrix4fv(u.vp,false,vp);gl.uniform3fv(u.eye,cam);
+    const [top,bottom]=skyPalettes[theme];
+    gl.uniform3fv(u.zenith,rgb(top));gl.uniform3fv(u.horizon,rgb(bottom));
+    gl.uniform1f(u.night,theme==='Night'?1:0);
+    gl.uniform1f(u.time,performance.now()*.001);
+    gl.uniform1f(u.style,({'Crescent moon':1,Constellations:2})[state.decor?.nightSky]||0);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(u.field,0);
+    gl.drawArrays(gl.TRIANGLES,0,12);gl.disableVertexAttribArray(point);
+}
+
+// Lightweight renderer. Paint the two backdrops only when the weather changes.
+// No images are downloaded, and leaving the attic releases both canvases.
+let canvasSkies=null;
+function paintSky(theme,roof,style){
+    const canvas=document.createElement('canvas'),n=480;
+    canvas.width=canvas.height=n;
+    const c=canvas.getContext('2d'),night=theme==='Night';
+    const [top,bottom]=skyPalettes[theme].map(color=>rgb(color).map(x=>x*255));
+    let seed=roof?7317:3211;
+    function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+    const field=Float32Array.from({length:65536},random);
+    function noise(x,y){
+        const i=Math.floor(x),j=Math.floor(y),u=ease(x-i),v=ease(y-j);
+        const row=(j&255)*256,next=((j+1)&255)*256,l=i&255,r=(i+1)&255;
+        return lerp(lerp(field[row+l],field[row+r],u),lerp(field[next+l],field[next+r],u),v);
+    }
+    function haze(x,y){
+        return .45*noise(x,y)+.26*noise(x*2,y*2)+.15*noise(x*4,y*4)+.09*noise(x*8,y*8)+.05*noise(x*16,y*16);
+    }
+    const image=c.createImageData(n,n);
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+        const i=4*(x+n*y),u=x/n,v=y/n;
+        const clouds=haze(u*5,v*10),dust=haze(u*20,v*19);
+        const lane=v+(u-.5)*.45-(roof?.48:.31)+.18*(clouds-.5);
+        const band=Math.exp(-lane*lane*28);
+        const gas=band*Math.max(0,.8*clouds+.64*dust-.41+.17*(random()-.5));
+        const mist=roof?.025:.65*ease(clamp(v*1.8-.18,0,1));
+        for(let k=0;k<3;k++){
+            const base=lerp(top[k],bottom[k],mist);
+            image.data[i+k]=night?base+gas*(k===2?242:193)+23*clouds:
+                lerp(base,247,clamp((clouds-.38)*2.3,0,1));
+        }
+        image.data[i+3]=255;
+    }
+    c.putImageData(image,0,0);
+    function circle(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+    if(night){
+        for(let i=0;i<2300;i++){
+            const r=.18+1.03*random()**7;
+            c.globalAlpha=.3+random()*.7;
+            circle(random()*n,random()*n,r,i%5?'#ebf5ff':'#ffecbe');
+        }
+        c.globalAlpha=1;
+        if(roof&&style==='Constellations'){
+            const path=[[75,242],[133,190],[188,201],[242,151],[289,136],[315,83],[378,70]];
+            c.beginPath();
+            for(const [x,y] of path)c.lineTo(x,y);
+            c.strokeStyle='#cadbff98';c.stroke();
+            for(const [x,y] of path)circle(x,y,2.5,'#fffceb');
+        }
+    }
+    const crescent=night&&style==='Crescent moon';
+    if(roof===crescent){
+        const x=roof?154:309,y=137;
+        const halo=c.createRadialGradient(x,y,0,x,y,95);
+        halo.addColorStop(0,'#ffdfa6b3');halo.addColorStop(1,'#ffdfae00');
+        circle(x,y,95,halo);
+        c.beginPath();c.arc(x,y,23,0,Math.PI*2);
+        if(crescent){c.clip();c.beginPath();c.arc(x,y,23,0,Math.PI*2);c.moveTo(x+34,y-6);c.arc(x+11,y-6,23,0,Math.PI*2)}
+        c.fillStyle='#fff3cf';c.fill('evenodd');
+    }
+    if(!roof){
+        const layers=night?['#495881','#303e63','#192b46','#0e182a']:['#708499','#5a7787','#315461','#1d393f'];
+        layers.forEach((color,i)=>{
+            c.fillStyle=color;
+            for(let x=0;x<n;x++){
+                const y=252+41*i-115*haze(x*.012,37*i)-4*random();
+                c.fillRect(x,y,1,n-y);
+                if(i<2||random()>.36)continue;
+                const h=4+random()*46;
+                for(let b=0;b<h;b++){
+                    const w=b*(.06+.09*random());
+                    c.fillRect(x-w,y-h+b,2*w,1.5);
+                }
+            }
+        });
+    }
+    return canvas;
+}
+
+// Subdivide before projection so a tilted roof still has perspective on Canvas 2D.
+function queueSkyPane(image,point){
+    const steps=8,side=image.width/steps;
+    const projectAt=(x,y)=>projectRaw(point(x/steps,y/steps));
+    function triangle(a,b,c,x,y,k){
+        if(!a||!b||!c)return;
+        const scale=k*side;
+        ctx2.save();
+        ctx2.setTransform((b.x-a.x)/scale,(b.y-a.y)/scale,(c.x-a.x)/scale,(c.y-a.y)/scale,a.x,a.y);
+        ctx2.beginPath();ctx2.moveTo(-k,-k);ctx2.lineTo(scale+2*k,-k);ctx2.lineTo(-k,scale+2*k);ctx2.closePath();ctx2.clip();
+        ctx2.drawImage(image,-x*side,-y*side);ctx2.restore();
+    }
+    softQueue.push({layer:0,depth:10,draw:()=>{
+        for(let i=0;i<steps;i++)for(let j=0;j<steps;j++){
+            const a=projectAt(i,j),b=projectAt(i+1,j),c=projectAt(i,j+1),d=projectAt(i+1,j+1);
+            triangle(a,b,c,i,j,1);triangle(d,c,b,i+1,j+1,-1);
+        }
+    }});
+}
+function drawCanvasSky(theme){
+    const style=state.decor?.nightSky,key=theme+style;
+    if(canvasSkies?.key!==key)canvasSkies={key,roof:paintSky(theme,true,style),window:paintSky(theme,false,style)};
+    queueSkyPane(canvasSkies.window,(u,v)=>[(u-.5)*2.26,2.02+(.5-v)*2.26,-3.985]);
+    queueSkyPane(canvasSkies.roof,(u,v)=>{
+        const x=-3.94+3.54*u;
+        return [x,roofY(x)+.035,.33+3.61*v];
+    });
+}
+
 // Keep the roof sky independent of indoor lighting, just like the garden.
-let skyBuffer=null,skyKey='',skyCount=0;
+let skyBuffer=null;
 function drawAtticSky(theme){
     if(!isAttic()){
-        if(skyBuffer){gl.deleteBuffer(skyBuffer);skyBuffer=null;skyKey=''}
+        canvasSkies=null;
+        if(skyRenderer){
+            gl.deleteProgram(skyRenderer.shader);gl.deleteTexture(skyRenderer.texture);skyRenderer=null;
+        }
+        if(skyBuffer){gl.deleteBuffer(skyBuffer);skyBuffer=null}
         return;
     }
-    const key=theme+state.decor?.nightSky;
-    if(key!==skyKey){
+    if(!soft){
         skyBuffer??=gl.createBuffer();
-        verts=[];baked=false;
-        atticSky(decor(),theme);
-        skyCount=verts.length/6;
-        gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
-        verts=[];skyKey=key;
+        renderSky(theme);return;
     }
-    drawGeo(skyBuffer,skyCount,[1,1,1],theme);
+    drawCanvasSky(theme);
+
 }
 
 // Register exact centres as we build each string. All bulbs share one draw call.
@@ -303,8 +543,8 @@ const atticFixtures=[
     {key:'main',point:[.1,4.04,-.40],radius:.31,color:'#ffda96'},
     {key:'reading',point:[-3.68,2.50,-3.35],radius:.37,color:'#ffd08a'},
     {key:'desk',point:[3.29,1.48,-3.44],radius:.26,color:'#ffdc9a'},
-    {key:'bedside',point:[-1.29,1.04,3.13],radius:.19,color:'#ffc779'},
-    {key:'bedside',point:[-3.72,1.04,3.13],radius:.19,color:'#ffc779'}
+    {key:'bedside',point:[-3.34,1.04,3.57],radius:.19,color:'#ffc779'},
+    {key:'bedside',point:[-3.34,1.04,1.14],radius:.19,color:'#ffc779'}
 ];
 function updateBloom(){
     const key=Object.keys(lightLabels).map(k=>+lightOn(k)).join('')+state.decor?.lanterns;
@@ -391,7 +631,7 @@ function canvasAtticLight([x,y,z],base,theme){
         const [a,b,c]=f.point;
         const main=f.key==='main';
         const shade=y<.11&&((main&&Math.abs(x)<1.05&&Math.abs(z+.55)<.65)||
-            (f.key==='desk'&&x>1.4&&z< -2.55)||(f.key==='bedside'&&x< -1.6&&z>1));
+            (f.key==='desk'&&x>1.4&&z< -2.55)||(f.key==='bedside'&&x< -1.1&&z>1.28&&z<3.16));
         warm+=(shade?.12:1)/ (1+(main?.34:1.55)*((x-a)**2+(y-b)**2+(z-c)**2));
     }
     if(lightOn('fairy'))warm+=.6/(1+2*((y-3.1)**2+Math.min((z+3.78)**2,x<0?(z-3.74)**2:80,z>0?(x+3.76)**2:80)));
@@ -457,7 +697,7 @@ function keepsake(kind,x,y,z){
     }
 }
 function forEachPlacedGift(visit){
-    const trays={Windowsill:[-.52,1.071,-3.74,1.78,.27],Desk:[2.19,.958,-2.80,1.1,.20],Bedside:[-1.54,.811,3.04,.20,.50]};
+    const trays={Windowsill:[-.52,1.071,-3.74,1.78,.27],Desk:[2.19,.958,-2.80,1.1,.20],Bedside:isAttic()?[-3.20,.811,3.32,.48,.19]:[-1.54,.811,3.04,.20,.50]};
     for(const [place,[x,y,z,width,depth]] of Object.entries(trays)){
         const gifts=state.gifts.filter(g=>g.spot===place);
         if(!gifts.length)continue;
@@ -475,7 +715,7 @@ function viewPlacedGift(id){
         if(gift.id!==id)return;
         // Stand on the clear side of each surface, above the tabletop.
         if(gift.spot==='Desk')cam=[x,y+.60,-1.65];
-        else if(gift.spot==='Bedside')cam=[-.65,y+.50,z+.12];
+        else if(gift.spot==='Bedside')cam=isAttic()?[-2.47,1.48,3.56]:[-.65,y+.50,z+.12];
         else cam=[Math.max(-1.1,x),y+.48,z+.85];
         cameraVelocity=[0,0];
         lookAtPoint([x,y+.09*scale,z]);
@@ -725,7 +965,7 @@ function shadow(x,z,rx,rz,col){
         }
     }
 }
-shadow(0,-.55,1.0,.66,'#b59879');shadow(-2.65,-2.82,1.28,.76,shadeColor(floor,.62));shadow(2.63,-3.18,1.15,.57,shadeColor(floor,.65));shadow(-2.64,2.25,1.01,1.39,shadeColor(floor,.65));shadow(2.7,2.3,.60,.65,shadeColor(floor,.65));shadowEnd=verts.length/6;
+shadow(0,-.55,1.0,.66,'#b59879');shadow(-2.65,-2.82,1.28,.76,shadeColor(floor,.62));shadow(2.63,-3.18,1.15,.57,shadeColor(floor,.65));if(isAttic())shadow(-2.46,2.22,1.39,1.01,shadeColor(floor,.65));else shadow(-2.64,2.25,1.01,1.39,shadeColor(floor,.65));shadow(2.7,2.3,.60,.65,shadeColor(floor,.65));shadowEnd=verts.length/6;
 // Lounge: soft volumetric sofa with segmented cushions, armrests and throw.
 if(isAttic())atticSettle(d);
 else{roundBox(-2.65,.30,-2.82,2.16,.53,1.20,.13,shadeColor(sofa,.60));for(let x of [-3.48,-1.82])for(let z of [-3.25,-2.4])box(x,.13,z,.15,.26,.15,dark);roundBox(-2.65,.83,-3.34,2.24,1.03,.43,.21,shadeColor(sofa,.93),7);for(let x of [-3.12,-2.18]){roundBox(x,.60,-2.77,.91,.30,.91,.14,sofa,6);roundBox(x,.91,-3.17,.90,.72,.24,.12,mix(sofa,'#f0b9b9',.13),5)}for(let x of [-3.69,-1.61])roundBox(x,.70,-2.77,.38,.68,1.1,.18,mix(sofa,'#e9a6a1',.13),7);sofaPillows(d.pillows||'Classic pair');roundBox(-2.76,.74,-2.30,.51,.11,.64,.045,'#e4b3a3');for(let i=0;i<5;i++)box(-2.98+i*.11,.803,-2.30,.035,.006,.62,'#c48e91');box(-2.76,.49,-1.99,.51,.44,.055,'#d5a4a0');for(let i=0;i<7;i++)box(-3+i*.08,.25,-1.96,.025,.10,.025,'#e8bdab');
@@ -749,7 +989,7 @@ roundBox(2.7,.37,2.30,.94,.54,.96,.15,'#78566f');ellipsoid(2.7,.94,2.65,.49,.55,
 box(-3.56,.55,.03,.66,1.1,1.4,'#976b75');box(-3.56,1.13,.03,.77,.12,1.49,pale);for(let z of [-.37,.41])box(-3.20,.55,z,.035,.79,.64,'#b1838c');book(-3.51,1.24,-.29,.34,.34,'#aa8ab0');
 gymCorner();
 // Standing lamp, pendant, plants and framed landscape art.
-function plant(x,z){roundBox(x,.23,z,.47,.46,.47,.035,'#bc8a7c',3);box(x,.47,z,.40,.025,.40,'#5e4147');for(let i=0;i<7;i++){let a=i*2.39,xx=x+Math.cos(a)*.19,zz=z+Math.sin(a)*.19;ellipsoid(xx,.72+(i%3)*.09,zz,.12,.37,.095,i%2?'#779681':'#9fb393',9,6,Math.cos(a)*.65)}}plant(1.68,-3.35);plant(3.25,3.32);plant(-3.35,3.2);
+function plant(x,z){roundBox(x,.23,z,.47,.46,.47,.035,'#bc8a7c',3);box(x,.47,z,.40,.025,.40,'#5e4147');for(let i=0;i<7;i++){let a=i*2.39,xx=x+Math.cos(a)*.19,zz=z+Math.sin(a)*.19;ellipsoid(xx,.72+(i%3)*.09,zz,.12,.37,.095,i%2?'#779681':'#9fb393',9,6,Math.cos(a)*.65)}}plant(1.68,-3.35);plant(3.25,3.32);if(isAttic())plant(-2.04,3.58);else plant(-3.35,3.2);
 box(-3.68,.07,-3.35,.37,.12,.37,dark);box(-3.68,1.30,-3.35,.065,2.5,.065,'#bb9276');linenShade(-3.68,2.36,-3.35,.31,.32,'#f2cf98');if(isAttic()){
     bedsideShelves(d);
     box(.1,4.57,-.4,.028,.75,.028,'#85656b');linenShade(.1,3.93,-.4,.23,.27,'#e2c99e');
@@ -761,7 +1001,7 @@ shelfGreenery(d.shelfPlant||'Trailing ivy');
 // Bed quilting: inset seams and soft folded edge.
 if(!isAttic()){for(let j=0;j<6;j++)box(-2.64,.796,1.12+j*.28,1.62,.006,.018,'#d0ae78');roundBox(-2.64,.80,2.72,1.68,.12,.27,.055,'#e5c592',6);}
 windowLights(d.fairyLights||'Warm white');
-archedBookcase();shelfDetails();windowHerbs();plush(d.sofaFriend||'Sleepy cat',-3.46,.79,-2.71);plush(d.bedFriend||'None',-3.16,.80,1.26,.74);galleryClock();wallpaper(wall,d.wallPattern);
+archedBookcase();shelfDetails();windowHerbs();plush(d.sofaFriend||'Sleepy cat',-3.46,.79,-2.71);plush(d.bedFriend||'None',...bedToWorld([-3.16,.80,1.26]),.74);galleryClock();wallpaper(wall,d.wallPattern);
 // Wall stickers are dynamic textures.
 staticCount=verts.length/6;gl.bindBuffer(gl.ARRAY_BUFFER,gb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);verts=[];decorKey=JSON.stringify(d)+photoKey();}
 
@@ -855,12 +1095,12 @@ function sofaCat(){
 
 function gardenView(theme){
     const night=theme==='Night',sunset=theme==='Evening',morning=theme==='Morning';
-    const sky=isAttic()?atticSkyColors[theme]:night?'#586589':sunset?'#f3b395':morning?'#f9d4a9':'#b9dce1';
-    face([-12,-1,-10],[12,-1,-10],[12,7,-10],[-12,7,-10],sky,isAttic()?1:[1.12,1.12,.82,.82]);
+    const sky=night?'#586589':sunset?'#f3b395':morning?'#f9d4a9':'#b9dce1';
+    face([-12,-1,-10],[12,-1,-10],[12,7,-10],[-12,7,-10],sky,[1.12,1.12,.82,.82]);
     const sun=night?'#fff1bf':'#fff2c6';
     ellipsoid(1.45,2.55,-8.6,night?.24:.34,night?.24:.34,.035,sun,20,8);
     for(let layer=0;layer<3;layer++){
-        const z=-8.9+layer*.52, color=(night&&isAttic()?['#384c72','#293c60','#223450']:night?['#68779a','#505f81','#40546c']:['#b0c3ba','#91b0a0','#779788'])[layer];
+        const z=-8.9+layer*.52, color=(night?['#68779a','#505f81','#40546c']:['#b0c3ba','#91b0a0','#779788'])[layer];
         const height=x=>1.45-layer*.22+.27*Math.sin(x*.74+layer)+.13*Math.cos(x*1.39-layer);
         for(let i=-14;i<14;i++){const a=i*.7,b=a+.7;face([a,-.8,z],[b,-.8,z],[b,height(b),z],[a,height(a),z],color,[.88,.88,1.06,1.06]);}
     }
@@ -948,11 +1188,11 @@ float falloff(vec3 delta,float rate){
 }
 vec3 atticLight(vec3 p,vec3 sky){
     vec3 ceiling=vec3(.1,4.03,-.4), desk=vec3(3.29,1.48,-3.44);
-    vec3 reading=vec3(-3.68,2.50,-3.35), bed=vec3(-2.5,1.04,3.13);
+    vec3 reading=vec3(-3.68,2.50,-3.35), bed=vec3(-3.34,1.04,2.35);
     vec3 table=vec3(2.63,.94,-3.18), trunk=vec3(0.,.74,-.55);
     float mainLight=zones.x*(.15+.86*falloff(p-ceiling,.36));
     float task=zones.y*(.95+.58*smoothstep(-.18,.52,desk.y-p.y))*falloff(p-desk,1.75);
-    float bedside=zones.z*(falloff(p-vec3(-1.29,1.04,3.13),2.1)+falloff(p-vec3(-3.72,1.04,3.13),2.1));
+    float bedside=zones.z*(falloff(p-vec3(-3.34,1.04,3.57),2.1)+falloff(p-vec3(-3.34,1.04,1.14),2.1));
     float lamp=zones.w*1.21*falloff(p-reading,1.05);
     float strand=falloff(vec3(max(abs(p.x)-3.6,0.),p.y-min(3.28,4.68-.59*abs(p.x)),p.z+3.78),3.);
     strand+=falloff(vec3(p.x-clamp(p.x,-3.83,-.52),p.y-4.70+.59*abs(p.x),p.z-3.74),3.);
@@ -960,11 +1200,11 @@ vec3 atticLight(vec3 p,vec3 sky){
     if(p.y<.11){
         float covered=floorShadow(p,ceiling,trunk,vec2(.86,.52));
         covered=max(covered,floorShadow(p,ceiling,table,vec2(1.06,.50)));
-        covered=max(covered,floorShadow(p,ceiling,vec3(-2.64,.77,2.25),vec2(.92,1.33)));
+        covered=max(covered,floorShadow(p,ceiling,vec3(-2.46,.77,2.22),vec2(1.33,.92)));
         mainLight*=1.-.85*covered;
         task*=1.-.93*floorShadow(p,desk,table,vec2(1.06,.50));
         lamp*=1.-.87*floorShadow(p,reading,vec3(-2.65,1.,-2.81),vec2(1.17,.62));
-        bedside*=1.-.86*floorShadow(p,bed,vec3(-2.64,.70,2.25),vec2(.92,1.33));
+        bedside*=1.-.86*floorShadow(p,bed,vec3(-2.46,.70,2.22),vec2(1.33,.92));
         strand*=1.-.7*floorShadow(p,vec3(0.,3.26,-3.78),trunk,vec2(.86,.52));
     }
     // Desk lamp casts a small pool behind the laptop and books.

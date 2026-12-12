@@ -88,12 +88,12 @@ function sofaCat(){
 
 function gardenView(theme){
     const night=theme==='Night',sunset=theme==='Evening',morning=theme==='Morning';
-    const sky=isAttic()?atticSkyColors[theme]:night?'#586589':sunset?'#f3b395':morning?'#f9d4a9':'#b9dce1';
-    face([-12,-1,-10],[12,-1,-10],[12,7,-10],[-12,7,-10],sky,isAttic()?1:[1.12,1.12,.82,.82]);
+    const sky=night?'#586589':sunset?'#f3b395':morning?'#f9d4a9':'#b9dce1';
+    face([-12,-1,-10],[12,-1,-10],[12,7,-10],[-12,7,-10],sky,[1.12,1.12,.82,.82]);
     const sun=night?'#fff1bf':'#fff2c6';
     ellipsoid(1.45,2.55,-8.6,night?.24:.34,night?.24:.34,.035,sun,20,8);
     for(let layer=0;layer<3;layer++){
-        const z=-8.9+layer*.52, color=(night&&isAttic()?['#384c72','#293c60','#223450']:night?['#68779a','#505f81','#40546c']:['#b0c3ba','#91b0a0','#779788'])[layer];
+        const z=-8.9+layer*.52, color=(night?['#68779a','#505f81','#40546c']:['#b0c3ba','#91b0a0','#779788'])[layer];
         const height=x=>1.45-layer*.22+.27*Math.sin(x*.74+layer)+.13*Math.cos(x*1.39-layer);
         for(let i=-14;i<14;i++){const a=i*.7,b=a+.7;face([a,-.8,z],[b,-.8,z],[b,height(b),z],[a,height(a),z],color,[.88,.88,1.06,1.06]);}
     }

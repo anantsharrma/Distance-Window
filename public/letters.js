@@ -1,12 +1,13 @@
-const writingSurfaces=[
+function writingSurfaces(){return [
         ['Windowsill',.98,-3.73,.82,.19,1.07],['Coffee table',-.15,-.22,.53,.16,.75],
-        ['Desk',3.18,-2.80,.47,.17,.96],['Bed',-2.62,1.8,1.32,1.26,.82],
+        ['Desk',3.18,-2.80,.47,.17,.96],isAttic()?['Bed',-2.01,2.24,1.26,1.32,.82]:['Bed',-2.62,1.8,1.32,1.26,.82],
         ['Cabinet',-3.54,.36,.40,.37,1.20]
     ];
+}
 function letterLocation(x,z){
     if(Math.abs(x)>3.85||Math.abs(z)>3.85)return null;
     // Free writing surfaces, clear of laptops, mugs and pillows.
-    for(const [name,cx,cz,w,d,y] of writingSurfaces)if(Math.abs(x-cx)<=w/2&&Math.abs(z-cz)<=d/2)return {x,y,z,name};
+    for(const [name,cx,cz,w,d,y] of writingSurfaces())if(Math.abs(x-cx)<=w/2&&Math.abs(z-cz)<=d/2)return {x,y,z,name};
     if(clearFloor(x,z,.19)){
         const rug=Math.abs(x)<2 && Math.abs(z+.25)<1.75;
         return {x,y: rug ? .084 : matHeight(x,z)+.012,z,name:'Floor'};
@@ -15,6 +16,14 @@ function letterLocation(x,z){
 }
 // Keep earlier floor letters reachable without changing their saved coordinates.
 function visibleLetter(item){
+    if(isAttic()&&item.y===.82){
+        const [x,y,z]=bedToWorld([item.x,item.y,item.z]);
+        return {...item,x,y,z};
+    }
+    if(isAttic()&&item.y<.11&&item.z>.8&&item.x< -1&&!clearFloor(item.x,item.z,.12)){
+        const cell=nearestCell([item.x,0,item.z]);
+        if(cell)return {...item,x:gridCoord(cell[0]),z:gridCoord(cell[1])};
+    }
     if(item.y>=.038)return item;
     const [cx,cz,w,d]=gymRack;
     const behindRack=Math.abs(item.x-cx)<w/2+.19 && Math.abs(item.z-cz)<d/2+.19;
@@ -28,14 +37,14 @@ function drawPlaceMap(canvas){
     c.fillStyle='#dcb7b3';c.fillRect(px(-1.9),px(-1.85),3.8*scale,3.2*scale);
     c.fillStyle='#97968e';
     c.fillRect(px(gymMat.x-gymMat.width/2),px(gymMat.z-gymMat.length/2),gymMat.width*scale,gymMat.length*scale);
-    for(const [x,z,w,d] of [...obstacles,...chairObstacles]){
+    for(const [x,z,w,d] of [...roomObstacles(),...chairObstacles]){
         c.fillStyle='#b39485';c.fillRect(px(x-w/2),px(z-d/2),w*scale,d*scale);
     }
-    for(const [,cx,cz,w,d] of writingSurfaces){
+    for(const [,cx,cz,w,d] of writingSurfaces()){
         c.fillStyle='#628e7d';c.fillRect(px(cx-w/2),px(cz-d/2),w*scale,d*scale);
     }
     c.fillStyle='#573e38';c.font='15px Georgia';c.textAlign='center';
-    for(const [label,x,z] of [['Gym',gymMat.x,gymMat.z],['Window',0,-3.56],['Desk',2.65,-3.14],['Sofa',-2.65,-2.77],['Bed',-2.65,2.2],['Table',0,-.48]])c.fillText(label,px(x),px(z));
+    for(const [label,x,z] of [['Gym',gymMat.x,gymMat.z],['Window',0,-3.56],['Desk',2.65,-3.14],['Sofa',-2.65,-2.77],isAttic()?['Bed',-2.01,2.24]:['Bed',-2.65,2.2],['Table',0,-.48]])c.fillText(label,px(x),px(z));
     for(const item of state.letters||[]){const l=visibleLetter(item);c.fillStyle='#805b58';c.fillRect(px(l.x)-4,px(l.z)-3,8,6)}
 }
 
@@ -49,7 +58,7 @@ function setupPlacement(edit){
         if(!point||point.name==='Floor'){
             // The sill and desk edges are smaller than a fingertip on a phone.
             let best=point ? 0.15 : 0.30;
-            for(const [,cx,cz,w,d] of writingSurfaces){
+            for(const [,cx,cz,w,d] of writingSurfaces()){
                 const sx=clamp(cursor.x,cx-w/2+.001,cx+w/2-.001);
                 const sz=clamp(cursor.z,cz-d/2+.001,cz+d/2-.001);
                 const distance=Math.hypot(cursor.x-sx,cursor.z-sz);
@@ -57,7 +66,7 @@ function setupPlacement(edit){
             }
         }
         const target=point||cursor;
-        const occupied=point&&(state.letters||[]).some(l=>Math.hypot(l.x-point.x,l.z-point.z)<.38);
+        const occupied=point&&(state.letters||[]).some(item=>{const l=visibleLetter(item);return Math.hypot(l.x-point.x,l.z-point.z)<.38});
         edit.point=occupied?null:point;
         pin.style.left=(target.x+4)*12.5+'%';
         pin.style.top=(target.z+4)*12.5+'%';
@@ -94,7 +103,7 @@ const sameLetter=(a,b)=>a?.id===b?.id && a?.sender===b?.sender;
 function holdingLetter(item){return delivery?.held && sameLetter(item,delivery.item)}
 function letterButtons(){
     return '<div class="divider"></div><button id="writeLetter" class="wide">Write a letter</button>'+
-        (state.letters||[]).map((l,i)=>'<button class="wide" data-letter="'+i+'">✉ Letter from '+esc(state.avatars[l.sender].name)+' · '+esc(letterLocation(l.x,l.z)?.name||'Room')+' · '+esc(new Date(l.created).toLocaleDateString())+'</button>').join('');
+        (state.letters||[]).map((l,i)=>'<button class="wide" data-letter="'+i+'">✉ Letter from '+esc(state.avatars[l.sender].name)+' · '+esc((l.y===.82?'Bed':letterLocation(l.x,l.z)?.name)||'Room')+' · '+esc(new Date(l.created).toLocaleDateString())+'</button>').join('');
 }
 function wireLetterButtons(el){
     const write=el.querySelector('#writeLetter');
@@ -138,7 +147,9 @@ function composeLetter(){
         edit.busy=true;$('sealLetter').disabled=true;$('letterText').readOnly=true;
         if(edit.text!==text){edit.id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');edit.text=text}
         try{
-            const meta={id:edit.id,x:edit.point.x,y:edit.point.y,z:edit.point.z};
+            const position=[edit.point.x,edit.point.y,edit.point.z];
+            const [x,y,z]=edit.point.name==='Bed'?worldToBed(position):position;
+            const meta={id:edit.id,x,y,z};
             let item;
             if(sync){
                 const encoder=new TextEncoder(), buffer=new Uint8Array(32768);

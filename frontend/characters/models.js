@@ -20,7 +20,15 @@ function createCharacterRenderer(gl){
             float s=sin(angles.z),c=cos(angles.z);
             return vec3(c*v.x-s*v.y,s*v.x+c*v.y,v.z);
         }
-        vec3 world(vec3 v){return rx(ry(v,yawSC),tiltSC);}
+        vec3 world(vec3 v){
+            vec3 facing=ry(v,yawSC);
+            if(attic>.5 && tiltSC.x>0.){
+                // Rotate around the mattress width (world Z), keeping the head west.
+                return vec3(facing.x*tiltSC.y-facing.y*tiltSC.x,
+                            facing.x*tiltSC.x+facing.y*tiltSC.y,facing.z);
+            }
+            return rx(facing,tiltSC);
+        }
         void main(){
             vec3 p=root+scale*world(center+local(point*radii));
             vec3 n=normalize(world(local(normal/radii)));

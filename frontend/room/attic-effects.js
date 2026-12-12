@@ -1,21 +1,20 @@
 // Keep the roof sky independent of indoor lighting, just like the garden.
-let skyBuffer=null,skyKey='',skyCount=0;
+let skyBuffer=null;
 function drawAtticSky(theme){
     if(!isAttic()){
-        if(skyBuffer){gl.deleteBuffer(skyBuffer);skyBuffer=null;skyKey=''}
+        canvasSkies=null;
+        if(skyRenderer){
+            gl.deleteProgram(skyRenderer.shader);gl.deleteTexture(skyRenderer.texture);skyRenderer=null;
+        }
+        if(skyBuffer){gl.deleteBuffer(skyBuffer);skyBuffer=null}
         return;
     }
-    const key=theme+state.decor?.nightSky;
-    if(key!==skyKey){
+    if(!soft){
         skyBuffer??=gl.createBuffer();
-        verts=[];baked=false;
-        atticSky(decor(),theme);
-        skyCount=verts.length/6;
-        gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
-        verts=[];skyKey=key;
+        renderSky(theme);return;
     }
-    drawGeo(skyBuffer,skyCount,[1,1,1],theme);
+    drawCanvasSky(theme);
+
 }
 
 // Register exact centres as we build each string. All bulbs share one draw call.
@@ -25,8 +24,8 @@ const atticFixtures=[
     {key:'main',point:[.1,4.04,-.40],radius:.31,color:'#ffda96'},
     {key:'reading',point:[-3.68,2.50,-3.35],radius:.37,color:'#ffd08a'},
     {key:'desk',point:[3.29,1.48,-3.44],radius:.26,color:'#ffdc9a'},
-    {key:'bedside',point:[-1.29,1.04,3.13],radius:.19,color:'#ffc779'},
-    {key:'bedside',point:[-3.72,1.04,3.13],radius:.19,color:'#ffc779'}
+    {key:'bedside',point:[-3.34,1.04,3.57],radius:.19,color:'#ffc779'},
+    {key:'bedside',point:[-3.34,1.04,1.14],radius:.19,color:'#ffc779'}
 ];
 function updateBloom(){
     const key=Object.keys(lightLabels).map(k=>+lightOn(k)).join('')+state.decor?.lanterns;
@@ -113,7 +112,7 @@ function canvasAtticLight([x,y,z],base,theme){
         const [a,b,c]=f.point;
         const main=f.key==='main';
         const shade=y<.11&&((main&&Math.abs(x)<1.05&&Math.abs(z+.55)<.65)||
-            (f.key==='desk'&&x>1.4&&z< -2.55)||(f.key==='bedside'&&x< -1.6&&z>1));
+            (f.key==='desk'&&x>1.4&&z< -2.55)||(f.key==='bedside'&&x< -1.1&&z>1.28&&z<3.16));
         warm+=(shade?.12:1)/ (1+(main?.34:1.55)*((x-a)**2+(y-b)**2+(z-c)**2));
     }
     if(lightOn('fairy'))warm+=.6/(1+2*((y-3.1)**2+Math.min((z+3.78)**2,x<0?(z-3.74)**2:80,z>0?(x+3.76)**2:80)));

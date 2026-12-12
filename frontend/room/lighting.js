@@ -18,11 +18,11 @@ float falloff(vec3 delta,float rate){
 }
 vec3 atticLight(vec3 p,vec3 sky){
     vec3 ceiling=vec3(.1,4.03,-.4), desk=vec3(3.29,1.48,-3.44);
-    vec3 reading=vec3(-3.68,2.50,-3.35), bed=vec3(-2.5,1.04,3.13);
+    vec3 reading=vec3(-3.68,2.50,-3.35), bed=vec3(-3.34,1.04,2.35);
     vec3 table=vec3(2.63,.94,-3.18), trunk=vec3(0.,.74,-.55);
     float mainLight=zones.x*(.15+.86*falloff(p-ceiling,.36));
     float task=zones.y*(.95+.58*smoothstep(-.18,.52,desk.y-p.y))*falloff(p-desk,1.75);
-    float bedside=zones.z*(falloff(p-vec3(-1.29,1.04,3.13),2.1)+falloff(p-vec3(-3.72,1.04,3.13),2.1));
+    float bedside=zones.z*(falloff(p-vec3(-3.34,1.04,3.57),2.1)+falloff(p-vec3(-3.34,1.04,1.14),2.1));
     float lamp=zones.w*1.21*falloff(p-reading,1.05);
     float strand=falloff(vec3(max(abs(p.x)-3.6,0.),p.y-min(3.28,4.68-.59*abs(p.x)),p.z+3.78),3.);
     strand+=falloff(vec3(p.x-clamp(p.x,-3.83,-.52),p.y-4.70+.59*abs(p.x),p.z-3.74),3.);
@@ -30,11 +30,11 @@ vec3 atticLight(vec3 p,vec3 sky){
     if(p.y<.11){
         float covered=floorShadow(p,ceiling,trunk,vec2(.86,.52));
         covered=max(covered,floorShadow(p,ceiling,table,vec2(1.06,.50)));
-        covered=max(covered,floorShadow(p,ceiling,vec3(-2.64,.77,2.25),vec2(.92,1.33)));
+        covered=max(covered,floorShadow(p,ceiling,vec3(-2.46,.77,2.22),vec2(1.33,.92)));
         mainLight*=1.-.85*covered;
         task*=1.-.93*floorShadow(p,desk,table,vec2(1.06,.50));
         lamp*=1.-.87*floorShadow(p,reading,vec3(-2.65,1.,-2.81),vec2(1.17,.62));
-        bedside*=1.-.86*floorShadow(p,bed,vec3(-2.64,.70,2.25),vec2(.92,1.33));
+        bedside*=1.-.86*floorShadow(p,bed,vec3(-2.46,.70,2.22),vec2(1.33,.92));
         strand*=1.-.7*floorShadow(p,vec3(0.,3.26,-3.78),trunk,vec2(.86,.52));
     }
     // Desk lamp casts a small pool behind the laptop and books.

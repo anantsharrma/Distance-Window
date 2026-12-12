@@ -14,60 +14,6 @@ function atticBeam(a,b,width,depth,color){
     for(let i=0;i<4;i++){const j=(i+1)%4;face(lo[i],lo[j],hi[j],hi[i],color,[.78,.94,1,.86][i])}
     face(...lo,color,.86);face(...hi,color,.9);
 }
-const atticSkyColors={Night:'#273968',Evening:'#e9a48e',Morning:'#f8cfa7',Day:'#a5d2e8'};
-function atticSky(d,theme){
-    const base=rgb(atticSkyColors[theme]),night=theme==='Night';
-    const {left,right,near,far}=skyOpening;
-    const point=(u,v,offset=.12)=>{
-        const x=left+(right-left)*u;
-        return [x,roofY(x)+offset,near+(far-near)*v];
-    };
-    const hash=n=>{const a=Math.sin(n*127.1+71.8)*43758.545;return a-Math.floor(a)};
-    const mist=(u,v)=>Math.exp(-Math.pow((v-.22-.48*u+.09*Math.sin(u*7))/.19,2));
-    // A band of starlight breaks into cooler dust lanes across the roof glass.
-    function noise(x,y){
-        const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j;
-        const u=f*f*(3-2*f),v=g*g*(3-2*g),at=(a,b)=>hash(a*23+b*317);
-        return (1-v)*((1-u)*at(i,j)+u*at(i+1,j))+v*((1-u)*at(i,j+1)+u*at(i+1,j+1));
-    }
-    function skyVertex(u,v){
-        const cloud=.49*noise(u*9,v*10)+.28*noise(u*22,v*25)+.16*noise(u*48,v*51)+.07*noise(u*96,v*99);
-        const glow=mist(u,v)*Math.max(0,(cloud-.25)*1.6);
-        const haze=night ? glow*.63 : .07*(cloud-.45);
-        return [...point(u,v),...base.map((value,i)=>value+haze*[.91,.89,1][i])];
-    }
-    const nx=soft?24:58,nz=soft?20:46;
-    let previous=Array.from({length:nz+1},(_,j)=>skyVertex(0,j/nz));
-    for(let i=1;i<=nx;i++){
-        const next=Array.from({length:nz+1},(_,j)=>skyVertex(i/nx,j/nz));
-        for(let j=0;j<nz;j++)verts.push(...previous[j],...next[j],...next[j+1],...previous[j],...next[j+1],...previous[j+1]);
-        previous=next;
-    }
-    if(!night)return;
-    function star(u,v,r,c){
-        const p=(x,y)=>point(x,y,.10);
-        face(p(u-r,v),p(u,v-r*1.5),p(u+r,v),p(u,v+r*1.5),c,1);
-    }
-    for(let i=0;i<820;i++){
-        const u=.012+.976*hash(i*3),v=.012+.976*hash(i*3+1),size=hash(i*3+2);
-        if(size<.46&&mist(u,v)<.3)continue;
-        star(u,v,.0011+.0024*size**4,i%5?'#d7e7fc':'#ffe7b7');
-        if(i%47===0)star(u,v,.006,'#fff3d5');
-    }
-    if(d.nightSky==='Constellations'){
-        const points=[[.16,.31],[.27,.44],[.39,.37],[.46,.48],[.62,.54],[.68,.70],[.77,.72]];
-        points.forEach(([u,v],i)=>{
-            if(i)atticBeam(point(...points[i-1],.09),point(u,v,.09),.006,.006,'#9eb6d3');
-            star(u,v,.009,'#fff4d8');
-        });
-    }else if(d.nightSky==='Crescent moon'){
-        for(let i=0;i<32;i++){
-            const edge=(j,inner)=>{const a=(j/32-.5)*Math.PI;
-                return point(.66+Math.cos(a)*(inner?.014:.054),.69+.067*Math.sin(a),.087)};
-            face(edge(i,false),edge(i+1,false),edge(i+1,true),edge(i,true),'#ffe7b3',1);
-        }
-    }
-}
 function atticRoof(d){
     const {left,right,near,far}=skyOpening;
     const roof=(x,z,offset=0)=>[x,roofY(x)+offset,z];
@@ -146,7 +92,12 @@ function atticShell(d){
     atticGarden(d.loftFlowers||'Wisteria',3.61);
     atticGarden(d.loftFlowers||'Wisteria',-3.70);
 }
+// The apartment bed is the coordinate system for poses, bedding and saved letters.
+// In the attic its long axis follows the skylight mullion toward the west wall.
+function bedToWorld([x,y,z]){return isAttic()?[-z-.21,y,x+4.86]:[x,y,z]}
+function worldToBed([x,y,z]){return isAttic()?[z-4.86,y,-x-.21]:[x,y,z]}
 function atticBed(d){
+    const first=verts.length;
     const quilt=atticQuilt(d);
     roundBox(-2.64,.31,2.25,1.83,.36,2.66,.07,'#a57755');
     roundBox(-2.64,.56,2.25,1.72,.28,2.56,.12,'#efdec7');
@@ -159,14 +110,22 @@ function atticBed(d){
     for(let j=0;j<6;j++)box(-2.64,.808,1.18+j*.265,1.58,.006,.013,mix(quilt,'#fff0d0',.35));
     roundBox(-1.35,.42,3.05,.65,.75,.64,.065,'#a97d5e');
     box(-1.35,.61,2.72,.5,.14,.025,'#bd9874');ellipsoid(-1.35,.62,2.69,.038,.027,.026,'#d7af74');
+    for(let j=first;j<verts.length;j+=6){
+        const x=verts[j];
+        verts[j]=-verts[j+2]-.21;
+        verts[j+2]=x+4.86;
+    }
+    roundBox(-3.83,.81,2.22,.12,.98,1.87,.056,'#895c43');
+    roundBox(-3.758,1.00,2.22,.09,.49,1.69,.044,'#c99468');
     const color={'Blush glass':'#efb8b3','Moonstone':'#cfdbef'}[d.lanterns]||'#ffe0a0';
-    for(const x of [-1.29,-3.72]){
-        if(x< -3)box(x,.77,3.13,.40,.09,.40,'#a97d5e');
-        box(x,.85,3.13,.21,.085,.21,'#8d694a');
-        ellipsoid(x,1.04,3.13,.142,.183,.142,color,20,10);
-        box(x,1.23,3.13,.15,.055,.15,'#b58c62');
-        for(const k of [-1,1])atticBeam([x+k*.087,.90,3.205],[x+k*.076,1.18,3.205],.013,.013,'#a37e52');
-        ellipsoid(x,1.225,3.13,.121,.045,.121,'#9e7b56',16,5);
+    for(const z of [1.14,3.57]){
+        const x=-3.34;
+        if(z<2)box(x,.77,z,.40,.09,.40,'#a97d5e');
+        box(x,.85,z,.21,.085,.21,'#8d694a');
+        ellipsoid(x,1.04,z,.142,.183,.142,color,20,10);
+        box(x,1.23,z,.15,.055,.15,'#b58c62');
+        for(const k of [-1,1])atticBeam([x+k*.087,.90,z+.075],[x+k*.076,1.18,z+.075],.013,.013,'#a37e52');
+        ellipsoid(x,1.225,z,.121,.045,.121,'#9e7b56',16,5);
     }
 }
 

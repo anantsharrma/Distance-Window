@@ -3,7 +3,7 @@ const sameLetter=(a,b)=>a?.id===b?.id && a?.sender===b?.sender;
 function holdingLetter(item){return delivery?.held && sameLetter(item,delivery.item)}
 function letterButtons(){
     return '<div class="divider"></div><button id="writeLetter" class="wide">Write a letter</button>'+
-        (state.letters||[]).map((l,i)=>'<button class="wide" data-letter="'+i+'">✉ Letter from '+esc(state.avatars[l.sender].name)+' · '+esc(letterLocation(l.x,l.z)?.name||'Room')+' · '+esc(new Date(l.created).toLocaleDateString())+'</button>').join('');
+        (state.letters||[]).map((l,i)=>'<button class="wide" data-letter="'+i+'">✉ Letter from '+esc(state.avatars[l.sender].name)+' · '+esc((l.y===.82?'Bed':letterLocation(l.x,l.z)?.name)||'Room')+' · '+esc(new Date(l.created).toLocaleDateString())+'</button>').join('');
 }
 function wireLetterButtons(el){
     const write=el.querySelector('#writeLetter');
@@ -47,7 +47,9 @@ function composeLetter(){
         edit.busy=true;$('sealLetter').disabled=true;$('letterText').readOnly=true;
         if(edit.text!==text){edit.id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');edit.text=text}
         try{
-            const meta={id:edit.id,x:edit.point.x,y:edit.point.y,z:edit.point.z};
+            const position=[edit.point.x,edit.point.y,edit.point.z];
+            const [x,y,z]=edit.point.name==='Bed'?worldToBed(position):position;
+            const meta={id:edit.id,x,y,z};
             let item;
             if(sync){
                 const encoder=new TextEncoder(), buffer=new Uint8Array(32768);
