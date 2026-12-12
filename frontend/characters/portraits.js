@@ -5,7 +5,7 @@ function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
  const W=ctx.canvas.width,H=ctx.canvas.height;ctx.clearRect(0,0,W,H);ctx.save();ctx.scale(W/128,H/128);ctx.imageSmoothingEnabled=false;
  const ink=mix(a.hair,'#30232f',.65), hair=a.hair, skin=a.skin, shirt=a.shirt,pants=a.pants;
  const hs=mix(hair,'#e8b2aa',.32),hh=mix(hair,'#f0c6b5',.48),hd=shadeColor(hair,.62),ss=mix(skin,'#ffe7cc',.50),sd=mix(skin,'#a85d72',.32),sh=mix(shirt,'#ffebd7',.30),sl=shadeColor(shirt,.70),ph=mix(pants,'#d5b7cc',.24),pd=shadeColor(pants,.68);
- const walking=anim==='walk', seated=['read','write','type','sit','rest'].includes(anim), sit=seated?pose:0, asleep=['sleep','cuddle'].includes(anim), hug=anim==='hug', kiss=anim==='kiss', cuddle=anim==='cuddle', hold=anim==='hold', t=phase||frame*.52;
+ const walking=anim==='walk', seated=['read','write','type','sit','rest','eat'].includes(anim), sit=seated?pose:0, asleep=['sleep','cuddle'].includes(anim), hug=anim==='hug', kiss=anim==='kiss', cuddle=anim==='cuddle', hold=anim==='hold', t=phase||frame*.52;
  const step=walking?Math.sin(t):0,bob=walking?(1-Math.cos(2*t))*1.05:anim==='dance'?Math.sin(t)*2.3:Math.sin(t*.45)*.65;
  const poly=(pts,c)=>{ctx.fillStyle=c;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(Math.round(x),Math.round(y)):ctx.moveTo(Math.round(x),Math.round(y)));ctx.closePath();ctx.fill()};
  const r=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
@@ -17,7 +17,8 @@ function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
 
  // Legs bend into a real seated silhouette, with knees out and slippers forward.
  for(let i=0;i<2;i++){let k=i?1:-1,x=64+k*9,dx=step*k*8,dy=step*k*2;
-  let knee=[x+dx+k*sit*6,101+sit*4+dy],foot=[x+dx+k*sit*9,119-sit*2+dy];
+  const forward=profile?18:k*8;
+  let knee=[x+dx+forward*sit,101-sit*5+dy],foot=[x+dx+(forward+k*3)*sit,119-sit*2+dy];
   line([[x,88+sit*7],knee,foot],ink,17);line([[x,88+sit*7],knee,foot],pants,13);line([[x-3,91+sit*7],[knee[0]-3,knee[1]],[foot[0]-3,foot[1]-3]],ph,3);line([[knee[0]+5,knee[1]],[foot[0]+5,foot[1]-2]],pd,2);
   let fx=foot[0],fy=foot[1];poly([[fx-9,fy-4],[fx+6,fy-4],[fx+10,fy],[fx+10,fy+5],[fx-10,fy+5],[fx-11,fy]],ink);poly([[fx-8,fy-3],[fx+5,fy-3],[fx+8,fy],[fx+8,fy+3],[fx-9,fy+3],[fx-9,fy]],'#edd6c7');r(fx-7,fy+2,15,2,'#b89499');r(fx-4,fy-2,3,2,'#fff0dd');}
  const bodyY=sit*7;ctx.translate(0,bodyY);
@@ -42,9 +43,10 @@ function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
  if(anim==='wave'&&i===1){elbow=[89,71];hand=[95+Math.sin(t*1.3)*5,56+Math.cos(t)*3];}
  if(anim==='gym'||anim==='dance'){elbow=[64+k*27,76-Math.sin(t)*6];hand=[64+k*32,70-Math.sin(t)*10];}
  if(hug||kiss||hold||cuddle){let inward=i===1;if(inward){let target=hug?[113,72]:kiss?[105,61]:cuddle?[105,77]:[100,89];elbow=[89+pose*8,82-pose*9];hand=[lerp(hand[0],target[0],pose),lerp(hand[1],target[1],pose)];}else if(hug||kiss||cuddle){elbow=[42+pose*19,82-pose*5];hand=[lerp(hand[0],102,pose),lerp(hand[1],hug?84:kiss?77:91,pose)];}}
- if(['heart','eat'].includes(anim)){elbow=[64+k*22,82];hand=[64+k*9,78+Math.sin(t)*1.5];}
+ if(anim==='eat'){const bite=mealLift(t);elbow=[64+k*21,82-(i?bite*8:0)];hand=i?[76-4*bite,75-18*bite]:[52,81] }
+ if(anim==='heart'){elbow=[64+k*22,82];hand=[64+k*9,78+Math.sin(t)*1.5];}
  line([shoulder,elbow,hand],ink,15);line([shoulder,elbow,hand],shirt,11);line([[shoulder[0]-2,shoulder[1]],[elbow[0]-2,elbow[1]],[hand[0]-2,hand[1]-1]],sh,2);if(look.outfit==='Fitted tee')line([elbow,hand],skin,8);ellipse(hand[0],hand[1],6,5,ink);ellipse(hand[0],hand[1]-1,4.5,4,skin);r(hand[0]-2,hand[1]-3,3,2,ss);
- if(anim==='gym'){r(hand[0]-9,hand[1]-4,18,8,'#5e526a');r(hand[0]-10,hand[1]-7,5,14,'#81728c');r(hand[0]+5,hand[1]-7,5,14,'#81728c');}}
+ if(anim==='gym'&&pose>.25){r(hand[0]-9,hand[1]-4,18,8,'#5e526a');r(hand[0]-10,hand[1]-7,5,14,'#81728c');r(hand[0]+5,hand[1]-7,5,14,'#81728c');}}
  // A larger anime-inspired head: rounded silhouette, layered highlights, ears and lashes.
  let hy=asleep?1:0;let lean=(hug||kiss||cuddle)?pose*(kiss?9:hug?5:4):0;ctx.translate(lean,hy);if(lean){ctx.translate(64,43);ctx.rotate((kiss?.13:hug?.09:.06)*pose);ctx.translate(-64,-43)}
  poly([[45,8],[78,7],[91,14],[100,27],[102,43],[95,56],[83,64],[49,64],[36,57],[27,45],[28,27],[35,15]],ink);
@@ -63,7 +65,12 @@ function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
  if(look.outfit==='Academy jacket'){poly([[50,64],[62,71],[60,81]],sh);poly([[76,64],[66,71],[68,81]],sh)}
  if(lean){ctx.translate(64,43);ctx.rotate(-(kiss?.13:hug?.09:.06)*pose);ctx.translate(-64,-43)}ctx.translate(-lean,-hy);if(anim==='rest'&&pose>.3&&!back){r(59,68,10,17,ink);r(60,70,8,12,'#b9a7cb');r(61,72+Math.round((Math.sin(t)+1)*2),5,3,'#f1d6b7')}
  if(anim==='pickup'&&delivery?.elapsed>=.95){poly([[51,75],[79,75],[79,90],[51,90]],'#a26d60');poly([[52,76],[78,76],[78,89],[52,89]],'#ffedcb');poly([[52,76],[65,85],[78,76]],'#e1c19f');ellipse(65,84,3,3,'#ae4f64');}
- if(anim==='eat'){r(57,75,16,15,ink);r(59,76,12,12,'#f1d3bb');r(72,79,5,7,'#d9b1a1');r(62,81,6,5,'#d78392');}
+ if(anim==='eat'&&pose>.68&&!back){
+    const bite=mealLift(t),tipX=66-3*bite,tipY=75-18*bite;
+    ellipse(60,81,13,8,'#78aaa1');ellipse(60,77,13,4,'#f5e1c5');
+    ellipse(54,76,3,2,'#d59255');ellipse(62,77,3,2,'#83a35d');
+    line([[76-4*bite,tipY],[tipX,tipY]],'#c5c1b5',3);ellipse(tipX,tipY,4,2,'#ede0c7');
+ }
  if(asleep&&!cuddle&&pose>.48){let f=ease(clamp((pose-.48)/.52,0,1)),y=124-47*f;poly([[39,y],[88,y],[93,117],[87,124],[41,124],[35,118]],'#635879');poly([[42,y+2],[85,y+2],[89,117],[85,121],[43,121],[39,117]],'#a59ac1');for(let j=0;j<5;j++)r(43+j*9,y+4,1,Math.max(0,116-y),'#c1b3d5');line([[42,y+3],[85,y+3]],'#e2c8d8',3);}
  if(anim==='heart'){poly([[51,78],[55,73],[64,77],[73,73],[78,78],[77,85],[64,96],[51,85]],'#bd5874');poly([[54,78],[58,76],[64,80],[73,76],[75,80],[64,91],[54,83]],'#ee95a3');}
  ctx.restore();

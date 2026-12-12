@@ -2,6 +2,7 @@ function rugHeight(x,z){
     const radius=Math.hypot(x/2.02,(z+.25)/1.74);
     return .074*ease(clamp((1.04-radius)/.08,0,1));
 }
+function floorHeight(x,z){return Math.max(rugHeight(x,z),matHeight(x,z))}
 function actorScale(i){return avatarHeights[avatarAppearance(state.avatars[i],i).stature]}
 function bedDestination(slot,cuddling){
     const scale=actorScale(slot);
@@ -51,6 +52,10 @@ function drawBedQuilts(){
     quiltKey=key;quiltVertices=verts.slice(first);
 }
 
+function mealLift(t){
+    // Pause at the bowl and at the mouth, with a longer beat to chew.
+    return ease(clamp((.5-.5*Math.cos(t*.72)-.1)/.76,0,1));
+}
 function gestureArms(anim,k,b,chest,sway,t,index){
     const side=index===0?1:-1;
     if(anim==='hug')return [[sway+k*(b.shoulder+.052),chest+(k>0?.054:-.04),.17],[-.09+k*.118,chest+(k>0?.094+.016*Math.sin(t*.95):-.023),.32]];
@@ -66,8 +71,10 @@ function gestureArms(anim,k,b,chest,sway,t,index){
         return [[sway+k*(b.shoulder+.018),chest-.078,.014],[sway+k*(b.shoulder+.02),chest-.204+.246*curl,.077+.108*Math.sin(Math.PI*curl)]];
     }
     if(anim==='eat'){
-        const sip=.5-.5*Math.cos(t*.76);
-        return [[k*.183,chest-.075+.054*sip,.108],[k*.078,chest-.055+.236*sip,.184-.022*sip]];
+        const bite=mealLift(t);
+        if(k<0)return [[sway-.18,chest-.104,.083],[sway-.094,chest-.082,.235]];
+        return [[sway+.194,chest-.075+.096*bite,.122],
+                [sway+.091-.019*bite,chest+.007+.167*bite,.264-.062*bite]];
     }
     if(anim==='heart')return [[k*.19,chest-.10,.084],[k*.077,chest-.049,.171]];
     if(anim==='music'&&k===1)return [[.22,chest+.024,.062],[.152,chest+.22,.040]];
@@ -78,7 +85,7 @@ function gestureArms(anim,k,b,chest,sway,t,index){
     return null;
 }
 
-function drawActivityItem(anim,hands,add,oval,t){
+function drawActivityItem(anim,hands,add,oval,t,index){
     const [left,right]=hands,mid=left.map((v,i)=>(v+right[i])*.5);
     const [x,y,z]=mid;
     if(anim==='heart'){
@@ -88,16 +95,25 @@ function drawActivityItem(anim,hands,add,oval,t){
         for(const [hx,hy,hz] of hands){
             oval(hx,hy,hz,.106,.014,.014,'#ddd3c5');
             for(const k of [-1,1]){
-                oval(hx+k*.081,hy,hz,.027,.065,.065,'#787392');
+                oval(hx+k*.081,hy,hz,.027,.065,.065,plateColors[index]);
                 oval(hx+k*.102,hy,hz,.014,.050,.050,'#c0acb3');
             }
         }
     }else if(anim==='eat'){
-        add('cup',x,y+.021,z+.018,.067,.059,.060,'#d9a48e');
-        oval(x,y+.076,z+.018,.059,.006,.052,'#815340');
-        for(let j=0;j<9;j++){
-            const a=j*Math.PI/8;oval(x+.058+.034*Math.sin(a),y+.024+.032*Math.cos(a),z+.018,.011,.012,.009,'#d9a48e');
+        const [lx,ly,lz]=left,[rx,ry,rz]=right;
+        const bowlX=lx+.060,bowlY=ly+.036;
+        add('cup',bowlX,bowlY,lz,.103,.047,.095,'#76aaa3');
+        oval(bowlX,bowlY+.048,lz,.104,.008,.096,'#f6dcad');
+        oval(bowlX,bowlY+.052,lz,.092,.015,.082,'#eee4ce');
+        for(let i=0;i<7;i++){
+            const a=2.4*i;
+            oval(bowlX+.054*Math.sin(a),bowlY+.066,lz+.048*Math.cos(a),.015,.012,.015,i%2?'#89a568':'#e49758');
         }
+        const bite=mealLift(t);
+        const tip=[rx-.067,ry+.001+.018*bite,rz-.032];
+        oval(rx-.025,ry+.008*bite,rz-.012,.054,.006,.006,'#d3c8be',0,-.25*bite,-.44);
+        oval(...tip,.026,.009,.020,'#d3c8be');
+        if(Math.sin(t*.72)>0&&bite<.97)oval(tip[0],tip[1]+.010,tip[2],.019,.012,.016,'#f4dab2');
     }else if(anim==='write'){
         const [rx,ry,rz]=right;
         oval(rx+.012,ry+.018,rz,.006,.050,.006,'#a47848',.22,-.43);

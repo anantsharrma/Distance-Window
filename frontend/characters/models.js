@@ -74,13 +74,14 @@ function createCharacterRenderer(gl){
         const gestureName=walk&&m.goal?.anim==='heart'?'heart':anim;
         const gestureWeight=gestureName!==anim?1:pose;
         const asleep=['sleep','cuddle'].includes(anim);
-        const seated=['read','type','write','sit','rest'].includes(anim)?pose:0,step=walk?Math.sin(t):dance?.58*Math.sin(t):0;
+        const seated=['read','type','write','sit','rest','eat'].includes(anim)?pose:0,step=walk?Math.sin(t):dance?.58*Math.sin(t):0;
         const pickup=anim==='pickup'&&delivery?ease(clamp((delivery.elapsed-.15)/.72,0,1)):0;
         const stoop=anim==='pickup'?.16*(1-pickup):0;
         const breath=.006*Math.sin(t*.82+index),sway=walk?.014*Math.cos(t):dance?.064*Math.sin(t):anim==='rest'?.017*Math.sin(t*.39):.004*Math.sin(t*.6);
         const contact=['kiss','hug'].includes(anim)?pose:0;
         const heightMatch=contact*(actorScale(1-index)/avatarHeights[look.stature]-1)*.51;
-        const hips=.558+heightMatch+.021*step*step+(dance?.026*Math.sin(t*2):0)-stoop-(m.p[1]>.25?.29:.052)*seated;
+        const lounge=Boolean(m.goal?.lounge);
+        const hips=.558+heightMatch+.021*step*step+(dance?.026*Math.sin(t*2):0)-stoop-(lounge?.29:.052)*seated;
         const hem=hips-.01,chest=hips+.255,shoulderY=hips+.325+breath;
         const skin=a.skin,hair=a.hair,shirt=a.shirt,pants=a.pants;
         const trim=mix(shirt,'#ffeece',.23),shadow=mix(pants,'#342b3a',.20);
@@ -91,8 +92,10 @@ function createCharacterRenderer(gl){
             const stride=k*step,raise=(walk?.094:dance?.106:0)*Math.max(0,Math.cos(t)*k);
             const x=k*b.hip*.49,footX=x+(dance?k*.028+.047*Math.sin(t)*raise/.106:0);
             const hip=[sway+x,hips,0],knee=[x,hips-.229+.19*seated+.042*Math.max(0,stride)+raise*.28,.022+.092*stride+.205*seated+stoop*.57];
-            const sole=.018+raise-Math.max(0,m.p[1])*seated/avatarHeights[look.stature];
-            const ankle=[footX,sole+.077,.175*stride+.16*seated-stoop*.19];
+            // The lounge cushions are high enough to let the feet swing clear of the floor.
+            const swing=lounge?.032*Math.sin(t*.83+k)*seated:0;
+            const sole=.018+raise-(lounge?.078:Math.max(0,m.p[1])/avatarHeights[look.stature])*seated;
+            const ankle=[footX,sole+.077,.175*stride+(lounge?.261:.16)*seated+swing-stoop*.19];
             limb('upperLimb',hip,knee,b.leg*1.16,b.leg*1.24,pants);
             limb('lowerLimb',knee,ankle,b.leg*.86,b.leg*.87,pants);
             if(asleep){
@@ -134,11 +137,12 @@ function createCharacterRenderer(gl){
             oval(...hand,.032,.043,.027,skin);
             oval(hand[0]-k*.022,hand[1]+.005,hand[2]+.015,.014,.026,.014,skin,0,-k*.27);
         }
-        if(anim!=='pickup'||delivery?.elapsed>=.95)drawActivityItem(gestureName,hands,add,oval,t);
+        const carrying=anim==='pickup'?delivery?.elapsed>=.95:anim==='gym'?pose>.25:!lounge||pose>.68;
+        if(carrying)drawActivityItem(gestureName,hands,add,oval,t,index);
         const hy=shoulderY+.207+breath,hx=sway*.72+(anim==='hug'?.086*contact:0);
         const hz=.016+stoop*.76+(anim==='kiss'?.024*contact:0)+(asleep?.048*pose:0);
         const roll=walk?.045*Math.cos(t):dance?.095*Math.sin(t):anim==='kiss'?(index?-.18:.18)*contact:anim==='music'?.077*Math.sin(t):.019*Math.sin(t*.65+index);
-        const pitch=seated*(anim==='rest'?.20:.12)+stoop*.75-(anim==='kiss'?.13*contact:0)+(anim==='reflect'?.17:anim==='heart'?.10:0)+.018*Math.sin(t*.78);
+        const pitch=seated*(anim==='rest'?.26:anim==='eat'?.23-.17*mealLift(t):.12)+stoop*.75-(anim==='kiss'?.13*contact:0)+(anim==='reflect'?.17:anim==='heart'?.10:0)+.018*Math.sin(t*.78);
         function head(shape,x,y,z,w,h,d,paint,ax=0,az=0,ay=0){
             const yy=y*Math.cos(pitch)-z*Math.sin(pitch),zz=z*Math.cos(pitch)+y*Math.sin(pitch);
             add(shape,hx+x*Math.cos(roll)-yy*Math.sin(roll),hy+x*Math.sin(roll)+yy*Math.cos(roll),hz+zz,w,h,d,paint,ax+pitch,az+roll,ay);
@@ -187,7 +191,7 @@ function createCharacterRenderer(gl){
             if(face)gl.deleteTexture(face.texture);
             face={key:faceKey,texture:animeFaceTexture(gl,{eyes:look.eyes,hair})};faces.set(index,face);
         }
-        const ground=studioCamera?0:rugHeight(m.p[0],m.p[2])*clamp(1-5*m.p[1],0,1);
+        const ground=studioCamera?0:floorHeight(m.p[0],m.p[2])*clamp(1-5*m.p[1],0,1);
         const heading=m.heading+(asleep?(Math.PI+(anim==='cuddle'?(index?-.60:.60):.1))*pose:0);
         gl.useProgram(model);bindRoomLights(model,theme,gl);
         gl.uniformMatrix4fv(loc.camera,false,studioCamera||vp);gl.uniform3fv(loc.light,light);

@@ -94,5 +94,9 @@ function drawKeepsakes(){
             verts[j+2]=gz+(verts[j+2]-gz)*scale;
         }
     });
-    for(const item of state.letters||[])if(!holdingLetter(item))envelopeMesh(item.x,item.y,item.z);
+    for(const item of state.letters||[]){
+        if(holdingLetter(item))continue;
+        const {x,y,z}=visibleLetter(item);
+        envelopeMesh(x,y,z);
+    }
 }

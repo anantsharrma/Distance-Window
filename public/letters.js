@@ -7,13 +7,27 @@ function letterLocation(x,z){
     if(Math.abs(x)>3.85||Math.abs(z)>3.85)return null;
     // Free writing surfaces, clear of laptops, mugs and pillows.
     for(const [name,cx,cz,w,d,y] of writingSurfaces)if(Math.abs(x-cx)<=w/2&&Math.abs(z-cz)<=d/2)return {x,y,z,name};
-    if(clearFloor(x,z,.19))return {x,y:Math.abs(x)<2&&Math.abs(z+.25)<1.75?.084:.012,z,name:'Floor'};
+    if(clearFloor(x,z,.19)){
+        const rug=Math.abs(x)<2 && Math.abs(z+.25)<1.75;
+        return {x,y: rug ? .084 : matHeight(x,z)+.012,z,name:'Floor'};
+    }
     return null;
+}
+// Keep earlier floor letters reachable without changing their saved coordinates.
+function visibleLetter(item){
+    if(item.y>=.038)return item;
+    const [cx,cz,w,d]=gymRack;
+    const behindRack=Math.abs(item.x-cx)<w/2+.19 && Math.abs(item.z-cz)<d/2+.19;
+    const x=behindRack ? item.x+w+.19 : item.x;
+    const lift=matHeight(x,item.z);
+    return behindRack||lift ? {...item,x,y:.012+lift} : item;
 }
 function drawPlaceMap(canvas){
     const c=canvas.getContext('2d'),n=canvas.width,scale=n/8,px=v=>(v+4)*scale;
     c.fillStyle='#e9d1b7';c.fillRect(0,0,n,n);
     c.fillStyle='#dcb7b3';c.fillRect(px(-1.9),px(-1.85),3.8*scale,3.2*scale);
+    c.fillStyle='#97968e';
+    c.fillRect(px(gymMat.x-gymMat.width/2),px(gymMat.z-gymMat.length/2),gymMat.width*scale,gymMat.length*scale);
     for(const [x,z,w,d] of [...obstacles,...chairObstacles]){
         c.fillStyle='#b39485';c.fillRect(px(x-w/2),px(z-d/2),w*scale,d*scale);
     }
@@ -21,8 +35,8 @@ function drawPlaceMap(canvas){
         c.fillStyle='#628e7d';c.fillRect(px(cx-w/2),px(cz-d/2),w*scale,d*scale);
     }
     c.fillStyle='#573e38';c.font='15px Georgia';c.textAlign='center';
-    for(const [label,x,z] of [['Window',0,-3.56],['Desk',2.65,-3.14],['Sofa',-2.65,-2.77],['Bed',-2.65,2.2],['Table',0,-.48]])c.fillText(label,px(x),px(z));
-    for(const l of state.letters||[]){c.fillStyle='#805b58';c.fillRect(px(l.x)-4,px(l.z)-3,8,6)}
+    for(const [label,x,z] of [['Gym',gymMat.x,gymMat.z],['Window',0,-3.56],['Desk',2.65,-3.14],['Sofa',-2.65,-2.77],['Bed',-2.65,2.2],['Table',0,-.48]])c.fillText(label,px(x),px(z));
+    for(const item of state.letters||[]){const l=visibleLetter(item);c.fillStyle='#805b58';c.fillRect(px(l.x)-4,px(l.z)-3,8,6)}
 }
 
 function setupPlacement(edit){
@@ -150,6 +164,7 @@ function composeLetter(){
 }
 function collectLetter(item){
     if(!item||letterFlow?.busy)return;
+    item=visibleLetter(item);
     const cell=nearestCell([item.x,0,item.z]);if(!cell)return;
     const point=[gridCoord(cell[0]),0,gridCoord(cell[1])];
     delivery={item,point,slot:me,room:roomForLetters(),elapsed:0,held:false};
@@ -206,7 +221,8 @@ function setupPostbox(){
         if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||dlg.open||panel||delivery)return;
         const rect=canvas.getBoundingClientRect();let best=24,selected=null;
         for(const item of state.letters||[]){
-            const screen=project([item.x,item.y+.04,item.z]);
+            const {x,y,z}=visibleLetter(item);
+            const screen=project([x,y+.04,z]);
             if(!screen)continue;
             const distance=Math.hypot(screen[0]-e.clientX+rect.left,screen[1]-e.clientY+rect.top);
             if(distance<best){best=distance;selected=item}

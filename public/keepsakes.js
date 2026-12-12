@@ -389,7 +389,11 @@ function drawKeepsakes(){
             verts[j+2]=gz+(verts[j+2]-gz)*scale;
         }
     });
-    for(const item of state.letters||[])if(!holdingLetter(item))envelopeMesh(item.x,item.y,item.z);
+    for(const item of state.letters||[]){
+        if(holdingLetter(item))continue;
+        const {x,y,z}=visibleLetter(item);
+        envelopeMesh(x,y,z);
+    }
 }
 
 const furnishings={
@@ -517,6 +521,72 @@ function deskHands(anim,k,chest,t,slot){
 }
 function deskSeatHeight(slot){return .65-.506*actorScale(slot)}
 
+// A walkable mat beside the cabinet, with one weight set per partner.
+const gymMat={x:-2.57,z:-.37,width:1.00,length:1.96};
+const gymRack=[-3.64,-1.39,.50,.96];
+const plateColors=['#637e84','#986f82'];
+function matHeight(x,z){
+    const onMat=Math.abs(x-gymMat.x)<gymMat.width/2 && Math.abs(z-gymMat.z)<gymMat.length/2;
+    return onMat ? .026 : 0;
+}
+function gymPosition(slot){
+    return [gymMat.x,0,gymMat.z+(slot===0?-.43:.43)];
+}
+function gymCorner(){
+    const {x,z,width,length}=gymMat;
+    const canvas=isAttic()?'#638984':'#746d8e',border=mix(canvas,'#fff3d2',.45);
+    roundBox(x,.013,z,width,.026,length,.012,canvas,3);
+    for(const side of [-1,1]){
+        box(x+side*.46,.027,z,.012,.002,length-.075,border);
+        for(const offset of [.87,.925])box(x,.027,z+side*offset,.91,.002,.012,border);
+    }
+    const [rx,rz]=gymRack,frame='#534755',oak='#b3896b';
+    for(const end of [-1,1]){
+        const legZ=rz+end*.421;
+        box(rx,.048,legZ,.47,.083,.082,frame);
+        box(rx-.08,.37,legZ,.069,.72,.068,frame);
+        box(rx+.08,.37,legZ,.054,.72,.068,frame);
+    }
+    for(const y of [.17,.45]){
+        box(rx,y,rz,.361,.047,.9,frame);
+        for(const side of [-1,1])box(rx+side*.124,y+.038,rz,.032,.057,.9,'#967965');
+    }
+    roundBox(rx,.746,rz,.465,.068,.938,.024,oak,3);
+    // Folded towels and a capped bottle sit on the top shelf.
+    for(let j=0;j<2;j++){
+        const y=.82+.076*j;
+        roundBox(rx,y,rz-.16,.33,.078,.446,.036,j?'#e6c1b4':'#b2cabb',4);
+        box(rx+.166,y,rz-.28,.005,.046,.027,'#f6e4cb');
+    }
+    const bottleZ=rz+.247;
+    roundBox(rx,.929,bottleZ,.128,.296,.128,.049,'#64958e',5);
+    roundBox(rx,1.087,bottleZ,.091,.058,.091,.016,frame,3);
+    box(rx+.064,.945,bottleZ,.006,.044,.075,'#d1ded0');
+}
+function liftedWeights(){
+    let mask=0;
+    for(let i=0;i<actors.length;i++){
+        if(actors[i].anim==='gym'&&actors[i].pose>.25)mask|=1<<i;
+    }
+    return mask;
+}
+function rackWeights(lifted){
+    const [x,z]=gymRack;
+    for(const slot of [0,1]){
+        if(lifted&(1<<slot))continue;
+        const y=.263+.28*slot;
+        for(const side of [-1,1]){
+            const center=z+side*.205;
+            box(x,y,center,.031,.031,.25,'#d3cdbe');
+            for(const end of [-1,1]){
+                const cap=center+end*.1;
+                roundBox(x,y,cap,.144,.144,.069,.029,plateColors[slot],3);
+                ellipsoid(x,y,cap+end*.035,.035,.035,.009,'#c2b3a0',8,4);
+            }
+        }
+    }
+}
+
 function buildRoom(){verts=[];baked=true;let d=decor(),wall=d.wallColor,floor=d.floorColor,sofa=d.sofaColor;let plank=shadeColor(floor,.78);
 // Floor: independently coloured staggered planks, with varied grain and seams.
 face([-4.1,-.02,4.1],[4.1,-.02,4.1],[4.1,-.02,-4.1],[-4.1,-.02,-4.1],plank,1);let tile=d.floorMaterial==='Tile', carpet=d.floorMaterial==='Carpet', darkwood=d.floorMaterial==='Walnut';let step=tile?1:carpet?1:.4;for(let i=0;i<Math.round(8/step);i++){let x=-4+step*(i+.5);let long=tile?1:carpet?1:1.6;for(let j=0;j<Math.ceil(8/long)+1;j++){let z0=-4+j*long-(tile||carpet?0:(i%2)*.8),z1=Math.min(4,z0+long),z2=Math.max(-4,z0);if(z1<=z2)continue;let co=shadeColor(floor,(darkwood?.75:1)+.035*Math.sin(i*17+j*9));let l=x-step/2+.007,r=x+step/2-.007,front=z1-.007,back=z2+.007;face([l,0,front],[r,0,front],[r,0,back],[l,0,back],co,1);if(!tile&&!carpet){for(let k=0;k<2;k++){let gx=x+(k-.5)*step*.32;face([gx,.002,z1-.04],[gx+.004,.002,z1-.04],[gx+.004,.002,z2+.04],[gx,.002,z2+.04],shadeColor(co,.89),1)}}}}
@@ -562,7 +632,8 @@ else{roundBox(-2.64,.28,2.25,1.78,.42,2.65,.08,dark);roundBox(-2.64,.53,2.25,1.6
 box(3.76,1.35,.10,.20,2.65,1.74,dark);for(let y of [.15,.80,1.45,2.10,2.73])box(3.43,y,.10,.70,.09,1.85,wood);for(let z of [-.82,1.02])box(3.43,1.43,z,.70,2.7,.11,wood);for(let [id,b] of Object.entries(state.books||{})){let n=Number(id);if(!Number.isInteger(n)||n<0||n>=24)continue;let row=Math.floor(n/8),i=n%8,hh=.34+((i*7+row*3)%5)*.04,z=-.64+i*.19,y=.195+row*.65+hh/2,c=b.color;box(3.36,y,z,.30,hh,.155,c);box(3.205,y+.075,z,.012,.035,.125,'#e8c4a9');box(3.205,y-.09,z,.012,.018,.125,shadeColor(c,.72))}
 // Accent chair, low cabinet, rear door, exercise corner.
 roundBox(2.7,.37,2.30,.94,.54,.96,.15,'#78566f');ellipsoid(2.7,.94,2.65,.49,.55,.23,'#bc8ba6');roundBox(2.7,.66,2.19,.92,.25,.81,.12,'#c79ab2');ellipsoid(2.68,.93,2.45,.24,.24,.14,'#e7bdad');box(.45,1.23,3.88,1.22,2.46,.13,'#805664');box(.45,1.20,3.78,1.06,2.35,.13,'#6b495e');box(.45,1.20,3.70,.78,1.99,.02,'#805b72');ellipsoid(.84,1.08,3.62,.065,.065,.065,'#e9c092',10,6);
-box(-3.56,.55,.03,.66,1.1,1.4,'#976b75');box(-3.56,1.13,.03,.77,.12,1.49,pale);for(let z of [-.37,.41])box(-3.20,.55,z,.035,.79,.64,'#b1838c');book(-3.51,1.24,-.29,.34,.34,'#aa8ab0');box(-3.04,.025,.90,.60,.05,.80,'#7d727e');for(let z of [.75,1.02]){box(-3.04,.09,z,.32,.07,.07,'#c1a3ac');for(let x of [-3.19,-2.89])ellipsoid(x,.10,z,.075,.10,.10,'#68556c',8,5)}
+box(-3.56,.55,.03,.66,1.1,1.4,'#976b75');box(-3.56,1.13,.03,.77,.12,1.49,pale);for(let z of [-.37,.41])box(-3.20,.55,z,.035,.79,.64,'#b1838c');book(-3.51,1.24,-.29,.34,.34,'#aa8ab0');
+gymCorner();
 // Standing lamp, pendant, plants and framed landscape art.
 function plant(x,z){roundBox(x,.23,z,.47,.46,.47,.035,'#bc8a7c',3);box(x,.47,z,.40,.025,.40,'#5e4147');for(let i=0;i<7;i++){let a=i*2.39,xx=x+Math.cos(a)*.19,zz=z+Math.sin(a)*.19;ellipsoid(xx,.72+(i%3)*.09,zz,.12,.37,.095,i%2?'#779681':'#9fb393',9,6,Math.cos(a)*.65)}}plant(1.68,-3.35);plant(3.25,3.32);plant(-3.35,3.2);
 box(-3.68,.07,-3.35,.37,.12,.37,dark);box(-3.68,1.30,-3.35,.065,2.5,.065,'#bb9276');linenShade(-3.68,2.36,-3.35,.31,.32,'#f2cf98');if(isAttic()){

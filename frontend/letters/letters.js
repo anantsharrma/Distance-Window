@@ -73,6 +73,7 @@ function composeLetter(){
 }
 function collectLetter(item){
     if(!item||letterFlow?.busy)return;
+    item=visibleLetter(item);
     const cell=nearestCell([item.x,0,item.z]);if(!cell)return;
     const point=[gridCoord(cell[0]),0,gridCoord(cell[1])];
     delivery={item,point,slot:me,room:roomForLetters(),elapsed:0,held:false};
@@ -129,7 +130,8 @@ function setupPostbox(){
         if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||dlg.open||panel||delivery)return;
         const rect=canvas.getBoundingClientRect();let best=24,selected=null;
         for(const item of state.letters||[]){
-            const screen=project([item.x,item.y+.04,item.z]);
+            const {x,y,z}=visibleLetter(item);
+            const screen=project([x,y+.04,z]);
             if(!screen)continue;
             const distance=Math.hypot(screen[0]-e.clientX+rect.left,screen[1]-e.clientY+rect.top);
             if(distance<best){best=distance;selected=item}

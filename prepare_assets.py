@@ -15,7 +15,7 @@ static.mkdir(parents=True, exist_ok=True)
 
 # Serve stable, integrity-pinned bundles while keeping the authored features separate.
 bundles = {
-    "keepsakes.js": ["room/packages.js", "room/attic.js", "room/keepsakes.js", "room/furnishings.js", "room/workstations.js", "room/interior.js", "room/decorations.js", "room/lighting.js"],
+    "keepsakes.js": ["room/packages.js", "room/attic.js", "room/keepsakes.js", "room/furnishings.js", "room/workstations.js", "room/gym.js", "room/interior.js", "room/decorations.js", "room/lighting.js"],
     "characters.js": ['characters/shapes.js', 'characters/face.js', 'characters/portraits.js', 'characters/activities.js', 'characters/motion.js', 'characters/models.js', 'characters/editor.js'],
     "controls.js": ["interface/email.js", "interface/accounts.js", "interface/sync.js", "interface/notifications.js", "interface/controls.js"],
     "letters.js": ["letters/placement.js", "letters/letters.js"],

@@ -1,9 +1,20 @@
 // Room-space destinations and transitions. Distances are in the same units as the furniture.
 const walkSpots=[[-.9,0,1.65],[.4,0,2.15],[1.45,0,.75],[1.15,0,-1.75],[-.6,0,-2.15],[-1.2,0,1.0]];
-const floorSpots={'At the gym':[-2.16,0,.16],Eating:[1.17,0,-.12],
-    'Listening to music':[-1.20,0,-1.63],'Missing you':[.40,0,-2.85]};
+const floorSpots={'Listening to music':[-1.20,0,-1.63],'Missing you':[.40,0,-2.85]};
 const pairGestures={Wave:'wave',Hug:'hug',Kiss:'kiss','Hold hands':'hold',Dance:'dance'};
 const entrySeconds={sleep:2.45,sit:1.2,pair:2,stand:.28,roam:.28};
+
+// Keep the pelvis on the cushion across all avatar heights. Each sofa seat
+// belongs to one slot, so one person can snack while the other scrolls.
+function loungeGoal(slot,seat,anim,key){
+    const chair=seat==='armchair';
+    const x=chair?2.70:slot===0?-3.105:-2.17;
+    const top=chair ? .785 : (isAttic() ? .755 : .75);
+    const height=top-.151*actorScale(slot);
+    return {key,anim,mode:'sit',lounge:true,
+        approach:[x,0,chair?1.43:-1.79],
+        end:[x,height,chair?1.91:-2.41],heading:chair?Math.PI:0};
+}
 
 function desired(avatar,slot){
     if(delivery?.slot===slot){
@@ -18,11 +29,14 @@ function desired(avatar,slot){
         const anim=activity==='Working'?'type':activity==='In college'?'write':'read';
         return {key,anim,mode:'sit',approach:[x,0,-1.70],end:[x,deskSeatHeight(slot),deskSeatZ],heading:Math.PI};
     }
-    if(!kind&&activity==='Resting'){
-        const sofa=slot===1&&current(state.avatars[0])==='Resting';
-        return {key:'rest-'+(sofa?'sofa':'armchair'),anim:'rest',mode:'sit',
-            approach:sofa?[-2.23,0,-1.62]:[2.68,0,1.48],
-            end:sofa?[-2.23,.55,-2.36]:[2.69,.58,1.94],heading:sofa?0:Math.PI};
+    if(!kind&&(activity==='Resting'||activity==='Eating')){
+        const chair=activity==='Resting'&&slot===0;
+        const seat=chair?'armchair':'sofa';
+        return loungeGoal(slot,seat,activities[activity].anim,seat);
+    }
+    if(!kind&&activity==='At the gym'){
+        const mat=gymPosition(slot);
+        return {key,anim:'gym',mode:'stand',approach:mat,end:mat,heading:Math.PI/2};
     }
     if(kind==='Sleep & cuddle'||(!kind&&activity==='Sleeping')){
         const cuddle=Boolean(kind);
@@ -30,8 +44,7 @@ function desired(avatar,slot){
             end:bedDestination(slot,cuddle),heading:0};
     }
     if(kind==='Sit together'||kind==='Sit on sofa together'){
-        const x=slot===0?-3.07:-2.24;
-        return {key,anim:'sit',mode:'sit',approach:[x,0,-1.83],end:[x,.43,-2.22],heading:0};
+        return loungeGoal(slot,'sofa','sit',key);
     }
     if(kind){
         const approach=kind==='Hold hands'?.42:.65;
@@ -99,6 +112,13 @@ function updateActor(actor,avatar,slot,dt){
         actor.anim=bed&&u<.30?'walk':goal.anim;
         turnToward(actor,goal.heading,dt);
         for(let k=0;k<3;k++)actor.p[k]=lerp(actor.start[k],goal.end[k],f);
+        // Turn and step up before sliding back onto the high cushion.
+        if(goal.lounge){
+            const rise=ease(clamp((u-.08)/.64,0,1));
+            actor.p[1]=goal.end[1]*rise;
+            actor.p[2]=lerp(actor.start[2],goal.end[2],ease(clamp((u-.25)/.75,0,1)));
+            actor.pose=ease(clamp((u-.24)/.76,0,1));
+        }
         if(bed)actor.p[1]=lerp(actor.start[1],goal.end[1],ease(clamp(u/.58,0,1)));
         if(u===1)actor.stage='settled';
     }
