@@ -354,6 +354,16 @@ def check_packages(c, owner, partner, room, dbpath):
     s=read(c,owner)['state']
     assert not s['letters'] and s['interaction'] is None and s['decor']=={}
     post(c,'update',{'type':'settings','patch':{'decor':{'nightSky':'Crescent moon'}},'visit':attic},partner)
+    def lights(token, patch, status=200):
+        post(c,'update',{'type':'settings','patch':patch,'visit':attic},token,status)
+    lights(owner,{'lamp':False})
+    lights(partner,{'lights':{'desk':True}})
+    lights(owner,{'lights':{'fairy':True}})
+    for invalid in ({'foo':True},{'main':1},{'desk':'yes'},{},[]):
+        lights(partner,{'lights':invalid},400)
+    lights(owner,{'lights':{'main':True},'lamp':True},400)
+    selected={'desk':True,'fairy':True,'main':False,'reading':False,'bedside':False}
+    assert read(c,partner)['state']['lights']==selected
     post(c,'update',{'type':'avatar','patch':{'name':'Moonbeam'},'visit':attic},owner)
     post(c,'update',{'type':'settings','patch':{'lamp':False}},owner,409)
     post(c,'letter-place',{'id':letter,'part':0,'x':1,'y':.08,'z':1},owner,409)
@@ -364,11 +374,16 @@ def check_packages(c, owner, partner, room, dbpath):
     post(c,'letter-part',{'id':'e4'*16,'part':0,'body':'New draft'},owner)
     apartment=switch(owner,'apartment',attic)
     s=read(c,partner)['state']
+    assert 'lights' not in s and s['lamp']
+    post(c,'update',{'type':'settings','patch':{'lights':{'desk':False}},'visit':apartment},owner,400)
     assert s['decor']=={'pillows':'Daisy cushions'} and s['avatars'][0]['name']=='Moonbeam'
     assert post(c,'letter-read',{'id':letter,'part':0,'sender':0},partner)['body']=='Keep this in the apartment'
     assert s['interaction'] is None
     post(c,'update',{'type':'package','target':'attic','visit':attic},partner,409)
-    switch(partner,'attic',apartment)
+    attic=switch(partner,'attic',apartment)
+    assert read(c,owner)['state']['lights']==selected
+    lights(owner,{'lamp':True})
+    assert 'lights' not in read(c,partner)['state']
     assert read(c,owner)['state']['decor']=={'nightSky':'Crescent moon'}
     with sqlite3.connect(dbpath) as db:
         assert db.execute('SELECT count(*) FROM room_package_archives WHERE room=?',(room,)).fetchone()==(1,)

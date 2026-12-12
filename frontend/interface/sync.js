@@ -105,6 +105,7 @@ async function refresh(){
             const previousVisit=state.visit;
             state=d.state;version=d.version;persist();
             if(previousVisit!==state.visit)visitChanged();
+            else if(panel==='settings')refreshLightSwitches();
             const invite=state.interaction;
             if(invite?.status==='pending'&&invite.from!==me&&invite.id!==old?.id){
                 toast(state.avatars[invite.from].name+' invited you to '+invite.kind.toLowerCase()+' · Tap Invitation to reply');

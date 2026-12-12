@@ -13,6 +13,26 @@ from .validation import (
     sticker_patch,
 )
 
+ATTIC_LIGHTS = ("main", "desk", "bedside", "reading", "fairy")
+
+
+def update_lights(state, patch):
+    """Merge individual switches so partners can edit separate lights independently."""
+    if "lights" in patch:
+        switches = require_dict(patch["lights"])
+        if (state.get("package") != "attic" or "lamp" in patch or not switches
+                or any(key not in ATTIC_LIGHTS or not isinstance(value, bool)
+                       for key, value in switches.items())):
+            raise APIError("Choose a valid attic light")
+        lights = state.setdefault("lights", dict.fromkeys(ATTIC_LIGHTS, state.get("lamp", True)))
+        lights.update(switches)
+        state["lamp"] = any(lights.values())
+    elif isinstance(patch.get("lamp"), bool):
+        # A legacy master switch always resets the entire group.
+        state["lamp"] = patch["lamp"]
+        state.pop("lights", None)
+
+
 BASE = [
     dict(
         name="You",
@@ -141,8 +161,7 @@ def apply(s, d, slot):
         p = require_dict(d.get("patch"))
         if p.get("theme") in ("Auto", "Morning", "Day", "Evening", "Night"):
             s["theme"] = p["theme"]
-        if isinstance(p.get("lamp"), bool):
-            s["lamp"] = p["lamp"]
+        update_lights(s, p)
         if "decor" in p:
             s.setdefault("decor", {}).update(decor_patch(p["decor"]))
     elif op == "interaction":

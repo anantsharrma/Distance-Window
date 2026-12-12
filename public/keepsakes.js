@@ -298,7 +298,27 @@ function drawAtticSky(theme){
 
 // Register exact centres as we build each string. All bulbs share one draw call.
 const atticBulbs=[];
-let bloom=null,bloomDirty=true;
+let bloom=null,bloomDirty=true,bloomKey='',litBulbs=[];
+const atticFixtures=[
+    {key:'main',point:[.1,4.04,-.40],radius:.31,color:'#ffda96'},
+    {key:'reading',point:[-3.68,2.50,-3.35],radius:.37,color:'#ffd08a'},
+    {key:'desk',point:[3.29,1.48,-3.44],radius:.26,color:'#ffdc9a'},
+    {key:'bedside',point:[-1.29,1.04,3.13],radius:.19,color:'#ffc779'},
+    {key:'bedside',point:[-3.72,1.04,3.13],radius:.19,color:'#ffc779'}
+];
+function updateBloom(){
+    const key=Object.keys(lightLabels).map(k=>+lightOn(k)).join('')+state.decor?.lanterns;
+    if(key===bloomKey&&!bloomDirty)return;
+    const glass={'Blush glass':'#ffb1bf','Moonstone':'#cddfff'}[state.decor?.lanterns];
+    litBulbs=atticFixtures.filter(f=>lightOn(f.key)).map(f=>glass&&f.key==='bedside'?{...f,color:glass}:f);
+    if(lightOn('fairy'))litBulbs.push(...atticBulbs);
+    bloomKey=key;bloomDirty=false;
+    if(!litBulbs.length||soft)return;
+    bloom??=createBloom();
+    gl.bindBuffer(gl.ARRAY_BUFFER,bloom.buffer);
+    const data=litBulbs.flatMap(b=>[...b.point,...rgb(b.color),b.radius||.055]);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+}
 function atticBulb(x,y,z,color){
     ellipsoid(x,y,z,.033,.047,.033,shadeColor(color,.68),8,5);
     atticBulbs.push({point:[x,y,z],color});
@@ -307,15 +327,16 @@ function atticBulb(x,y,z,color){
 function createBloom(){
     const shader=program(`
         attribute vec3 center, tint;
+        attribute float radius;
         uniform mat4 vp;
         uniform vec3 eye;
         uniform float scale;
         varying vec3 color;
         void main(){
-            vec3 p=center+.055*normalize(eye-center);
+            vec3 p=center+radius*normalize(eye-center);
             gl_Position=vp*vec4(p,1.);
-            gl_PointSize=clamp(scale/max(.1,gl_Position.w),2.,192.);
-            color=tint;
+            gl_PointSize=clamp(scale*sqrt(radius/.055)/max(.1,gl_Position.w),2.,256.);
+            color=tint*(radius>.1 ? .52 : 1.);
         }`,`
         precision mediump float;
         varying vec3 color;
@@ -325,39 +346,58 @@ function createBloom(){
             float halo=.53*exp(-5.*d)+.95*exp(-54.*d);
             gl_FragColor=vec4(color*halo,1.);
         }`);
-    return {shader,buffer:gl.createBuffer(),center:gl.getAttribLocation(shader,'center'),
+    return {shader,radius:gl.getAttribLocation(shader,'radius'),buffer:gl.createBuffer(),center:gl.getAttribLocation(shader,'center'),
         tint:gl.getAttribLocation(shader,'tint'),vp:gl.getUniformLocation(shader,'vp'),
         eye:gl.getUniformLocation(shader,'eye'),scale:gl.getUniformLocation(shader,'scale')};
 }
 function drawAtticGlows(){
-    if(!isAttic()||!state.lamp||!atticBulbs.length)return;
+    if(!isAttic()){
+        if(bloom){gl.deleteProgram(bloom.shader);gl.deleteBuffer(bloom.buffer);bloom=null}
+        litBulbs.length=0;bloomDirty=true;return;
+    }
+    updateBloom();
+    if(!litBulbs.length)return;
     const scale=canvas.height*Math.hypot(vp[1],vp[5],vp[9])*.23;
     if(soft){
         ctx2.save();ctx2.globalCompositeOperation='lighter';
-        for(const {point,color} of atticBulbs){
+        for(const {point,color,radius=.055} of litBulbs){
             const p=projectRaw(point);if(!p)continue;
-            const r=Math.min(96,scale*.5/p.w);
+            const r=Math.min(96,scale*.5*Math.sqrt(radius/.055)/p.w);
             const g=ctx2.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
             g.addColorStop(0,color);g.addColorStop(.2,color+'88');g.addColorStop(1,color+'00');
             ctx2.fillStyle=g;ctx2.fillRect(p.x-r,p.y-r,r*2,r*2);
         }
         ctx2.restore();return;
     }
-    bloom??=createBloom();
     gl.useProgram(bloom.shader);
     gl.bindBuffer(gl.ARRAY_BUFFER,bloom.buffer);
-    if(bloomDirty){
-        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(atticBulbs.flatMap(b=>[...b.point,...rgb(b.color)])),gl.STATIC_DRAW);
-        bloomDirty=false;
-    }
-    for(const [loc,offset] of [[bloom.center,0],[bloom.tint,12]]){
-        gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,offset);
+    for(const [loc,offset,size] of [[bloom.center,0,3],[bloom.tint,12,3],[bloom.radius,24,1]]){
+        gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,28,offset);
     }
     gl.uniformMatrix4fv(bloom.vp,false,vp);
     gl.uniform3fv(bloom.eye,cam);gl.uniform1f(bloom.scale,scale);
     gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
-    gl.drawArrays(gl.POINTS,0,atticBulbs.length);
+    gl.drawArrays(gl.POINTS,0,litBulbs.length);
     gl.disable(gl.BLEND);gl.depthMask(true);
+}
+
+// Approximate light per visible face for browsers using the 2D canvas fallback.
+function canvasAtticLight([x,y,z],base,theme){
+    if(z< -4.15)return base;
+    const night=duskAmount(theme);
+    let warm=0;
+    for(const f of atticFixtures){
+        if(!lightOn(f.key))continue;
+        const [a,b,c]=f.point;
+        const main=f.key==='main';
+        const shade=y<.11&&((main&&Math.abs(x)<1.05&&Math.abs(z+.55)<.65)||
+            (f.key==='desk'&&x>1.4&&z< -2.55)||(f.key==='bedside'&&x< -1.6&&z>1));
+        warm+=(shade?.12:1)/ (1+(main?.34:1.55)*((x-a)**2+(y-b)**2+(z-c)**2));
+    }
+    if(lightOn('fairy'))warm+=.6/(1+2*((y-3.1)**2+Math.min((z+3.78)**2,x<0?(z-3.74)**2:80,z>0?(x+3.76)**2:80)));
+    warm*=.39+.54*night;
+    const sky=.95-.52*night;
+    return [base[0]*(sky+warm),base[1]*(sky+warm*.72),base[2]*(sky+.17*night+warm*.46)];
 }
 
 // Small lathed and swept meshes use the same lighting and depth buffer as the room.
@@ -891,8 +931,50 @@ function botanicalBorder(wall){
 // World-space window projection and local lamp falloff, shared by scenery and characters.
 const roomLightGLSL=`
 uniform float dusk, lamps, curtainLight, attic;
+uniform vec4 zones;
+uniform vec3 fairyTint;
 float insideEdge(float value,float radius,float softness){
     return 1.-smoothstep(radius-softness,radius+softness,abs(value));
+}
+// Project furniture silhouettes onto the floor from each active fixture.
+// A soft edge approximates the penumbra without rendering extra shadow maps.
+float floorShadow(vec3 point,vec3 source,vec3 top,vec2 size){
+    vec2 sampleAtTop=mix(point.xz,source.xz,top.y/source.y);
+    vec2 d=abs(sampleAtTop-top.xz)-size;
+    return 1.-smoothstep(-.09,.15,max(d.x,d.y));
+}
+float falloff(vec3 delta,float rate){
+    return 1./(1.+rate*dot(delta,delta));
+}
+vec3 atticLight(vec3 p,vec3 sky){
+    vec3 ceiling=vec3(.1,4.03,-.4), desk=vec3(3.29,1.48,-3.44);
+    vec3 reading=vec3(-3.68,2.50,-3.35), bed=vec3(-2.5,1.04,3.13);
+    vec3 table=vec3(2.63,.94,-3.18), trunk=vec3(0.,.74,-.55);
+    float mainLight=zones.x*(.15+.86*falloff(p-ceiling,.36));
+    float task=zones.y*(.95+.58*smoothstep(-.18,.52,desk.y-p.y))*falloff(p-desk,1.75);
+    float bedside=zones.z*(falloff(p-vec3(-1.29,1.04,3.13),2.1)+falloff(p-vec3(-3.72,1.04,3.13),2.1));
+    float lamp=zones.w*1.21*falloff(p-reading,1.05);
+    float strand=falloff(vec3(max(abs(p.x)-3.6,0.),p.y-min(3.28,4.68-.59*abs(p.x)),p.z+3.78),3.);
+    strand+=falloff(vec3(p.x-clamp(p.x,-3.83,-.52),p.y-4.70+.59*abs(p.x),p.z-3.74),3.);
+    strand+=falloff(vec3(p.x+3.76,p.y-2.65,p.z-clamp(p.z,.57,3.64)),3.);
+    if(p.y<.11){
+        float covered=floorShadow(p,ceiling,trunk,vec2(.86,.52));
+        covered=max(covered,floorShadow(p,ceiling,table,vec2(1.06,.50)));
+        covered=max(covered,floorShadow(p,ceiling,vec3(-2.64,.77,2.25),vec2(.92,1.33)));
+        mainLight*=1.-.85*covered;
+        task*=1.-.93*floorShadow(p,desk,table,vec2(1.06,.50));
+        lamp*=1.-.87*floorShadow(p,reading,vec3(-2.65,1.,-2.81),vec2(1.17,.62));
+        bedside*=1.-.86*floorShadow(p,bed,vec3(-2.64,.70,2.25),vec2(.92,1.33));
+        strand*=1.-.7*floorShadow(p,vec3(0.,3.26,-3.78),trunk,vec2(.86,.52));
+    }
+    // Desk lamp casts a small pool behind the laptop and books.
+    if(p.y>.925 && p.y<.968 && p.z< -2.66 && p.x>1.5){
+        vec2 q=mix(p.xz,desk.xz,.34);
+        task*=1.-.78*insideEdge(q.x-3.12,.36,.05)*insideEdge(q.y+3.11,.05,.04);
+    }
+    vec3 warm=vec3(1.,.72,.46);
+    vec3 lit=mainLight*vec3(.95,.79,.62)+(task+lamp+bedside)*warm;
+    return sky+mix(.39,.93,dusk)*(lit+.65*fairyTint*strand);
 }
 vec3 roomLight(vec3 p){
     if(attic>.5 && p.y>5.04-.59*abs(p.x)+.07)return vec3(1.);
@@ -900,21 +982,22 @@ vec3 roomLight(vec3 p){
     float fromGlass=max(0.,p.z+3.95);
     vec2 glass=vec2(p.x-.25*fromGlass,p.y+.49*fromGlass);
     float pane=insideEdge(glass.x,1.54,.16)*insideEdge(glass.y-1.91,.88,.14);
+    if(attic>.5)pane=1.-smoothstep(.81,1.04,length(glass-vec2(0.,2.02)));
     pane*=mix(.32,1.,smoothstep(.025,.095,abs(glass.x)));
     pane*=mix(.32,1.,smoothstep(.025,.095,abs(glass.y-1.91)));
     float windowFill=1./(1.+.075*dot(p-vec3(0.,2.1,-3.8),p-vec3(0.,2.1,-3.8)));
     vec3 windowColor=mix(vec3(.56,.43,.26),vec3(.42,.38,.87),dusk);
     vec3 ambient=mix(vec3(.86,.88,.89),vec3(.34,.35,.53),dusk);
     vec3 light=ambient+windowColor*curtainLight*(.46*windowFill+.77*pane);
+    if(attic>.5){
+        vec3 sky=light+vec3(.065,.045,.04);
+        sky+=vec3(.11,.14,.21)*falloff(p-vec3(-2.35,2.5,2.1),.32);
+        return atticLight(p,sky);
+    }
     vec3 a=p-vec3(-1.33,1.28,3.04), b=p-vec3(-3.67,2.39,-3.30);
     vec3 c=p-vec3(3.30,1.45,-3.40), d=p-vec3(.10,2.82,-.40);
     float glow=1./(.85+1.5*dot(a,a))+1./(.95+1.1*dot(b,b))
                +.80/(.8+1.5*dot(c,c))+.66/(1.2+.8*dot(d,d));
-    if(attic>.5){
-        vec3 bedside=p-vec3(-2.48,1.4,3.15);
-        light+=vec3(.15,.095,.055)+vec3(.07,.10,.15)*dusk;
-        return light+lamps*(glow*.57+.87/(1.+.80*dot(bedside,bedside)))*vec3(.74,.58,.43);
-    }
     return light+lamps*glow*vec3(.89,.49,.20);
 }
 `;
@@ -922,11 +1005,18 @@ function duskAmount(theme){return theme==='Night'?1:theme==='Evening'?.48:theme=
 const roomLightLocations=new WeakMap();
 function bindRoomLights(program,theme,context=gl){const gl=context;
     if(!roomLightLocations.has(program))roomLightLocations.set(program,{
+        zones:gl.getUniformLocation(program,'zones'),fairyTint:gl.getUniformLocation(program,'fairyTint'),
         attic:gl.getUniformLocation(program,'attic'),curtainLight:gl.getUniformLocation(program,'curtainLight'),dusk:gl.getUniformLocation(program,'dusk'),lamps:gl.getUniformLocation(program,'lamps')
     });
     const locations=roomLightLocations.get(program);
     const position=state.decor?.curtainPosition;
     gl.uniform1f(locations.curtainLight,position==='Closed'?.14:position==='Half open'?.62:1);
+    if(isAttic()){
+        gl.uniform4f(locations.zones,+lightOn('main'),+lightOn('desk'),+lightOn('bedside'),+lightOn('reading'));
+        const tint=state.decor?.fairyLights==='Lavender'?[.81,.60,1]:
+            state.decor?.fairyLights==='Peach and mint'?[.96,.84,.72]:[1,.70,.38];
+        gl.uniform3fv(locations.fairyTint,lightOn('fairy')?tint:[0,0,0]);
+    }
     gl.uniform1f(locations.attic,isAttic()?1:0);
     gl.uniform1f(locations.dusk,duskAmount(theme));
     gl.uniform1f(locations.lamps,state.lamp?1:0);

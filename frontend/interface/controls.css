@@ -39,3 +39,13 @@ body:not(.show-names) .tag,.tray-open #panel{display:none}
 .account-tools,.recovery-card{margin-block:12px}.account-tools summary{cursor:pointer;padding:8px 0}.recovery-card{border:1px solid #c6a4ad;border-radius:12px;padding:12px}.recovery-card code{display:block;overflow-wrap:anywhere;user-select:all;margin:10px 0}
 #accountDialog{background:#342c39;color:#fff0e6;border:1px solid #a88b99;border-radius:18px;padding:20px;width:min(380px,calc(100% - 24px));max-height:85dvh;overflow:auto}
 #accountDialog::backdrop{background:#201822ab}#accountDialog h2{margin-top:0}#accountDialog label{display:grid;gap:4px;margin:12px 0}#accountDialog input{min-height:40px;width:100%;border-radius:8px;padding:6px 10px;border:1px solid #9c8695;background:#27232e;color:#fff}
+
+.light-bank{margin:14px 0;padding:6px 12px 10px;border:1px solid #ecd4bb38;border-radius:16px;background:#24172a47}
+.light-bank>div,.light-bank>[data-light]{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px}
+.light-bank #lamp{color:#ffdbb4;font-size:13px;min-width:68px;padding:7px 9px}
+.light-bank>[data-light]{width:100%;padding:6px 0;text-align:left;background:none;border:0;border-top:1px solid #fff1dc15;border-radius:0}
+.light-bank>[data-light]:disabled{opacity:.55;cursor:default}
+.light-bank i{flex:none;border-radius:14px;width:36px;padding:3px;background:#796579;transition:background .18s}
+.light-bank i:after{content:"";display:block;background:#f7e9e5;width:16px;height:16px;border-radius:50%;transition:transform .18s}
+.light-bank [aria-checked=true] i{background:#ffc687;box-shadow:0 0 12px #ffb58045}
+.light-bank [aria-checked=true] i:after{background:#54374d;transform:translateX(14px)}
