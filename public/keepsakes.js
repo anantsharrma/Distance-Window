@@ -43,7 +43,9 @@ function atticBeam(a,b,width,depth,color){
     for(let i=0;i<4;i++){const j=(i+1)%4;face(lo[i],lo[j],hi[j],hi[i],color,[.78,.94,1,.86][i])}
     face(...lo,color,.86);face(...hi,color,.9);
 }
-function atticSky(d){
+const atticSkyColors={Night:'#273968',Evening:'#e9a48e',Morning:'#f8cfa7',Day:'#a5d2e8'};
+function atticSky(d,theme){
+    const base=rgb(atticSkyColors[theme]),night=theme==='Night';
     const {left,right,near,far}=skyOpening;
     const point=(u,v,offset=.12)=>{
         const x=left+(right-left)*u;
@@ -60,7 +62,8 @@ function atticSky(d){
     function skyVertex(u,v){
         const cloud=.49*noise(u*9,v*10)+.28*noise(u*22,v*25)+.16*noise(u*48,v*51)+.07*noise(u*96,v*99);
         const glow=mist(u,v)*Math.max(0,(cloud-.25)*1.6);
-        return [...point(u,v),.045+.062*v+glow*.52,.079+.074*v+glow*.45,.16+.13*v+glow*.57];
+        const haze=night ? glow*.63 : .07*(cloud-.45);
+        return [...point(u,v),...base.map((value,i)=>value+haze*[.91,.89,1][i])];
     }
     const nx=soft?24:58,nz=soft?20:46;
     let previous=Array.from({length:nz+1},(_,j)=>skyVertex(0,j/nz));
@@ -69,9 +72,10 @@ function atticSky(d){
         for(let j=0;j<nz;j++)verts.push(...previous[j],...next[j],...next[j+1],...previous[j],...next[j+1],...previous[j+1]);
         previous=next;
     }
+    if(!night)return;
     function star(u,v,r,c){
         const p=(x,y)=>point(x,y,.10);
-        face(p(u-r,v),p(u,v+r*1.5),p(u+r,v),p(u,v-r*1.5),c,1);
+        face(p(u-r,v),p(u,v-r*1.5),p(u+r,v),p(u,v+r*1.5),c,1);
     }
     for(let i=0;i<820;i++){
         const u=.012+.976*hash(i*3),v=.012+.976*hash(i*3+1),size=hash(i*3+2);
@@ -106,7 +110,6 @@ function atticRoof(d){
     }
     boards(-4,left,-4,4);boards(left,right,-4,near);boards(left,right,far,4);
     boards(right,0,-4,4);boards(0,4,-4,4);
-    atticSky(d);
     for(const x of [left,right])atticBeam(roof(x,near,-.04),roof(x,far,-.04),.14,.15,'#81513b');
     for(const z of [near,(far+near)/2,far])atticBeam(roof(left,z,-.055),roof(right,z,-.055),.12,.12,'#b48461');
     for(const z of [-3.87,-1.83,.36,3.87])for(const end of [-3.98,3.98]){
@@ -115,20 +118,20 @@ function atticRoof(d){
     box(0,ridgeY-.14,0,.24,.25,8,'#76503d');
     const lights=d.fairyLights||'Warm white';
     if(lights!=='None'){
-        const palette=lights==='Lavender'?['#e5cafa','#dcd9ff']:lights==='Peach and mint'?['#ffcbab','#bce9ce']:['#ffecb1','#ffe2a2'];
+        const palette=fairyPalette(lights);
         const cord=i=>{const x=left+(right-left)*i/19;return roof(x,far-.09,-.22-.065*Math.sin(i*.63)**2)};
         for(let i=0;i<20;i++){
             const p=cord(i);if(i)atticBeam(cord(i-1),p,.013,.013,'#79604b');
-            ellipsoid(p[0],p[1]-.036,p[2],.031,.046,.031,palette[i%2],8,5);
+            atticBulb(p[0],p[1]-.036,p[2],palette[i%2]);
         }
     }
 }
 function atticGable(z,cx,cy,r,d){
     const front=z<0?1:-1,beam='#996c4c',glass=z+.065*front;
     // Board ends follow the roofline and the circular aperture.
-    const limits=[-4,cx-r,cx+r,4];
-    for(let band=0;band<3;band++){
-        const min=limits[band],max=limits[band+1],steps=band===1?48:Math.ceil((max-min)/.24);
+    const limits=r ? [-4,cx-r,cx+r,4] : [-4,0,4];
+    for(let band=0;band<limits.length-1;band++){
+        const min=limits[band],max=limits[band+1],steps=r && band===1?48:Math.ceil((max-min)/.24);
         for(let i=0;i<steps;i++){
             const x=min+(max-min)*i/steps,b=min+(max-min)*(i+1)/steps;
             const cut=k=>Math.sqrt(Math.max(0,r*r-(k-cx)**2));
@@ -138,10 +141,11 @@ function atticGable(z,cx,cy,r,d){
                 if(z>0)points.reverse();
                 face(...points,c,z>0?[1,1,.86,.86]:[.86,.86,1,1]);
             };
-            if(band===1){strip(0,cy-cut(x),0,cy-cut(b));strip(cy+cut(x),roofY(x),cy+cut(b),roofY(b))}
+            if(r && band===1){strip(0,cy-cut(x),0,cy-cut(b));strip(cy+cut(x),roofY(x),cy+cut(b),roofY(b))}
             else strip(0,roofY(x),0,roofY(b));
         }
     }
+    if(!r)return;
     const ring=(i,radius)=>[cx+radius*Math.cos(i*Math.PI/32),cy+radius*Math.sin(i*Math.PI/32),glass];
     for(let i=0;i<64;i++)face(ring(i,r+.095),ring(i+1,r+.095),ring(i+1,r-.025),ring(i,r-.025),beam,1);
     box(cx,cy,glass,.083,r*2,.11,beam);box(cx,cy,glass,r*2,.075,.11,beam);
@@ -160,7 +164,7 @@ function atticGarden(kind,z){
     }
 }
 function atticShell(d){
-    atticRoof(d);atticGable(-3.96,0,2.02,.93,d);atticGable(3.96,-2.47,2.20,.76,d);
+    atticRoof(d);atticGable(-3.96,0,2.02,.93,d);atticGable(3.96,0,0,0,d);
     for(const side of [-1,1]){
         box(side*4,roofY(4)/2,0,.11,roofY(4),8,d.wallColor);
         for(let i=0;i<=20;i++)box(side*3.938,1.3,-3.96+i*.396,.012,2.60,.015,shadeColor(d.wallColor,.79));
@@ -170,12 +174,6 @@ function atticShell(d){
     box(0,2.99,-3.70,3.7,.075,.08,'#876247');windowDrapes(d);
     atticGarden(d.loftFlowers||'Wisteria',3.61);
     atticGarden(d.loftFlowers||'Wisteria',-3.70);
-    const begin=verts.length;
-    windowDrapes(d);
-    for(let i=begin;i<verts.length;i+=6){
-        verts[i]=-2.47+.64*verts[i];verts[i+1]=2.18+.82*(verts[i+1]-2);
-        verts[i+2]=3.69-(verts[i+2]+3.62)*.67;
-    }
 }
 function atticBed(d){
     const quilt=atticQuilt(d);
@@ -235,7 +233,7 @@ function bedsideShelves(d){
     if(d.fairyLights!=='None')for(let k=0;k<11;k++){
         const z=.57+k*.307,x=-3.76,p=[x,roofY(x)-.13-.055*Math.cos(k*.72),z];
         if(k<10)atticBeam(p,[x,roofY(x)-.13-.055*Math.cos((k+1)*.72),z+.307],.011,.011,'#936e4f');
-        ellipsoid(x,p[1]-.03,z,.032,.043,.033,d.fairyLights==='Lavender'?'#e6d1fb':'#ffeab6',8,5);
+        atticBulb(x,p[1]-.03,z,fairyPalette(d.fairyLights)[k%2]);
     }
     // Three pinned prints and tiny brass clips beside the headboard.
     const pin=i=>[-1.51+i*.24,2.76-.09*Math.sin(i*Math.PI/5),3.85];
@@ -277,20 +275,89 @@ function atticSettle(d){
     for(let j=0;j<11;j++)box(-3.59+j*.185,1,-3.239,.024,.51,.024,'#c1a07c');
     sofaPillows(d.pillows||'Classic pair');
 }
-function atticHorizon(theme){
-    const night=theme==='Night',evening=theme==='Evening';
-    const low=night?'#9496ba':evening?'#fec39e':'#f6d8b5',high=night?'#364670':evening?'#9a8eac':'#99c7d9';
-    for(let j=0;j<35;j++){
-        const y=j*.12;face([-5,y,4.75],[-5,y+.12,4.75],[5,y+.12,4.75],[5,y,4.75],mix(low,high,j/35),1);
+
+// Keep the roof sky independent of indoor lighting, just like the garden.
+let skyBuffer=null,skyKey='',skyCount=0;
+function drawAtticSky(theme){
+    if(!isAttic()){
+        if(skyBuffer){gl.deleteBuffer(skyBuffer);skyBuffer=null;skyKey=''}
+        return;
     }
-    ellipsoid(-2.91,2.43,4.51,.17,.17,.012,night?'#f8e6c7':'#fff2c8',24,8);
-    for(let k=0;k<3;k++){
-        const z=4.45-k*.08,top=x=>1.57-k*.16+.14*Math.sin(x*1.5+k)+.06*Math.sin(x*3-k);
-        for(let i=0;i<45;i++){
-            const x=-4.5+i*.2;
-            face([x,.1,z],[x,top(x),z],[x+.2,top(x+.2),z],[x+.2,.1,z],['#9999ab','#82899c','#717e8b'][k],1);
+    const key=theme+state.decor?.nightSky;
+    if(key!==skyKey){
+        skyBuffer??=gl.createBuffer();
+        verts=[];baked=false;
+        atticSky(decor(),theme);
+        skyCount=verts.length/6;
+        gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+        verts=[];skyKey=key;
+    }
+    drawGeo(skyBuffer,skyCount,[1,1,1],theme);
+}
+
+// Register exact centres as we build each string. All bulbs share one draw call.
+const atticBulbs=[];
+let bloom=null,bloomDirty=true;
+function atticBulb(x,y,z,color){
+    ellipsoid(x,y,z,.033,.047,.033,shadeColor(color,.68),8,5);
+    atticBulbs.push({point:[x,y,z],color});
+    bloomDirty=true;
+}
+function createBloom(){
+    const shader=program(`
+        attribute vec3 center, tint;
+        uniform mat4 vp;
+        uniform vec3 eye;
+        uniform float scale;
+        varying vec3 color;
+        void main(){
+            vec3 p=center+.055*normalize(eye-center);
+            gl_Position=vp*vec4(p,1.);
+            gl_PointSize=clamp(scale/max(.1,gl_Position.w),2.,192.);
+            color=tint;
+        }`,`
+        precision mediump float;
+        varying vec3 color;
+        void main(){
+            vec2 uv=gl_PointCoord*2.-1.;
+            float d=dot(uv,uv);
+            float halo=.53*exp(-5.*d)+.95*exp(-54.*d);
+            gl_FragColor=vec4(color*halo,1.);
+        }`);
+    return {shader,buffer:gl.createBuffer(),center:gl.getAttribLocation(shader,'center'),
+        tint:gl.getAttribLocation(shader,'tint'),vp:gl.getUniformLocation(shader,'vp'),
+        eye:gl.getUniformLocation(shader,'eye'),scale:gl.getUniformLocation(shader,'scale')};
+}
+function drawAtticGlows(){
+    if(!isAttic()||!state.lamp||!atticBulbs.length)return;
+    const scale=canvas.height*Math.hypot(vp[1],vp[5],vp[9])*.23;
+    if(soft){
+        ctx2.save();ctx2.globalCompositeOperation='lighter';
+        for(const {point,color} of atticBulbs){
+            const p=projectRaw(point);if(!p)continue;
+            const r=Math.min(96,scale*.5/p.w);
+            const g=ctx2.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+            g.addColorStop(0,color);g.addColorStop(.2,color+'88');g.addColorStop(1,color+'00');
+            ctx2.fillStyle=g;ctx2.fillRect(p.x-r,p.y-r,r*2,r*2);
         }
+        ctx2.restore();return;
     }
+    bloom??=createBloom();
+    gl.useProgram(bloom.shader);
+    gl.bindBuffer(gl.ARRAY_BUFFER,bloom.buffer);
+    if(bloomDirty){
+        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(atticBulbs.flatMap(b=>[...b.point,...rgb(b.color)])),gl.STATIC_DRAW);
+        bloomDirty=false;
+    }
+    for(const [loc,offset] of [[bloom.center,0],[bloom.tint,12]]){
+        gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,offset);
+    }
+    gl.uniformMatrix4fv(bloom.vp,false,vp);
+    gl.uniform3fv(bloom.eye,cam);gl.uniform1f(bloom.scale,scale);
+    gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+    gl.drawArrays(gl.POINTS,0,atticBulbs.length);
+    gl.disable(gl.BLEND);gl.depthMask(true);
 }
 
 // Small lathed and swept meshes use the same lighting and depth buffer as the room.
@@ -481,14 +548,21 @@ function tableSettings(d){
         }else ellipsoid(x,.84,z,.059,.049,.060,'#e9b577',10,6);
     }
 }
+function fairyPalette(kind){
+    return kind==='Lavender'?['#ddbbff','#c7ccff']:kind==='Peach and mint'?['#ffc9ab','#bfe4c9']:['#ffdc9f','#ffe5b0'];
+}
 function windowLights(kind){
     if(kind==='None')return;
-    const colors=kind==='Lavender'?['#ddbbff','#c7ccff']:kind==='Peach and mint'?['#ffc9ab','#bfe4c9']:['#ffdc9f','#ffe5b0'];
-    const pos=i=>[-3.82+i*.4,3.25-.12*Math.sin(i*Math.PI/5)**2,-3.78];
+    const colors=fairyPalette(kind);
+    const pos=i=>{
+        const x=-3.82+i*.4, height=isAttic()?Math.min(roofY(x)-.28,3.38):3.25;
+        return [x,height-.12*Math.sin(i*Math.PI/5)**2,-3.78];
+    };
     for(let i=0;i<20;i++){
         const p=pos(i);
         if(i<19)ribbonStem(p,pos(i+1),.008,'#9b8282');
-        ellipsoid(p[0],p[1]-.031,p[2],.036,.049,.036,colors[i%2],10,6);
+        if(isAttic())atticBulb(p[0],p[1]-.031,p[2],colors[i%2]);
+        else ellipsoid(p[0],p[1]-.031,p[2],.036,.049,.036,colors[i%2],10,6);
     }
 }
 
@@ -587,7 +661,7 @@ function rackWeights(lifted){
     }
 }
 
-function buildRoom(){verts=[];baked=true;let d=decor(),wall=d.wallColor,floor=d.floorColor,sofa=d.sofaColor;let plank=shadeColor(floor,.78);
+function buildRoom(){atticBulbs.length=0;verts=[];baked=true;let d=decor(),wall=d.wallColor,floor=d.floorColor,sofa=d.sofaColor;let plank=shadeColor(floor,.78);
 // Floor: independently coloured staggered planks, with varied grain and seams.
 face([-4.1,-.02,4.1],[4.1,-.02,4.1],[4.1,-.02,-4.1],[-4.1,-.02,-4.1],plank,1);let tile=d.floorMaterial==='Tile', carpet=d.floorMaterial==='Carpet', darkwood=d.floorMaterial==='Walnut';let step=tile?1:carpet?1:.4;for(let i=0;i<Math.round(8/step);i++){let x=-4+step*(i+.5);let long=tile?1:carpet?1:1.6;for(let j=0;j<Math.ceil(8/long)+1;j++){let z0=-4+j*long-(tile||carpet?0:(i%2)*.8),z1=Math.min(4,z0+long),z2=Math.max(-4,z0);if(z1<=z2)continue;let co=shadeColor(floor,(darkwood?.75:1)+.035*Math.sin(i*17+j*9));let l=x-step/2+.007,r=x+step/2-.007,front=z1-.007,back=z2+.007;face([l,0,front],[r,0,front],[r,0,back],[l,0,back],co,1);if(!tile&&!carpet){for(let k=0;k<2;k++){let gx=x+(k-.5)*step*.32;face([gx,.002,z1-.04],[gx+.004,.002,z1-.04],[gx+.004,.002,z2+.04],[gx,.002,z2+.04],shadeColor(co,.89),1)}}}}
 // Wall panels subdivided to carry soft lamp colour gradients.
@@ -741,12 +815,12 @@ function sofaCat(){
 
 function gardenView(theme){
     const night=theme==='Night',sunset=theme==='Evening',morning=theme==='Morning';
-    const sky=night?'#586589':sunset?'#f3b395':morning?'#f9d4a9':'#b9dce1';
-    face([-12,-1,-10],[12,-1,-10],[12,7,-10],[-12,7,-10],sky,[1.12,1.12,.82,.82]);
+    const sky=isAttic()?atticSkyColors[theme]:night?'#586589':sunset?'#f3b395':morning?'#f9d4a9':'#b9dce1';
+    face([-12,-1,-10],[12,-1,-10],[12,7,-10],[-12,7,-10],sky,isAttic()?1:[1.12,1.12,.82,.82]);
     const sun=night?'#fff1bf':'#fff2c6';
     ellipsoid(1.45,2.55,-8.6,night?.24:.34,night?.24:.34,.035,sun,20,8);
     for(let layer=0;layer<3;layer++){
-        const z=-8.9+layer*.52, color=(night?['#68779a','#505f81','#40546c']:['#b0c3ba','#91b0a0','#779788'])[layer];
+        const z=-8.9+layer*.52, color=(night&&isAttic()?['#384c72','#293c60','#223450']:night?['#68779a','#505f81','#40546c']:['#b0c3ba','#91b0a0','#779788'])[layer];
         const height=x=>1.45-layer*.22+.27*Math.sin(x*.74+layer)+.13*Math.cos(x*1.39-layer);
         for(let i=-14;i<14;i++){const a=i*.7,b=a+.7;face([a,-.8,z],[b,-.8,z],[b,height(b),z],[a,height(a),z],color,[.88,.88,1.06,1.06]);}
     }
@@ -821,7 +895,7 @@ float insideEdge(float value,float radius,float softness){
     return 1.-smoothstep(radius-softness,radius+softness,abs(value));
 }
 vec3 roomLight(vec3 p){
-    if(attic>.5 && p.y>5.04-.59*abs(p.x)+.07)return vec3(1.43,1.46,1.59);
+    if(attic>.5 && p.y>5.04-.59*abs(p.x)+.07)return vec3(1.);
     if(p.z < -4.15 || (attic>.5 && p.z>4.15))return vec3(1.);
     float fromGlass=max(0.,p.z+3.95);
     vec2 glass=vec2(p.x-.25*fromGlass,p.y+.49*fromGlass);

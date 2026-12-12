@@ -83,13 +83,20 @@ function tableSettings(d){
         }else ellipsoid(x,.84,z,.059,.049,.060,'#e9b577',10,6);
     }
 }
+function fairyPalette(kind){
+    return kind==='Lavender'?['#ddbbff','#c7ccff']:kind==='Peach and mint'?['#ffc9ab','#bfe4c9']:['#ffdc9f','#ffe5b0'];
+}
 function windowLights(kind){
     if(kind==='None')return;
-    const colors=kind==='Lavender'?['#ddbbff','#c7ccff']:kind==='Peach and mint'?['#ffc9ab','#bfe4c9']:['#ffdc9f','#ffe5b0'];
-    const pos=i=>[-3.82+i*.4,3.25-.12*Math.sin(i*Math.PI/5)**2,-3.78];
+    const colors=fairyPalette(kind);
+    const pos=i=>{
+        const x=-3.82+i*.4, height=isAttic()?Math.min(roofY(x)-.28,3.38):3.25;
+        return [x,height-.12*Math.sin(i*Math.PI/5)**2,-3.78];
+    };
     for(let i=0;i<20;i++){
         const p=pos(i);
         if(i<19)ribbonStem(p,pos(i+1),.008,'#9b8282');
-        ellipsoid(p[0],p[1]-.031,p[2],.036,.049,.036,colors[i%2],10,6);
+        if(isAttic())atticBulb(p[0],p[1]-.031,p[2],colors[i%2]);
+        else ellipsoid(p[0],p[1]-.031,p[2],.036,.049,.036,colors[i%2],10,6);
     }
 }

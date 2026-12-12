@@ -5,7 +5,7 @@ float insideEdge(float value,float radius,float softness){
     return 1.-smoothstep(radius-softness,radius+softness,abs(value));
 }
 vec3 roomLight(vec3 p){
-    if(attic>.5 && p.y>5.04-.59*abs(p.x)+.07)return vec3(1.43,1.46,1.59);
+    if(attic>.5 && p.y>5.04-.59*abs(p.x)+.07)return vec3(1.);
     if(p.z < -4.15 || (attic>.5 && p.z>4.15))return vec3(1.);
     float fromGlass=max(0.,p.z+3.95);
     vec2 glass=vec2(p.x-.25*fromGlass,p.y+.49*fromGlass);
