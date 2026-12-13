@@ -73,3 +73,11 @@ body:not(.show-names) .tag,.tray-open #panel{display:none}
 .layout-choice button[aria-pressed=true]{background:#72505d;border-color:#ffd5a3}
 .layout-choice button[aria-pressed=true]::after{content:'✓';color:#ffe1bb;grid-area:1/3}
 .layout-choice small{grid-column:2/-1;align-self:start;color:#efd5c1;line-height:1.4}
+
+#studioMount{position:relative}
+#studioZoom{position:absolute;right:6px;bottom:6px;font-size:11px;padding:6px 9px;border-radius:14px;background:#362839d9;color:#fff7ea}
+.lookStrip{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 12px}
+.lookStrip button{font-size:12px;padding:7px 9px;border-radius:16px;background:#ffffff12;color:#ffdfc4}
+.lookStrip button:hover,.lookStrip button:focus-visible{background:#ffffff26}
+#panel .glassesOption{display:flex;gap:7px;align-items:center}
+#panel #glasses{width:auto;accent-color:#f5c599}

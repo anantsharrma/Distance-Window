@@ -61,7 +61,7 @@ function doorArch(c,r,depth,side,wall,oak,d){
         atticBeam(a,b,.12,.145,oak);
         if(d.fairyLights!=='None'&&i%2===1){
             const p=curve(i,side?-.102:.102);p[1]-=.074;
-            atticBulb(...p,fairyPalette(d.fairyLights)[i%4===1?0:1]);
+            atticBulb(...p,fairyPalette(d.fairyLights)[i%4===1?0:1],'arch');
         }
     }
     for(const k of [-1,1])atticBeam(point(c+k*r,0),point(c+k*r,2.28),.136,.145,oak);
@@ -80,6 +80,8 @@ function kitchenAccents(d){
 function loungeDetails(d){
     const nook=windowNook();
     const x=nook?-.22:-.48,z=3.69;
+    box(0,3.34,.41,.04,.27,.04,'#926146');
+    linenShade(0,2.99,.41,.34,.23,'#f6d8ba');
     roundBox(x,.51,z,2.22,.92,.43,.06,'#ab7352',4);
     roundBox(x,1.01,z,2.32,.08,.50,.038,'#ce9361',3);
     for(let i=0;i<3;i++){
@@ -96,6 +98,6 @@ function loungeDetails(d){
     if(d.fairyLights!=='None')for(let j=0;j<12;j++){
         const p=k=>[x-1.1+.20*k,2.25-.27*Math.sin(k*Math.PI/11),3.50];
         if(j)atticBeam(p(j-1),p(j),.012,.012,'#775145');
-        atticBulb(...p(j),fairyPalette(d.fairyLights)[j%2]);
+        atticBulb(...p(j),fairyPalette(d.fairyLights)[j%2],'garland');
     }
 }

@@ -1,7 +1,7 @@
 // World-space window projection and local lamp falloff, shared by scenery and characters.
 const roomLightGLSL=`
-uniform float dusk, lamps, curtainLight, attic, living, tv;
-uniform vec4 zones;
+uniform float dusk, curtainLight, attic, living, tv;
+uniform vec4 zones,extra,strands;
 uniform vec3 fairyTint;
 float insideEdge(float value,float radius,float softness){
     return 1.-smoothstep(radius-softness,radius+softness,abs(value));
@@ -22,11 +22,11 @@ vec3 atticLight(vec3 p,vec3 sky){
     vec3 table=vec3(2.63,.94,-3.18), trunk=vec3(0.,.74,-.55);
     float mainLight=zones.x*(.15+.86*falloff(p-ceiling,.36));
     float task=zones.y*(.95+.58*smoothstep(-.18,.52,desk.y-p.y))*falloff(p-desk,1.75);
-    float bedside=zones.z*(falloff(p-vec3(-3.34,1.04,3.57),2.1)+falloff(p-vec3(-3.34,1.04,1.14),2.1));
+    float bedside=zones.z*falloff(p-vec3(-3.34,1.04,3.57),2.1)+extra.x*falloff(p-vec3(-3.34,1.04,1.14),2.1);
     float lamp=zones.w*1.21*falloff(p-reading,1.05);
-    float strand=falloff(vec3(max(abs(p.x)-3.6,0.),p.y-min(3.28,4.68-.59*abs(p.x)),p.z+3.78),3.);
-    strand+=falloff(vec3(p.x-clamp(p.x,-3.83,-.52),p.y-4.70+.59*abs(p.x),p.z-3.74),3.);
-    strand+=falloff(vec3(p.x+3.76,p.y-2.65,p.z-clamp(p.z,.57,3.64)),3.);
+    float strand=strands.x*falloff(vec3(max(abs(p.x)-3.6,0.),p.y-min(3.28,4.68-.59*abs(p.x)),p.z+3.78),3.);
+    strand+=strands.y*falloff(vec3(p.x-clamp(p.x,-3.83,-.52),p.y-4.70+.59*abs(p.x),p.z-3.74),3.);
+    strand+=strands.z*falloff(vec3(p.x+3.76,p.y-2.65,p.z-clamp(p.z,.57,3.64)),3.);
     if(p.y<.11){
         float covered=floorShadow(p,ceiling,trunk,vec2(.86,.52));
         covered=max(covered,floorShadow(p,ceiling,table,vec2(1.06,.50)));
@@ -61,9 +61,27 @@ vec3 roomLight(vec3 p){
         float arch=falloff(p-(nook?vec3(-.85,2.66,-3.91):vec3(4.,2.65,2.35)),.55);
         float stairs=falloff(vec3(p.x-2.74,p.y-1.08+.53*p.z,max(0.,abs(p.z+1.08)-1.6)),1.7);
         float screen=falloff(p-(nook?vec3(2.04,1.56,-.82):vec3(-.74,1.56,-3.51)),.71);
-        float glow=.24+.94*arch+1.42*floorLamp+1.32*sideLamp+1.25*dining+.86*kitchen+.75*stairs;
+        vec3 pendant=nook?vec3(.55,2.35,-3.34):vec3(6.46,2.35,2.19);
+        vec3 couch=nook?vec3(-2.81,.83,-.82):vec3(-.74,.83,.74);
+        vec2 halfCouch=nook?vec2(.56,1.39):vec2(1.39,.56);
+        vec3 ceiling=vec3(0.,3.10,.41);
+        float mainLight=zones.x*(.11+.67*falloff(p-ceiling,.24));
+        float cabinet=falloff(p-vec3(nook?.64:.38,1.35,3.69),1.92);
+        float garland=falloff(vec3(max(abs(p.x+(nook?.22:.48))-1.1,0.),p.y-2.08,p.z-3.50),2.35);
+        float stars=falloff(nook?vec3(p.x-1.96,p.y-2.66,max(abs(p.z+.82)-1.62,0.)):
+            vec3(max(abs(p.x+.74)-1.62,0.),p.y-2.66,p.z+3.43),2.2);
+        float treads=falloff(vec3(p.x-2.69,p.y-.46+.59*p.z,max(0.,abs(p.z+1.08)-1.6)),4.);
+        if(p.y<.11){
+            dining*=1.-.89*floorShadow(p,pendant,vec3(pendant.x,.94,pendant.z),vec2(.63,.66));
+            mainLight*=1.-.79*floorShadow(p,ceiling,couch,halfCouch);
+            sideLamp*=1.-.86*floorShadow(p,nook?vec3(-2.89,1.14,1.04):vec3(-2.62,1.14,.84),couch,halfCouch);
+            kitchen*=1.-.86*floorShadow(p,p-work,vec3(p.x-work.x,.99,p.z-work.z+.09),vec2(1.67,.44));
+        }
+        float glow=mainLight+zones.y*1.25*dining+zones.z*1.32*sideLamp+zones.w*1.42*floorLamp
+                  +extra.x*.95*kitchen+extra.y*1.16*cabinet+extra.z*.72*treads;
+        vec3 chain=fairyTint*(.65*strands.x*stars+.72*strands.y*arch+.57*strands.z*garland+.68*strands.w*stairs);
         return ambient+windows*vec3(.23,.29,.47)+tv*screen*vec3(.50,.32,.84)
-            +glow*lamps*mix(.44,1.,dusk)*vec3(1.,.71,.43);
+            +(glow*vec3(1.,.71,.43)+chain)*mix(.44,1.,dusk);
     }
     float fromGlass=max(0.,p.z+3.95);
     vec2 glass=vec2(p.x-.25*fromGlass,p.y+.49*fromGlass);
@@ -80,12 +98,22 @@ vec3 roomLight(vec3 p){
         sky+=vec3(.11,.14,.21)*falloff(p-vec3(-2.35,2.5,2.1),.32);
         return atticLight(p,sky);
     }
-    vec3 a=p-vec3(-1.33,1.28,3.04), b=p-vec3(-3.67,2.39,-3.30);
-    vec3 c=p-vec3(3.30,1.45,-3.40), d=p-vec3(.10,2.82,-.40);
-    float glow=1./(.85+1.5*dot(a,a))+1./(.95+1.1*dot(b,b))
-               +.80/(.8+1.5*dot(c,c))+.66/(1.2+.8*dot(d,d));
-    glow+=.84*falloff(p-vec3(1.62,2.6,3.18),.85);
-    return light+lamps*glow*vec3(.89,.49,.20);
+    vec3 nightstand=vec3(-1.26,1.24,3.10),reading=vec3(-3.68,2.50,-3.35);
+    vec3 desk=vec3(3.29,1.48,-3.44),pendant=vec3(.1,2.96,-.4);
+    vec3 bed=vec3(-2.64,.76,2.25),table=vec3(2.63,.94,-3.18);
+    float over=zones.x*(.11+.77*falloff(p-pendant,.28));
+    float task=zones.y*1.28*falloff(p-desk,1.6);
+    float pillow=zones.z*1.25*falloff(p-nightstand,1.6);
+    float floorLamp=zones.w*1.28*falloff(p-reading,1.13);
+    float ladder=extra.x*.88*falloff(p-vec3(2.27,2.65,3.76),1.64);
+    float fairy=strands.x*.69*falloff(vec3(0.,p.y-3.16,p.z+3.78),2.9);
+    if(p.y<.11){
+        over*=1.-.82*max(floorShadow(p,pendant,bed,vec2(.86,1.29)),floorShadow(p,pendant,table,vec2(1.06,.5)));
+        task*=1.-.91*floorShadow(p,desk,table,vec2(1.06,.5));
+        pillow*=1.-.84*floorShadow(p,nightstand,bed,vec2(.86,1.29));
+        floorLamp*=1.-.88*floorShadow(p,reading,vec3(-2.65,.93,-2.82),vec2(1.08,.59));
+    }
+    return light+mix(.39,.94,dusk)*((over+task+pillow+floorLamp+ladder)*vec3(1.,.72,.46)+fairy*fairyTint);
 }
 `;
 function duskAmount(theme){return theme==='Night'?1:theme==='Evening'?.48:theme==='Morning'?.10:0}
@@ -93,23 +121,25 @@ const roomLightLocations=new WeakMap();
 function bindRoomLights(program,theme,context=gl){const gl=context;
     if(!roomLightLocations.has(program))roomLightLocations.set(program,{
         living:gl.getUniformLocation(program,'living'),tv:gl.getUniformLocation(program,'tv'),
+        extra:gl.getUniformLocation(program,'extra'),strands:gl.getUniformLocation(program,'strands'),
         zones:gl.getUniformLocation(program,'zones'),fairyTint:gl.getUniformLocation(program,'fairyTint'),
-        attic:gl.getUniformLocation(program,'attic'),curtainLight:gl.getUniformLocation(program,'curtainLight'),dusk:gl.getUniformLocation(program,'dusk'),lamps:gl.getUniformLocation(program,'lamps')
+        attic:gl.getUniformLocation(program,'attic'),curtainLight:gl.getUniformLocation(program,'curtainLight'),dusk:gl.getUniformLocation(program,'dusk')
     });
     const locations=roomLightLocations.get(program);
     const position=state.decor?.curtainPosition;
     gl.uniform1f(locations.curtainLight,position==='Closed'?.14:position==='Half open'?.62:1);
-    if(isAttic()){
-        gl.uniform4f(locations.zones,+lightOn('main'),+lightOn('desk'),+lightOn('bedside'),+lightOn('reading'));
-        const tint=state.decor?.fairyLights==='Lavender'?[.81,.60,1]:
-            state.decor?.fairyLights==='Peach and mint'?[.96,.84,.72]:[1,.70,.38];
-        gl.uniform3fv(locations.fairyTint,lightOn('fairy')?tint:[0,0,0]);
-    }
+    const on=k=>+lightOn(k);
+    gl.uniform4f(locations.zones,on('main'),on(isLiving()?'dining':'desk'),on(isLiving()?'sofa':'bedside'),on('reading'));
+    gl.uniform4f(locations.extra,on(isLiving()?'kitchen':isAttic()?'lantern':'ladder'),on('gallery'),on('steps'),0);
+    gl.uniform4f(locations.strands,on('fairy'),on(isLiving()?'arch':'roof'),on(isLiving()?'garland':'shelf'),on('stairs'));
+    const tint=state.decor?.fairyLights==='Lavender'?[.81,.60,1]:
+        state.decor?.fairyLights==='Peach and mint'?[.96,.84,.72]:[1,.70,.38];
+    gl.uniform3fv(locations.fairyTint,tint);
     gl.uniform1f(locations.living,windowNook()?2:isLiving()?1:0);
     gl.uniform1f(locations.tv,televisionProgram()==='Off'?0:1);
     gl.uniform1f(locations.attic,isAttic()?1:0);
     gl.uniform1f(locations.dusk,duskAmount(theme));
-    gl.uniform1f(locations.lamps,state.lamp?1:0);
+
 }
 function roomProgram(){
     return program(

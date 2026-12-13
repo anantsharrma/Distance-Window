@@ -14,19 +14,30 @@ from .validation import (
     sticker_patch,
 )
 
-ATTIC_LIGHTS = ("main", "desk", "bedside", "reading", "fairy")
+ROOM_LIGHTS = {
+    "apartment": ("main", "desk", "reading", "bedside", "ladder", "fairy"),
+    "attic": ("main", "desk", "reading", "bedside", "lantern", "fairy", "roof", "shelf"),
+    "living": ("main", "reading", "sofa", "gallery", "dining", "kitchen",
+               "steps", "stairs", "fairy", "arch", "garland"),
+}
+# Earlier attic saves had one switch for the pair of lanterns and one for three strands.
+LIGHT_DEFAULTS = {"lantern": "bedside", "roof": "fairy", "shelf": "fairy"}
 
 
 def update_lights(state, patch):
-    """Merge individual switches so partners can edit separate lights independently."""
+    """Merge individual switches without overwriting edits to other fixtures."""
     if "lights" in patch:
         switches = require_dict(patch["lights"])
-        if (state.get("package") != "attic" or "lamp" in patch or not switches
-                or any(key not in ATTIC_LIGHTS or not isinstance(value, bool)
-                       for key, value in switches.items())):
-            raise APIError("Choose a valid attic light")
-        lights = state.setdefault("lights", dict.fromkeys(ATTIC_LIGHTS, state.get("lamp", True)))
+        keys = ROOM_LIGHTS[state.get("package", "apartment")]
+        if ("lamp" in patch or not switches or
+                any(key not in keys or not isinstance(value, bool)
+                    for key, value in switches.items())):
+            raise APIError("Choose a valid light for this floor")
+        old = state.get("lights", {})
+        lights = {key: old.get(key, old.get(LIGHT_DEFAULTS.get(key), state.get("lamp", True)))
+                  for key in keys}
         lights.update(switches)
+        state["lights"] = lights
         state["lamp"] = any(lights.values())
     elif isinstance(patch.get("lamp"), bool):
         # A legacy master switch always resets the entire group.

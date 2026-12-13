@@ -12,7 +12,7 @@ function bedDestination(slot,cuddling){
 }
 function pairDestination(kind,slot){
     const side=slot===0?-1:1,scale=actorScale(slot);
-    const grips=renderCharacter?{Hug:.135,Kiss:.160,'Hold hands':.247}:{Hug:.25,Kiss:.34,'Hold hands':.39};
+    const grips=renderCharacter?{Hug:.135,Kiss:.164,'Hold hands':.247}:{Hug:.25,Kiss:.34,'Hold hands':.39};
     const separation=grips[kind]??.56;
     return [side*separation*scale,0,.94+(kind==='Hug'?side*.071:kind==='Kiss'?side*.021:0)];
 }
@@ -70,18 +70,21 @@ function gestureArms(anim,k,b,chest,sway,t,index){
     if(anim==='sleep')return [[k*.17,chest+.031,.04],[k*.131,chest+.18,.065]];
     if(anim==='gym'){
         const curl=.5+.5*Math.sin(t*1.40+k*.28);
-        return [[sway+k*(b.shoulder+.018),chest-.078,.014],[sway+k*(b.shoulder+.02),chest-.204+.246*curl,.077+.108*Math.sin(Math.PI*curl)]];
+        return [[sway+k*(b.shoulder+.018),chest-.078,.014],[sway+k*(b.shoulder+.02),chest-.214+.274*curl,.077+.108*Math.sin(Math.PI*curl)]];
     }
     if(anim==='eat'){
         const bite=mealLift(t);
         if(k<0)return [[sway-.18,chest-.104,.083],[sway-.094,chest-.082,.235]];
         return [[sway+.194,chest-.075+.096*bite,.122],
-                [sway+.091-.019*bite,chest+.007+.167*bite,.264-.062*bite]];
+                [sway+.091-.019*bite,chest+.007+.199*bite,.264-.068*bite]];
     }
-    if(anim==='heart')return [[k*.19,chest-.10,.084],[k*.077,chest-.049,.171]];
-    if(anim==='music'&&k===1)return [[.22,chest+.024,.062],[.152,chest+.22,.040]];
+    if(anim==='heart'){
+        const cradle=.018*Math.sin(t*.86);
+        return [[k*.18,chest-.091+cradle,.082],[k*.076,chest-.03+cradle,.18-.014*Math.cos(t*.86)]];
+    }
+    if(anim==='music'&&k===1)return [[.22,chest+.024,.062],[.152,chest+.244,.042]];
     if(anim==='rest')return [[k*.17,chest-.10,.070],[k*(k<0?.047:.027),chest-.014+(k>0?.027*Math.sin(t*1.15):0),.199]];
-    if(anim==='reflect')return k===1?[[.167,chest-.085,.134],[.038,chest+.131,.137]]:[[-.148,chest-.109,.068],[.067,chest-.080,.112]];
+    if(anim==='reflect')return k===1?[[.167,chest-.085,.134],[.038,chest+.156,.137]]:[[-.148,chest-.109,.068],[.067,chest-.080,.112]];
     if(['write','read','type'].includes(anim))return deskHands(anim,k,chest,t,index);
     if(anim==='sit')return [[k*.195,chest-.09,.046],[k*.118,chest-.15,.145]];
     return null;

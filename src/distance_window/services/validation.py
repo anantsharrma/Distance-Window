@@ -147,7 +147,8 @@ def avatar_patch(data):
             out[k] = v[:24] or "Partner"
         elif k == "custom" and isinstance(v, str):
             out[k] = v[:40]
-        elif k == "style" and v in ("Short", "Long", "Curly", "Bun", "Layered", "Ponytail"):
+        elif k == "style" and v in ("Short", "Long", "Curly", "Bun", "Layered", "Ponytail",
+                                     "Tousled", "Quiff", "Waves", "Blunt bob", "Loose bun"):
             out[k] = v
         elif k == "characterType" and v in ("Female", "Male"):
             out[k] = v
@@ -155,7 +156,8 @@ def avatar_patch(data):
             out[k] = v
         elif k == "stature" and v in ("Petite", "Medium", "Tall"):
             out[k] = v
-        elif k == "outfit" and v in ("Pullover", "Fitted tee", "Academy jacket"):
+        elif k == "outfit" and v in ("Pullover", "Fitted tee", "Academy jacket",
+                                      "Flight jacket", "Hoodie", "Cloud cardigan", "Weekend suit"):
             out[k] = v
         elif k == "activity" and isinstance(v, str) and v in ACT:
             out[k] = v

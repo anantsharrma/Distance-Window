@@ -66,6 +66,11 @@ def read(c,t,v=0):
 def exercise(c,a,b):
     t=a['token'];u=b['token']
     look = dict(build='Muscular', stature='Tall', outfit='Fitted tee', style='Layered', eyes='#514a76')
+    for outfit,style in zip(('Flight jacket','Hoodie','Cloud cardigan','Weekend suit','Pullover'),
+                            ('Tousled','Quiff','Waves','Blunt bob','Loose bun')):
+        post(c,'update',{'type':'avatar','patch':{'outfit':outfit,'style':style}},t)
+        saved=read(c,u)['state']['avatars'][0]
+        assert saved['outfit']==outfit and saved['style']==style
     partner = read(c,u)['state']['avatars'][1]
     post(c,'update',{'type':'avatar','slot':1,'patch':{**look,'activity':'Sleeping'}},t)
     post(c,'update',{'type':'avatar','patch':dict(build='invalid',outfit='',eyes='invalid')},t)
@@ -388,7 +393,8 @@ def check_packages(c, owner, partner, room, dbpath):
     for invalid in ({'foo':True},{'main':1},{'desk':'yes'},{},[]):
         lights(partner,{'lights':invalid},400)
     lights(owner,{'lights':{'main':True},'lamp':True},400)
-    selected={'desk':True,'fairy':True,'main':False,'reading':False,'bedside':False}
+    lights(partner,{'lights':{'lantern':True,'roof':True}})
+    selected={'lantern':True,'roof':True,'shelf':False,'desk':True,'fairy':True,'main':False,'reading':False,'bedside':False}
     assert read(c,partner)['state']['lights']==selected
     post(c,'update',{'type':'avatar','patch':{'name':'Moonbeam'},'visit':attic},owner)
     post(c,'update',{'type':'settings','patch':{'lamp':False}},owner,409)
@@ -401,7 +407,13 @@ def check_packages(c, owner, partner, room, dbpath):
     apartment=switch(owner,'apartment',attic)
     s=read(c,partner)['state']
     assert 'lights' not in s and s['lamp']
-    post(c,'update',{'type':'settings','patch':{'lights':{'desk':False}},'visit':apartment},owner,400)
+    def set_light(visit,token,key,value,status=200):
+        post(c,'update',{'type':'settings','patch':{'lights':{key:value}},'visit':visit},token,status)
+    set_light(apartment,owner,'desk',False)
+    set_light(apartment,partner,'ladder',False)
+    set_light(apartment,owner,'lantern',True,400)
+    bedroom_lights=read(c,owner)['state']['lights']
+    assert not bedroom_lights['desk'] and not bedroom_lights['ladder'] and bedroom_lights['bedside']
     assert s['decor']=={'pillows':'Daisy cushions'} and s['avatars'][0]['name']=='Moonbeam'
     assert post(c,'letter-read',{'id':letter,'part':0,'sender':0},partner)['body']=='Keep this in the apartment'
     assert s['interaction'] is None
@@ -434,6 +446,10 @@ def check_packages(c, owner, partner, room, dbpath):
     floor_letter('a9'*16,-.66,-4.72)
     assert read(c,owner)['state']['decor']['livingLayout']=='Window nook'
     assert read(c,owner)['state']['package']=='living'
+    set_light(living,owner,'desk',True,400)
+    set_light(living,partner,'kitchen',False)
+    set_light(living,owner,'arch',False)
+    assert read(c,partner)['state']['lights']['steps']
     activities(living,True)
     post(c,'update',{'type':'package','target':'attic','visit':living},owner,409)
     post(c,'update',{'type':'package','target':'living','visit':apartment},owner,409)
@@ -441,10 +457,12 @@ def check_packages(c, owner, partner, room, dbpath):
     gift={'id':'home','kind':'Flower','spot':'Counter'}
     post(c,'update',{'type':'gift','gift':gift,'visit':living},partner)
     apartment=switch(partner,'apartment',living)
+    assert read(c,partner)['state']['lights']==bedroom_lights
     assert read(c,partner)['state']['decor']=={'pillows':'Daisy cushions'}
     assert read(c,partner)['state']['letters'][0]['id']==letter
     switch(owner,'living',apartment)
     restored=read(c,partner)['state']
+    assert not restored['lights']['kitchen'] and not restored['lights']['arch']
     assert restored['decor']=={'livingLayout':'Window nook','television':'Sunset hills','kitchen':'Ivory'}
     assert restored['gifts'][0]['spot']=='Counter'
     assert {l['id'] for l in restored['letters']}=={'a8'*16,'a9'*16}

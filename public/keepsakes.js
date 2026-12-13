@@ -107,6 +107,13 @@ function livingPlan(){
     blocks.push([nook?-.22:-.48,3.69,2.36,.52]);
     const chairs=diningChairs.map(r=>partRectangle('dining',r));
     const fixtures=livingFixtures.map((f,i)=>({...f,point:atPart(['dining','lamp','side'][i],f.point)}));
+    fixtures.push({key:'main',point:[0,3.10,.41],radius:.35,color:'#ffdda3'},
+        {key:'gallery',point:[nook?.64:.38,1.35,3.69],radius:.23,color:'#ffd79a'});
+    for(let j=0;j<5;j++){
+        fixtures.push({key:'kitchen',point:atPart('kitchen',[.33+j*.59,1.762,3.57]),radius:.068,color:'#ffe8bd'});
+        const [,y,z]=stairPosition(1+j*2);
+        fixtures.push({key:'steps',point:[2.68,y+.14,z],radius:.058,color:'#ffbc76'});
+    }
     const plan={blocks,chairs,fixtures};
     livingPlans.set(nook,plan);return plan;
 }
@@ -222,7 +229,7 @@ function doorArch(c,r,depth,side,wall,oak,d){
         atticBeam(a,b,.12,.145,oak);
         if(d.fairyLights!=='None'&&i%2===1){
             const p=curve(i,side?-.102:.102);p[1]-=.074;
-            atticBulb(...p,fairyPalette(d.fairyLights)[i%4===1?0:1]);
+            atticBulb(...p,fairyPalette(d.fairyLights)[i%4===1?0:1],'arch');
         }
     }
     for(const k of [-1,1])atticBeam(point(c+k*r,0),point(c+k*r,2.28),.136,.145,oak);
@@ -241,6 +248,8 @@ function kitchenAccents(d){
 function loungeDetails(d){
     const nook=windowNook();
     const x=nook?-.22:-.48,z=3.69;
+    box(0,3.34,.41,.04,.27,.04,'#926146');
+    linenShade(0,2.99,.41,.34,.23,'#f6d8ba');
     roundBox(x,.51,z,2.22,.92,.43,.06,'#ab7352',4);
     roundBox(x,1.01,z,2.32,.08,.50,.038,'#ce9361',3);
     for(let i=0;i<3;i++){
@@ -257,7 +266,7 @@ function loungeDetails(d){
     if(d.fairyLights!=='None')for(let j=0;j<12;j++){
         const p=k=>[x-1.1+.20*k,2.25-.27*Math.sin(k*Math.PI/11),3.50];
         if(j)atticBeam(p(j-1),p(j),.012,.012,'#775145');
-        atticBulb(...p(j),fairyPalette(d.fairyLights)[j%2]);
+        atticBulb(...p(j),fairyPalette(d.fairyLights)[j%2],'garland');
     }
 }
 
@@ -265,9 +274,9 @@ function loungeDetails(d){
 const livingDefaults={wallColor:'#c9a595',floorColor:'#bb8762',floorMaterial:'Oak',sofaColor:'#c78d88',ceilingColor:'#ead1b1'};
 const diningChairs=[[-3.09,2.71,.55,.63],[-1.33,2.71,.55,.63]];
 const livingFixtures=[
-    {key:'main',point:[-2.21,2.35,2.71],radius:.31,color:'#ffcf8b'},
-    {key:'main',point:[-3.02,1.56,-3.32],radius:.29,color:'#ffcd89'},
-    {key:'main',point:[-2.62,1.14,.84],radius:.18,color:'#ffca91'}
+    {key:'dining',point:[-2.21,2.35,2.71],radius:.31,color:'#ffcf8b'},
+    {key:'reading',point:[-3.02,1.56,-3.32],radius:.29,color:'#ffcd89'},
+    {key:'sofa',point:[-2.62,1.14,.84],radius:.18,color:'#ffca91'}
 ];
 function livingPlant(x,y,z,r,color='#bf765f',flowers=false){
     porcelain(x,y,z,r,r*1.48,color);
@@ -694,7 +703,7 @@ function livingStairs(d){
         const point=j=>[base[0]-.068,lerp(base[1],end[1],j/15)-.10-.086*Math.sin(j*Math.PI/5)**2,lerp(base[2],end[2],j/15)];
         const pt=point(i);
         if(i)atticBeam(point(i-1),pt,.011,.012,rail);
-        atticBulb(...pt,fairyPalette(d.fairyLights)[i%2]);
+        atticBulb(...pt,fairyPalette(d.fairyLights)[i%2],'stairs');
     }
     // Cupboard panels tucked under the upper run.
     for(let i=0;i<4;i++){
@@ -705,6 +714,8 @@ function livingStairs(d){
     }
 }
 function bedroomLadder(){
+    box(hatch.x+.65,2.65,3.86,.17,.35,.11,'#875e49');
+    ellipsoid(hatch.x+.65,2.65,3.76,.116,.148,.112,'#ffdfaa');
     for(const k of [-1,1]){
         atticBeam([hatch.x+k*.377,.016,2.94],[hatch.x+k*.377,3.47,3.56],.083,.078,'#91593f');
         for(let j=1;j<=14;j++)ellipsoid(hatch.x+k*.377,j*.234,2.894+j*.042,.017,.018,.014,'#efbb76',7,4);
@@ -976,7 +987,7 @@ function atticRoof(d){
         const cord=i=>{const x=left+(right-left)*i/19;return roof(x,far-.09,-.22-.065*Math.sin(i*.63)**2)};
         for(let i=0;i<20;i++){
             const p=cord(i);if(i)atticBeam(cord(i-1),p,.013,.013,'#79604b');
-            atticBulb(p[0],p[1]-.036,p[2],palette[i%2]);
+            atticBulb(p[0],p[1]-.036,p[2],palette[i%2],'roof');
         }
     }
 }
@@ -1100,7 +1111,7 @@ function bedsideShelves(d){
     if(d.fairyLights!=='None')for(let k=0;k<11;k++){
         const z=.57+k*.307,x=-3.76,p=[x,roofY(x)-.13-.055*Math.cos(k*.72),z];
         if(k<10)atticBeam(p,[x,roofY(x)-.13-.055*Math.cos((k+1)*.72),z+.307],.011,.011,'#936e4f');
-        atticBulb(x,p[1]-.03,z,fairyPalette(d.fairyLights)[k%2]);
+        atticBulb(x,p[1]-.03,z,fairyPalette(d.fairyLights)[k%2],'shelf');
     }
     // Three pinned prints and tiny brass clips beside the headboard.
     const pin=i=>[-1.51+i*.24,2.76-.09*Math.sin(i*Math.PI/5),3.85];
@@ -1465,14 +1476,21 @@ const atticFixtures=[
     {key:'reading',point:[-3.68,2.50,-3.35],radius:.37,color:'#ffd08a'},
     {key:'desk',point:[3.29,1.48,-3.44],radius:.26,color:'#ffdc9a'},
     {key:'bedside',point:[-3.34,1.04,3.57],radius:.19,color:'#ffc779'},
-    {key:'bedside',point:[-3.34,1.04,1.14],radius:.19,color:'#ffc779'}
+    {key:'lantern',point:[-3.34,1.04,1.14],radius:.19,color:'#ffc779'}
 ];
+const bedroomFixtures=[
+    {key:'main',point:[.1,2.96,-.4],radius:.49,color:'#ffda96'},
+    atticFixtures[1],atticFixtures[2],
+    {key:'bedside',point:[-1.26,1.24,3.10],radius:.17,color:'#ffbd8a'},
+    {key:'ladder',point:[2.27,2.65,3.76],radius:.14,color:'#ffdb95'}
+];
+function roomFixtures(){return isLiving()?livingPlan().fixtures:isAttic()?atticFixtures:bedroomFixtures}
 function updateBloom(){
-    const key=Object.keys(lightLabels).map(k=>+lightOn(k)).join('')+state.decor?.lanterns;
+    const key=Object.keys(lightLabels()).map(k=>+lightOn(k)).join('')+state.decor?.lanterns;
     if(key===bloomKey&&!bloomDirty)return;
     const glass={'Blush glass':'#ffb1bf','Moonstone':'#cddfff'}[state.decor?.lanterns];
-    litBulbs=(isLiving()?livingPlan().fixtures:atticFixtures).filter(f=>lightOn(f.key)).map(f=>glass&&f.key==='bedside'?{...f,color:glass}:f);
-    if(lightOn('fairy'))litBulbs.push(...atticBulbs);
+    litBulbs=roomFixtures().filter(f=>lightOn(f.key)).map(f=>glass&&(f.key==='bedside'||f.key==='lantern')?{...f,color:glass}:f);
+    for(const bulb of atticBulbs)if(lightOn(bulb.key))litBulbs.push(bulb);
     bloomKey=key;bloomDirty=false;
     if(!litBulbs.length||soft)return;
     bloom??=createBloom();
@@ -1480,9 +1498,9 @@ function updateBloom(){
     const data=litBulbs.flatMap(b=>[...b.point,...rgb(b.color),b.radius||.055]);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
 }
-function atticBulb(x,y,z,color){
+function atticBulb(x,y,z,color,key='fairy'){
     ellipsoid(x,y,z,.033,.047,.033,shadeColor(color,.68),8,5);
-    atticBulbs.push({point:[x,y,z],color});
+    atticBulbs.push({point:[x,y,z],color,key});
     bloomDirty=true;
 }
 function createBloom(){
@@ -1512,10 +1530,6 @@ function createBloom(){
         eye:gl.getUniformLocation(shader,'eye'),scale:gl.getUniformLocation(shader,'scale')};
 }
 function drawRoomGlows(){
-    if(!isAttic()&&!isLiving()){
-        if(bloom){gl.deleteProgram(bloom.shader);gl.deleteBuffer(bloom.buffer);bloom=null}
-        litBulbs.length=0;bloomDirty=true;return;
-    }
     updateBloom();
     if(!litBulbs.length)return;
     const scale=canvas.height*Math.hypot(vp[1],vp[5],vp[9])*.23;
@@ -1543,11 +1557,11 @@ function drawRoomGlows(){
 }
 
 // Approximate light per visible face for browsers using the 2D canvas fallback.
-function canvasAtticLight([x,y,z],base,theme){
-    if(z< -4.15)return base;
+function canvasRoomLight([x,y,z],base,theme){
+    if(!isLiving()&&z< -4.15)return base;
     const night=duskAmount(theme);
     let warm=0;
-    for(const f of atticFixtures){
+    for(const f of roomFixtures()){
         if(!lightOn(f.key))continue;
         const [a,b,c]=f.point;
         const main=f.key==='main';
@@ -1555,7 +1569,11 @@ function canvasAtticLight([x,y,z],base,theme){
             (f.key==='desk'&&x>1.4&&z< -2.55)||(f.key==='bedside'&&x< -1.1&&z>1.28&&z<3.16));
         warm+=(shade?.12:1)/ (1+(main?.34:1.55)*((x-a)**2+(y-b)**2+(z-c)**2));
     }
-    if(lightOn('fairy'))warm+=.6/(1+2*((y-3.1)**2+Math.min((z+3.78)**2,x<0?(z-3.74)**2:80,z>0?(x+3.76)**2:80)));
+    for(let i=0;i<atticBulbs.length;i+=4){
+        const b=atticBulbs[i];if(!lightOn(b.key))continue;
+        const [u,v,w]=b.point;
+        warm+=.27/(1+3*((x-u)**2+(y-v)**2+(z-w)**2));
+    }
     warm*=.39+.54*night;
     const sky=.95-.52*night;
     return [base[0]*(sky+warm),base[1]*(sky+warm*.72),base[2]*(sky+.17*night+warm*.46)];
@@ -1679,7 +1697,7 @@ const furnishings={
     shelfPlant:['Bookshelf greenery','Trailing ivy','Flowering vine','None'],
     tableSnack:['Coffee table treats','Biscuits','Strawberries','Macarons','None'],
     tableCup:['Coffee table drink','Coffee','Matcha','Hot chocolate','None'],
-    fairyLights:['Window fairy lights','Warm white','Lavender','Peach and mint','None']
+    fairyLights:['Fairy light style','Warm white','Lavender','Peach and mint','None']
 };
 function furnishingOptions(d){
     return '<h3>Room objects</h3>'+Object.entries(roomOptions()).map(([key,[label,...choices]])=>
@@ -1765,8 +1783,7 @@ function windowLights(kind){
     for(let i=0;i<20;i++){
         const p=pos(i);
         if(i<19)ribbonStem(p,pos(i+1),.008,'#9b8282');
-        if(isAttic())atticBulb(p[0],p[1]-.031,p[2],colors[i%2]);
-        else ellipsoid(p[0],p[1]-.031,p[2],.036,.049,.036,colors[i%2],10,6);
+        atticBulb(p[0],p[1]-.031,p[2],colors[i%2]);
     }
 }
 
@@ -2153,8 +2170,8 @@ function galleryClock(){
 
 // World-space window projection and local lamp falloff, shared by scenery and characters.
 const roomLightGLSL=`
-uniform float dusk, lamps, curtainLight, attic, living, tv;
-uniform vec4 zones;
+uniform float dusk, curtainLight, attic, living, tv;
+uniform vec4 zones,extra,strands;
 uniform vec3 fairyTint;
 float insideEdge(float value,float radius,float softness){
     return 1.-smoothstep(radius-softness,radius+softness,abs(value));
@@ -2175,11 +2192,11 @@ vec3 atticLight(vec3 p,vec3 sky){
     vec3 table=vec3(2.63,.94,-3.18), trunk=vec3(0.,.74,-.55);
     float mainLight=zones.x*(.15+.86*falloff(p-ceiling,.36));
     float task=zones.y*(.95+.58*smoothstep(-.18,.52,desk.y-p.y))*falloff(p-desk,1.75);
-    float bedside=zones.z*(falloff(p-vec3(-3.34,1.04,3.57),2.1)+falloff(p-vec3(-3.34,1.04,1.14),2.1));
+    float bedside=zones.z*falloff(p-vec3(-3.34,1.04,3.57),2.1)+extra.x*falloff(p-vec3(-3.34,1.04,1.14),2.1);
     float lamp=zones.w*1.21*falloff(p-reading,1.05);
-    float strand=falloff(vec3(max(abs(p.x)-3.6,0.),p.y-min(3.28,4.68-.59*abs(p.x)),p.z+3.78),3.);
-    strand+=falloff(vec3(p.x-clamp(p.x,-3.83,-.52),p.y-4.70+.59*abs(p.x),p.z-3.74),3.);
-    strand+=falloff(vec3(p.x+3.76,p.y-2.65,p.z-clamp(p.z,.57,3.64)),3.);
+    float strand=strands.x*falloff(vec3(max(abs(p.x)-3.6,0.),p.y-min(3.28,4.68-.59*abs(p.x)),p.z+3.78),3.);
+    strand+=strands.y*falloff(vec3(p.x-clamp(p.x,-3.83,-.52),p.y-4.70+.59*abs(p.x),p.z-3.74),3.);
+    strand+=strands.z*falloff(vec3(p.x+3.76,p.y-2.65,p.z-clamp(p.z,.57,3.64)),3.);
     if(p.y<.11){
         float covered=floorShadow(p,ceiling,trunk,vec2(.86,.52));
         covered=max(covered,floorShadow(p,ceiling,table,vec2(1.06,.50)));
@@ -2214,9 +2231,27 @@ vec3 roomLight(vec3 p){
         float arch=falloff(p-(nook?vec3(-.85,2.66,-3.91):vec3(4.,2.65,2.35)),.55);
         float stairs=falloff(vec3(p.x-2.74,p.y-1.08+.53*p.z,max(0.,abs(p.z+1.08)-1.6)),1.7);
         float screen=falloff(p-(nook?vec3(2.04,1.56,-.82):vec3(-.74,1.56,-3.51)),.71);
-        float glow=.24+.94*arch+1.42*floorLamp+1.32*sideLamp+1.25*dining+.86*kitchen+.75*stairs;
+        vec3 pendant=nook?vec3(.55,2.35,-3.34):vec3(6.46,2.35,2.19);
+        vec3 couch=nook?vec3(-2.81,.83,-.82):vec3(-.74,.83,.74);
+        vec2 halfCouch=nook?vec2(.56,1.39):vec2(1.39,.56);
+        vec3 ceiling=vec3(0.,3.10,.41);
+        float mainLight=zones.x*(.11+.67*falloff(p-ceiling,.24));
+        float cabinet=falloff(p-vec3(nook?.64:.38,1.35,3.69),1.92);
+        float garland=falloff(vec3(max(abs(p.x+(nook?.22:.48))-1.1,0.),p.y-2.08,p.z-3.50),2.35);
+        float stars=falloff(nook?vec3(p.x-1.96,p.y-2.66,max(abs(p.z+.82)-1.62,0.)):
+            vec3(max(abs(p.x+.74)-1.62,0.),p.y-2.66,p.z+3.43),2.2);
+        float treads=falloff(vec3(p.x-2.69,p.y-.46+.59*p.z,max(0.,abs(p.z+1.08)-1.6)),4.);
+        if(p.y<.11){
+            dining*=1.-.89*floorShadow(p,pendant,vec3(pendant.x,.94,pendant.z),vec2(.63,.66));
+            mainLight*=1.-.79*floorShadow(p,ceiling,couch,halfCouch);
+            sideLamp*=1.-.86*floorShadow(p,nook?vec3(-2.89,1.14,1.04):vec3(-2.62,1.14,.84),couch,halfCouch);
+            kitchen*=1.-.86*floorShadow(p,p-work,vec3(p.x-work.x,.99,p.z-work.z+.09),vec2(1.67,.44));
+        }
+        float glow=mainLight+zones.y*1.25*dining+zones.z*1.32*sideLamp+zones.w*1.42*floorLamp
+                  +extra.x*.95*kitchen+extra.y*1.16*cabinet+extra.z*.72*treads;
+        vec3 chain=fairyTint*(.65*strands.x*stars+.72*strands.y*arch+.57*strands.z*garland+.68*strands.w*stairs);
         return ambient+windows*vec3(.23,.29,.47)+tv*screen*vec3(.50,.32,.84)
-            +glow*lamps*mix(.44,1.,dusk)*vec3(1.,.71,.43);
+            +(glow*vec3(1.,.71,.43)+chain)*mix(.44,1.,dusk);
     }
     float fromGlass=max(0.,p.z+3.95);
     vec2 glass=vec2(p.x-.25*fromGlass,p.y+.49*fromGlass);
@@ -2233,12 +2268,22 @@ vec3 roomLight(vec3 p){
         sky+=vec3(.11,.14,.21)*falloff(p-vec3(-2.35,2.5,2.1),.32);
         return atticLight(p,sky);
     }
-    vec3 a=p-vec3(-1.33,1.28,3.04), b=p-vec3(-3.67,2.39,-3.30);
-    vec3 c=p-vec3(3.30,1.45,-3.40), d=p-vec3(.10,2.82,-.40);
-    float glow=1./(.85+1.5*dot(a,a))+1./(.95+1.1*dot(b,b))
-               +.80/(.8+1.5*dot(c,c))+.66/(1.2+.8*dot(d,d));
-    glow+=.84*falloff(p-vec3(1.62,2.6,3.18),.85);
-    return light+lamps*glow*vec3(.89,.49,.20);
+    vec3 nightstand=vec3(-1.26,1.24,3.10),reading=vec3(-3.68,2.50,-3.35);
+    vec3 desk=vec3(3.29,1.48,-3.44),pendant=vec3(.1,2.96,-.4);
+    vec3 bed=vec3(-2.64,.76,2.25),table=vec3(2.63,.94,-3.18);
+    float over=zones.x*(.11+.77*falloff(p-pendant,.28));
+    float task=zones.y*1.28*falloff(p-desk,1.6);
+    float pillow=zones.z*1.25*falloff(p-nightstand,1.6);
+    float floorLamp=zones.w*1.28*falloff(p-reading,1.13);
+    float ladder=extra.x*.88*falloff(p-vec3(2.27,2.65,3.76),1.64);
+    float fairy=strands.x*.69*falloff(vec3(0.,p.y-3.16,p.z+3.78),2.9);
+    if(p.y<.11){
+        over*=1.-.82*max(floorShadow(p,pendant,bed,vec2(.86,1.29)),floorShadow(p,pendant,table,vec2(1.06,.5)));
+        task*=1.-.91*floorShadow(p,desk,table,vec2(1.06,.5));
+        pillow*=1.-.84*floorShadow(p,nightstand,bed,vec2(.86,1.29));
+        floorLamp*=1.-.88*floorShadow(p,reading,vec3(-2.65,.93,-2.82),vec2(1.08,.59));
+    }
+    return light+mix(.39,.94,dusk)*((over+task+pillow+floorLamp+ladder)*vec3(1.,.72,.46)+fairy*fairyTint);
 }
 `;
 function duskAmount(theme){return theme==='Night'?1:theme==='Evening'?.48:theme==='Morning'?.10:0}
@@ -2246,23 +2291,25 @@ const roomLightLocations=new WeakMap();
 function bindRoomLights(program,theme,context=gl){const gl=context;
     if(!roomLightLocations.has(program))roomLightLocations.set(program,{
         living:gl.getUniformLocation(program,'living'),tv:gl.getUniformLocation(program,'tv'),
+        extra:gl.getUniformLocation(program,'extra'),strands:gl.getUniformLocation(program,'strands'),
         zones:gl.getUniformLocation(program,'zones'),fairyTint:gl.getUniformLocation(program,'fairyTint'),
-        attic:gl.getUniformLocation(program,'attic'),curtainLight:gl.getUniformLocation(program,'curtainLight'),dusk:gl.getUniformLocation(program,'dusk'),lamps:gl.getUniformLocation(program,'lamps')
+        attic:gl.getUniformLocation(program,'attic'),curtainLight:gl.getUniformLocation(program,'curtainLight'),dusk:gl.getUniformLocation(program,'dusk')
     });
     const locations=roomLightLocations.get(program);
     const position=state.decor?.curtainPosition;
     gl.uniform1f(locations.curtainLight,position==='Closed'?.14:position==='Half open'?.62:1);
-    if(isAttic()){
-        gl.uniform4f(locations.zones,+lightOn('main'),+lightOn('desk'),+lightOn('bedside'),+lightOn('reading'));
-        const tint=state.decor?.fairyLights==='Lavender'?[.81,.60,1]:
-            state.decor?.fairyLights==='Peach and mint'?[.96,.84,.72]:[1,.70,.38];
-        gl.uniform3fv(locations.fairyTint,lightOn('fairy')?tint:[0,0,0]);
-    }
+    const on=k=>+lightOn(k);
+    gl.uniform4f(locations.zones,on('main'),on(isLiving()?'dining':'desk'),on(isLiving()?'sofa':'bedside'),on('reading'));
+    gl.uniform4f(locations.extra,on(isLiving()?'kitchen':isAttic()?'lantern':'ladder'),on('gallery'),on('steps'),0);
+    gl.uniform4f(locations.strands,on('fairy'),on(isLiving()?'arch':'roof'),on(isLiving()?'garland':'shelf'),on('stairs'));
+    const tint=state.decor?.fairyLights==='Lavender'?[.81,.60,1]:
+        state.decor?.fairyLights==='Peach and mint'?[.96,.84,.72]:[1,.70,.38];
+    gl.uniform3fv(locations.fairyTint,tint);
     gl.uniform1f(locations.living,windowNook()?2:isLiving()?1:0);
     gl.uniform1f(locations.tv,televisionProgram()==='Off'?0:1);
     gl.uniform1f(locations.attic,isAttic()?1:0);
     gl.uniform1f(locations.dusk,duskAmount(theme));
-    gl.uniform1f(locations.lamps,state.lamp?1:0);
+
 }
 function roomProgram(){
     return program(

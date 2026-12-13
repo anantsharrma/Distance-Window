@@ -42,7 +42,7 @@ function livingStairs(d){
         const point=j=>[base[0]-.068,lerp(base[1],end[1],j/15)-.10-.086*Math.sin(j*Math.PI/5)**2,lerp(base[2],end[2],j/15)];
         const pt=point(i);
         if(i)atticBeam(point(i-1),pt,.011,.012,rail);
-        atticBulb(...pt,fairyPalette(d.fairyLights)[i%2]);
+        atticBulb(...pt,fairyPalette(d.fairyLights)[i%2],'stairs');
     }
     // Cupboard panels tucked under the upper run.
     for(let i=0;i<4;i++){
@@ -53,6 +53,8 @@ function livingStairs(d){
     }
 }
 function bedroomLadder(){
+    box(hatch.x+.65,2.65,3.86,.17,.35,.11,'#875e49');
+    ellipsoid(hatch.x+.65,2.65,3.76,.116,.148,.112,'#ffdfaa');
     for(const k of [-1,1]){
         atticBeam([hatch.x+k*.377,.016,2.94],[hatch.x+k*.377,3.47,3.56],.083,.078,'#91593f');
         for(let j=1;j<=14;j++)ellipsoid(hatch.x+k*.377,j*.234,2.894+j*.042,.017,.018,.014,'#efbb76',7,4);

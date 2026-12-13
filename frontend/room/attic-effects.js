@@ -25,14 +25,21 @@ const atticFixtures=[
     {key:'reading',point:[-3.68,2.50,-3.35],radius:.37,color:'#ffd08a'},
     {key:'desk',point:[3.29,1.48,-3.44],radius:.26,color:'#ffdc9a'},
     {key:'bedside',point:[-3.34,1.04,3.57],radius:.19,color:'#ffc779'},
-    {key:'bedside',point:[-3.34,1.04,1.14],radius:.19,color:'#ffc779'}
+    {key:'lantern',point:[-3.34,1.04,1.14],radius:.19,color:'#ffc779'}
 ];
+const bedroomFixtures=[
+    {key:'main',point:[.1,2.96,-.4],radius:.49,color:'#ffda96'},
+    atticFixtures[1],atticFixtures[2],
+    {key:'bedside',point:[-1.26,1.24,3.10],radius:.17,color:'#ffbd8a'},
+    {key:'ladder',point:[2.27,2.65,3.76],radius:.14,color:'#ffdb95'}
+];
+function roomFixtures(){return isLiving()?livingPlan().fixtures:isAttic()?atticFixtures:bedroomFixtures}
 function updateBloom(){
-    const key=Object.keys(lightLabels).map(k=>+lightOn(k)).join('')+state.decor?.lanterns;
+    const key=Object.keys(lightLabels()).map(k=>+lightOn(k)).join('')+state.decor?.lanterns;
     if(key===bloomKey&&!bloomDirty)return;
     const glass={'Blush glass':'#ffb1bf','Moonstone':'#cddfff'}[state.decor?.lanterns];
-    litBulbs=(isLiving()?livingPlan().fixtures:atticFixtures).filter(f=>lightOn(f.key)).map(f=>glass&&f.key==='bedside'?{...f,color:glass}:f);
-    if(lightOn('fairy'))litBulbs.push(...atticBulbs);
+    litBulbs=roomFixtures().filter(f=>lightOn(f.key)).map(f=>glass&&(f.key==='bedside'||f.key==='lantern')?{...f,color:glass}:f);
+    for(const bulb of atticBulbs)if(lightOn(bulb.key))litBulbs.push(bulb);
     bloomKey=key;bloomDirty=false;
     if(!litBulbs.length||soft)return;
     bloom??=createBloom();
@@ -40,9 +47,9 @@ function updateBloom(){
     const data=litBulbs.flatMap(b=>[...b.point,...rgb(b.color),b.radius||.055]);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
 }
-function atticBulb(x,y,z,color){
+function atticBulb(x,y,z,color,key='fairy'){
     ellipsoid(x,y,z,.033,.047,.033,shadeColor(color,.68),8,5);
-    atticBulbs.push({point:[x,y,z],color});
+    atticBulbs.push({point:[x,y,z],color,key});
     bloomDirty=true;
 }
 function createBloom(){
@@ -72,10 +79,6 @@ function createBloom(){
         eye:gl.getUniformLocation(shader,'eye'),scale:gl.getUniformLocation(shader,'scale')};
 }
 function drawRoomGlows(){
-    if(!isAttic()&&!isLiving()){
-        if(bloom){gl.deleteProgram(bloom.shader);gl.deleteBuffer(bloom.buffer);bloom=null}
-        litBulbs.length=0;bloomDirty=true;return;
-    }
     updateBloom();
     if(!litBulbs.length)return;
     const scale=canvas.height*Math.hypot(vp[1],vp[5],vp[9])*.23;
@@ -103,11 +106,11 @@ function drawRoomGlows(){
 }
 
 // Approximate light per visible face for browsers using the 2D canvas fallback.
-function canvasAtticLight([x,y,z],base,theme){
-    if(z< -4.15)return base;
+function canvasRoomLight([x,y,z],base,theme){
+    if(!isLiving()&&z< -4.15)return base;
     const night=duskAmount(theme);
     let warm=0;
-    for(const f of atticFixtures){
+    for(const f of roomFixtures()){
         if(!lightOn(f.key))continue;
         const [a,b,c]=f.point;
         const main=f.key==='main';
@@ -115,7 +118,11 @@ function canvasAtticLight([x,y,z],base,theme){
             (f.key==='desk'&&x>1.4&&z< -2.55)||(f.key==='bedside'&&x< -1.1&&z>1.28&&z<3.16));
         warm+=(shade?.12:1)/ (1+(main?.34:1.55)*((x-a)**2+(y-b)**2+(z-c)**2));
     }
-    if(lightOn('fairy'))warm+=.6/(1+2*((y-3.1)**2+Math.min((z+3.78)**2,x<0?(z-3.74)**2:80,z>0?(x+3.76)**2:80)));
+    for(let i=0;i<atticBulbs.length;i+=4){
+        const b=atticBulbs[i];if(!lightOn(b.key))continue;
+        const [u,v,w]=b.point;
+        warm+=.27/(1+3*((x-u)**2+(y-v)**2+(z-w)**2));
+    }
     warm*=.39+.54*night;
     const sky=.95-.52*night;
     return [base[0]*(sky+warm),base[1]*(sky+warm*.72),base[2]*(sky+.17*night+warm*.46)];

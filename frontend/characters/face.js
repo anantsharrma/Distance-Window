@@ -1,41 +1,89 @@
-// Face artwork is wrapped onto the jaw mesh. Both eyelid poses share one texture.
-function animeFaceTexture(gl,a){
-    const canvas=document.createElement('canvas');
-    canvas.width=512;canvas.height=512;
-    const ctx=canvas.getContext('2d');
-    for(const closed of [false,true]){
-        ctx.save();ctx.translate(256,closed?256:0);
-        for(const side of [-1,1]){
-            ctx.save();ctx.scale(side,1);
-            const blush=ctx.createRadialGradient(46,153,0,46,153,20);
-            blush.addColorStop(0,'#ec8d8370');blush.addColorStop(1,'#ec8d8300');
-            ctx.fillStyle=blush;ctx.fillRect(25,132,42,43);
-            ctx.fillStyle=mix(a.hair,'#563947',.25);
-            ctx.beginPath();ctx.moveTo(16,107);ctx.quadraticCurveTo(34,88,59,101);ctx.quadraticCurveTo(39,94,17,110);ctx.fill();
-            ctx.beginPath();ctx.moveTo(16,133);ctx.bezierCurveTo(24,113,44,111,60,119);
-            ctx.quadraticCurveTo(63,119,68,112);ctx.quadraticCurveTo(64,124,58,125);
-            if(closed){ctx.quadraticCurveTo(35,115,16,137);ctx.fill()}
-            else{
-                ctx.quadraticCurveTo(52,145,34,145);ctx.quadraticCurveTo(22,145,16,133);ctx.fill();
-                ctx.save();ctx.beginPath();ctx.moveTo(18,133);ctx.bezierCurveTo(29,116,47,117,58,121);
-                ctx.bezierCurveTo(53,141,32,150,18,133);ctx.clip();
-                ctx.fillStyle='#fcf0e7';ctx.fillRect(13,112,51,39);
-                const iris=ctx.createLinearGradient(0,120,0,143);
-                iris.addColorStop(0,mix(a.eyes,'#221f33',.65));iris.addColorStop(.5,a.eyes);iris.addColorStop(1,mix(a.eyes,'#fff0b7',.62));
-                ctx.fillStyle=iris;ctx.beginPath();ctx.ellipse(36,129,11,16,0,0,Math.PI*2);ctx.fill();
-                ctx.fillStyle='#292330';ctx.beginPath();ctx.ellipse(36,128,4.4,8,0,0,7);ctx.fill();
-                ctx.fillStyle='#fff7e9';ctx.beginPath();ctx.arc(32,123,3.5,0,7);ctx.fill();
-                ctx.beginPath();ctx.arc(40,135,1.7,0,7);ctx.fill();ctx.restore();
-            }
-            ctx.restore();
+// Paint the face once per palette. The shader blends expressions on the same sculpt.
+function faceAtlas(gl,a){
+    const sheet=document.createElement('canvas');
+    sheet.width=512;sheet.height=1024;
+    const c=sheet.getContext('2d'),tau=2*Math.PI;
+    const ink=mix(a.hair,'#271623',.74),brow=mix(a.hair,'#391f28',.38);
+    function oval(x,y,w,h,color){
+        c.beginPath();c.ellipse(x,y,w,h,0,0,tau);c.fillStyle=color;c.fill();
+    }
+    function wash(x,y,w,h,color){
+        c.save();c.translate(x,y);c.scale(w,h);
+        const g=c.createRadialGradient(0,0,0,0,0,1);
+        g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');
+        oval(0,0,1,1,g);c.restore();
+    }
+    function stroke(color,width){
+        c.lineCap='round';c.lineWidth=width;c.strokeStyle=color;c.stroke();
+    }
+    function eye(side,closed,smiling,wistful){
+        c.save();c.scale(side,1);
+        wash(43,166,29,20,smiling?'#eb6f6498':'#eb71616a');
+        wash(34,126,30,18,'#863e4833');
+        for(const [x,y] of [[40,164],[50,160],[46,167],[54,165]])oval(x,y,.8,1,'#ad554655');
+        const lift=smiling?6:wistful?9:0;
+        c.beginPath();c.moveTo(16,108-lift);
+        c.bezierCurveTo(24,99-lift,42,95+(wistful?7:0),55,107);
+        c.quadraticCurveTo(37,101+(wistful?7:0),19,113-lift);
+        c.quadraticCurveTo(14,114-lift,16,108-lift);
+        c.fillStyle=brow;c.fill();if(!a.feminine)stroke(brow,1.85);
+        if(closed){
+            c.beginPath();c.moveTo(16,143);c.quadraticCurveTo(35,156,54,139);
+            stroke(ink,3.3);
+        }else{
+            c.save();c.translate(34,139);c.scale(1,a.feminine?1:.91);
+            if(smiling)c.scale(1,.86);
+            c.beginPath();c.moveTo(-19,3);
+            c.bezierCurveTo(-19,-21,13,-25,20,-4);
+            c.bezierCurveTo(21,19,-13,22,-19,3);
+            c.save();c.clip();
+            const white=c.createLinearGradient(0,-18,0,12);
+            white.addColorStop(0,'#aa7676');white.addColorStop(.42,'#fff4e9');white.addColorStop(1,'#fff9ed');
+            c.fillStyle=white;c.fillRect(-24,-25,48,50);
+            const iris=c.createLinearGradient(0,-13,0,14);
+            iris.addColorStop(0,mix(a.eyes,ink,.8));iris.addColorStop(.55,a.eyes);iris.addColorStop(1,mix(a.eyes,'#ffcf83',.68));
+            oval(-2,0,14,17,ink);oval(-2,.6,12.5,15.5,iris);
+            oval(-2,-.8,8.6,11.6,'#261823');wash(1,10,11,4,'#ffce8666');
+            oval(-2-side*5,-7,4.15,4.8,'#fffdf5');oval(-2+side*6,5,1.9,2.25,'#fffbde');
+            c.restore();
+            c.beginPath();c.moveTo(-19,3);c.bezierCurveTo(-19,-21,13,-25,20,-4);stroke(ink,a.feminine?3.6:2.7);
+            c.restore();
         }
-        ctx.strokeStyle='#ad6d6b';ctx.lineCap='round';ctx.lineWidth=1.9;ctx.beginPath();
-        ctx.moveTo(-8,176);ctx.quadraticCurveTo(-1,180,8,175);ctx.stroke();
-        ctx.restore();
+        if(a.feminine){
+            c.beginPath();c.moveTo(49,closed?143:130);c.quadraticCurveTo(55,closed?143:137,60,closed?136:129);
+            c.quadraticCurveTo(58,closed?145:138,52,closed?144:141);c.fillStyle=ink;c.fill();
+        }
+        c.restore();
+    }
+    for(let i=0;i<4;i++){
+        c.save();c.translate(256,256*i);
+        const closed=i===1,smiling=i===2,wistful=i===3;
+        for(const side of [-1,1])eye(side,closed,smiling,wistful);
+        wash(0,161,13,11,'#e36d5e66');wash(-1,157,6,5,'#ffefbd70');
+        wash(0,169,8,3,'#893e4344');
+        wash(0,191,19,8,'#b44b5250');
+        if(smiling){
+            c.beginPath();c.moveTo(-17,181);c.quadraticCurveTo(0,188,17,181);
+            c.bezierCurveTo(11,205,-12,205,-17,181);c.fillStyle='#6c3038';c.fill();c.clip();
+            oval(0,198,11,6,'#ef9388');oval(0,182,20,7,'#fff6df');
+        }else{
+            const w=closed?9:wistful?8:14;
+            c.beginPath();c.moveTo(-w,184);c.quadraticCurveTo(0,wistful?181:closed?189:195,w,183);stroke('#883d40',2.45);
+            if(!wistful)wash(-1,192,8,2,'#ffcbacaa');
+        }
+        c.restore();
     }
     const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
     return tex;
+}
+function expression(anim,time,slot,closed){
+    const cycle=(time+slot*5.23)%14.3;
+    const blink=closed?1:ease(clamp(1-Math.abs(cycle-12.6)/.35,0,1));
+    const laugh=['dance','wave','chat','movie','roll','stir','music'].includes(anim);
+    const smile=laugh?ease(clamp(.33+.76*Math.sin(time*(anim==='chat'?2.35:.78)+slot),0,1)):0;
+    const thoughtful=['heart','reflect','pickup','gym'].includes(anim);
+    return [blink,smile,thoughtful?.73:0];
 }

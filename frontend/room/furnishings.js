@@ -10,7 +10,7 @@ const furnishings={
     shelfPlant:['Bookshelf greenery','Trailing ivy','Flowering vine','None'],
     tableSnack:['Coffee table treats','Biscuits','Strawberries','Macarons','None'],
     tableCup:['Coffee table drink','Coffee','Matcha','Hot chocolate','None'],
-    fairyLights:['Window fairy lights','Warm white','Lavender','Peach and mint','None']
+    fairyLights:['Fairy light style','Warm white','Lavender','Peach and mint','None']
 };
 function furnishingOptions(d){
     return '<h3>Room objects</h3>'+Object.entries(roomOptions()).map(([key,[label,...choices]])=>
@@ -96,7 +96,6 @@ function windowLights(kind){
     for(let i=0;i<20;i++){
         const p=pos(i);
         if(i<19)ribbonStem(p,pos(i+1),.008,'#9b8282');
-        if(isAttic())atticBulb(p[0],p[1]-.031,p[2],colors[i%2]);
-        else ellipsoid(p[0],p[1]-.031,p[2],.036,.049,.036,colors[i%2],10,6);
+        atticBulb(p[0],p[1]-.031,p[2],colors[i%2]);
     }
 }

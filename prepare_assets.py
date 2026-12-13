@@ -16,7 +16,7 @@ static.mkdir(parents=True, exist_ok=True)
 # Serve stable, integrity-pinned bundles while keeping the authored features separate.
 bundles = {
     "keepsakes.js": ["room/packages.js", "room/living-plans.js", "room/living-architecture.js", "room/living.js", "room/kitchen.js", "room/home-views.js", "room/home-layout.js", "room/stairs.js", "room/travel.js", "room/attic.js", "room/attic-sky.js", "room/attic-canvas.js", "room/attic-effects.js", "room/keepsakes.js", "room/furnishings.js", "room/workstations.js", "room/gym.js", "room/interior.js", "room/decorations.js", "room/lighting.js"],
-    "characters.js": ['characters/shapes.js', 'characters/face.js', 'characters/portraits.js', 'characters/moments.js', 'characters/activities.js', 'characters/motion.js', 'characters/models.js', 'characters/editor.js'],
+    "characters.js": ['characters/shapes.js', 'characters/face.js', 'characters/portraits.js', 'characters/moments.js', 'characters/activities.js', 'characters/motion.js', 'characters/styling.js', 'characters/performance.js', 'characters/models.js', 'characters/editor.js'],
     "controls.js": ["interface/email.js", "interface/accounts.js", "interface/sync.js", "interface/notifications.js", "interface/light-switches.js", "interface/activity-menu.js", "interface/controls.js"],
     "letters.js": ["letters/placement.js", "letters/letters.js"],
 }

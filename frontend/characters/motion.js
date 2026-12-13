@@ -85,7 +85,7 @@ function approachStep(actor,dt){
     const step=Math.min(actor.pace*dt,distance);
     if(distance>.001){
         turnToward(actor,Math.atan2(dx,dz),dt);
-        actor.p[0]+=step*dx/distance;actor.p[2]+=step*dz/distance;actor.phase+=step*Math.min(10,10/actor.pace);
+        actor.p[0]+=step*dx/distance;actor.p[2]+=step*dz/distance;actor.phase+=step*Math.PI/(2*clamp(.156*actor.pace/.72,.143,.225));
     }
     if(distance-step<.005){actor.p[0]=point[0];actor.p[2]=point[2];actor.route.shift()}
     return actor.route.length===0;
@@ -136,7 +136,9 @@ function updateActor(actor,avatar,slot,dt){
         if(bed)actor.p[1]=lerp(actor.start[1],goal.end[1],ease(clamp(u/.58,0,1)));
         if(u===1)actor.stage='settled';
     }
-    actor.phase+=dt*3;
+    const rhythm={sleep:.64,cuddle:.68,rest:1.68,read:1.94,novel:1.93,chat:2.58,
+        reflect:1.51,wave:3.43,heart:1.98,stir:2.59,roll:2.48,gym:2.31,music:3.32};
+    actor.phase+=dt*(rhythm[actor.anim]||2.7);
     if(actor.stage!=='settled')return;
     actor.anim=goal.anim;actor.pose=1;actor.heading=goal.heading;
     // Keep contact when a partner changes height or moves into a shared activity zone.

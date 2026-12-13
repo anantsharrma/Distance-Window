@@ -2,9 +2,9 @@
 const livingDefaults={wallColor:'#c9a595',floorColor:'#bb8762',floorMaterial:'Oak',sofaColor:'#c78d88',ceilingColor:'#ead1b1'};
 const diningChairs=[[-3.09,2.71,.55,.63],[-1.33,2.71,.55,.63]];
 const livingFixtures=[
-    {key:'main',point:[-2.21,2.35,2.71],radius:.31,color:'#ffcf8b'},
-    {key:'main',point:[-3.02,1.56,-3.32],radius:.29,color:'#ffcd89'},
-    {key:'main',point:[-2.62,1.14,.84],radius:.18,color:'#ffca91'}
+    {key:'dining',point:[-2.21,2.35,2.71],radius:.31,color:'#ffcf8b'},
+    {key:'reading',point:[-3.02,1.56,-3.32],radius:.29,color:'#ffcd89'},
+    {key:'sofa',point:[-2.62,1.14,.84],radius:.18,color:'#ffca91'}
 ];
 function livingPlant(x,y,z,r,color='#bf765f',flowers=false){
     porcelain(x,y,z,r,r*1.48,color);

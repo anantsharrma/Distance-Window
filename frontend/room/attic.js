@@ -39,7 +39,7 @@ function atticRoof(d){
         const cord=i=>{const x=left+(right-left)*i/19;return roof(x,far-.09,-.22-.065*Math.sin(i*.63)**2)};
         for(let i=0;i<20;i++){
             const p=cord(i);if(i)atticBeam(cord(i-1),p,.013,.013,'#79604b');
-            atticBulb(p[0],p[1]-.036,p[2],palette[i%2]);
+            atticBulb(p[0],p[1]-.036,p[2],palette[i%2],'roof');
         }
     }
 }
@@ -163,7 +163,7 @@ function bedsideShelves(d){
     if(d.fairyLights!=='None')for(let k=0;k<11;k++){
         const z=.57+k*.307,x=-3.76,p=[x,roofY(x)-.13-.055*Math.cos(k*.72),z];
         if(k<10)atticBeam(p,[x,roofY(x)-.13-.055*Math.cos((k+1)*.72),z+.307],.011,.011,'#936e4f');
-        atticBulb(x,p[1]-.03,z,fairyPalette(d.fairyLights)[k%2]);
+        atticBulb(x,p[1]-.03,z,fairyPalette(d.fairyLights)[k%2],'shelf');
     }
     // Three pinned prints and tiny brass clips beside the headboard.
     const pin=i=>[-1.51+i*.24,2.76-.09*Math.sin(i*Math.PI/5),3.85];

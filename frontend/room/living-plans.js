@@ -75,6 +75,13 @@ function livingPlan(){
     blocks.push([nook?-.22:-.48,3.69,2.36,.52]);
     const chairs=diningChairs.map(r=>partRectangle('dining',r));
     const fixtures=livingFixtures.map((f,i)=>({...f,point:atPart(['dining','lamp','side'][i],f.point)}));
+    fixtures.push({key:'main',point:[0,3.10,.41],radius:.35,color:'#ffdda3'},
+        {key:'gallery',point:[nook?.64:.38,1.35,3.69],radius:.23,color:'#ffd79a'});
+    for(let j=0;j<5;j++){
+        fixtures.push({key:'kitchen',point:atPart('kitchen',[.33+j*.59,1.762,3.57]),radius:.068,color:'#ffe8bd'});
+        const [,y,z]=stairPosition(1+j*2);
+        fixtures.push({key:'steps',point:[2.68,y+.14,z],radius:.058,color:'#ffbc76'});
+    }
     const plan={blocks,chairs,fixtures};
     livingPlans.set(nook,plan);return plan;
 }

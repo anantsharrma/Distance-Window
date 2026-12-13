@@ -16,6 +16,10 @@ The living room has a TV, sofa, kitchen and dining nook. Change the TV picture a
 
 In **Together**, invite your partner to cook, have dinner or watch a movie downstairs. Choose **Cook & chat** to cook while your partner sits on the counter. The inviter cooks. **Cook together** still gives both partners a cooking task. Upstairs you can read on the sofa, study together or cuddle in bed. Choose a location under **Make out** to include it in the invitation. Your partner must accept before the animation starts. Either partner can select **Return to activities**. The TV, desk and other props return to their saved setup automatically.
 
+**Character** has 11 hairstyles and seven outfits. Try a complete look, adjust hair, clothing and colors individually, then choose **Save character**. The close-up and rotation controls only affect your preview.
+
+**Room settings** lists lights for the current floor. Use **All off** and then select the lights you want. The bedroom has six switches, the attic has eight and both living room layouts have eleven. If a fairy-light switch is unavailable, select a style under **Decorate → Room objects**. The TV screen has its own setting in Decorate.
+
 Each floor remembers its decorations, lighting, photos, letters, gifts and books. Your avatars travel together. Moving ends any current together invitation or pose. All floors use one pair code and the same sync connection. Deleting the shared room removes all floors.
 
 ## Room controls
