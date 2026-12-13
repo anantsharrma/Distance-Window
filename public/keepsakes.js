@@ -593,7 +593,7 @@ function resetActors(other){
 function travelStage(phase){
     return new Promise(resolve=>{
         const trip=travel;
-        trip.stage=phase;trip.elapsed=0;
+        trip.stage=phase;trip.elapsed=0;trip.began=performance.now();
         trip.done=()=>{clearTimeout(trip.timer);trip.done=null;resolve()};
         trip.timer=setTimeout(()=>{trip.skip=true;trip.done?.()},phase==='approach'?6000:7000);
     });
@@ -673,11 +673,16 @@ function tickTravel(dt){
     const trip=travel;
     if(!trip?.done)return;
     const {stage,up,ladder}=trip;
-    trip.elapsed+=dt;
-    const seconds=trip.elapsed;
+    // The regular loop caps dt at 100 ms. Keep the journey on real time
+    // when a slower renderer misses frames, without skipping path waypoints.
+    const seconds=Math.max(trip.elapsed+dt,(performance.now()-trip.began)/1000);
+    const advance=Math.min(5,seconds-trip.elapsed);
+    trip.elapsed=seconds;
     const compact=canvas.width<canvas.height;
     if(stage==='approach'){
-        state.avatars.forEach((a,i)=>updateActor(actors[i],a,i,dt*3));
+        const steps=Math.max(1,Math.ceil(advance*30));
+        for(let n=0;n<steps;n++)
+            state.avatars.forEach((a,i)=>updateActor(actors[i],a,i,advance*3/steps));
         const ready=actors.every(m=>m.stage==='settled'&&m.goal?.key==='travelling');
         if(ready||seconds>4.85)trip.done();
         const target=actors[0].p.map((v,k)=>(v+actors[1].p[k])*.5);
