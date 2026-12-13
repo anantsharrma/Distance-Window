@@ -10,7 +10,9 @@ See the [project and backend guide](PROJECT-GUIDE.md) for the current architectu
 
 Open **Floors** on the right side of a paired room. Both partners start in the **Bedroom** (the former apartment). Go downstairs to the **Living room** or climb through the hatch to the **Starlight attic**. To travel between the living room and attic, stop in the bedroom. **Look around** changes your own camera without moving your partner. **Skip** or a device’s reduced-motion setting bypasses the travel animation on that device.
 
-The living room has a TV, sofa, kitchen and dining nook. Change the TV picture and cabinet color in **Decorate**. Eating and desk activities use the dining table downstairs. Sleep and gym activities show as resting downstairs and resume upstairs if still active.
+The living room has a TV, sofa, kitchen and dining nook. Change the TV picture and cabinet color in **Decorate**. **Activity** lets you cook, watch TV or eat at the dining table. Both bedrooms offer reading, study, work, sleep and gym time. Activities unavailable on the current floor show as resting and resume when you return if still active.
+
+In **Together**, invite your partner to cook, have dinner or watch a movie downstairs. Upstairs you can read on the sofa, study together or cuddle in bed. Choose a location under **Make out** to include it in the invitation. Your partner must accept before the animation starts. Either partner can select **Return to activities**. The TV, desk and other props return to their saved setup automatically.
 
 Each floor remembers its decorations, lighting, photos, letters, gifts and books. Your avatars travel together. Moving ends any current together invitation or pose. All floors use one pair code and the same sync connection. Deleting the shared room removes all floors.
 

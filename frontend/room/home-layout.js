@@ -30,19 +30,13 @@ function livingGallery(){
         }
     }
 }
-function roomChairs(){return isLiving()?diningChairs:chairObstacles}
+function roomChairs(){return isLiving()?diningChairs:activePair()==='Make out on the desk'?[]:chairObstacles}
 function livingGoal(avatar,slot,kind,key){
     const activity=current(avatar),side=slot?1:-1;
     if(kind==='Sit together'||kind==='Sit on sofa together'||(!kind&&['Resting','Sleeping'].includes(activity))){
         const x=-.74+side*.40;
         return {key,mode:'sit',anim:kind?'sit':'rest',lounge:true,heading:Math.PI,
             approach:[x,0,-.116],end:[x,.765-.151*actorScale(slot),.355]};
-    }
-    if(!kind&&activity==='Eating'||diningWork(slot)){
-        const [x,z]=diningChairs[slot];
-        const eat=!kind&&activity==='Eating';
-        return {key,mode:'sit',anim:eat?'eat':deskMode(slot),heading:-side*Math.PI/2,
-            approach:[x,0,2.03],end:[x,deskSeatHeight(slot),z]};
     }
     if(kind){
         const grip=['Hug','Kiss','Hold hands'].includes(kind);

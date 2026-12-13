@@ -64,7 +64,7 @@ function paintView(kind,theme){
     return image;
 }
 function livingViews(theme){
-    const tv=state.decor?.television||'Moonlit castle';
+    const tv=televisionProgram();
     if(tv!=='Off'){
         const tex=surfaceTexture('screen',tv,()=>paintView(tv,theme));
         const z=-3.525;

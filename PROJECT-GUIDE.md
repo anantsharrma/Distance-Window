@@ -135,6 +135,10 @@ For a frontend change, edit the authored files and run `python prepare_assets.py
 - `frontend/room/furnishings.js` lists the decoration choices. `decorations.js` draws the curtains and wallpaper, and `lighting.js` adjusts window light for the curtain position. Shared decor changes follow the existing room update path.
 - `icons/` holds the moon-window artwork at install sizes, including the Android maskable icon. The manifest, iOS touch icon, favicon and service worker use the same artwork. The device test in `frontend/interface/notifications.js` registers the browser’s subscription, then calls the authenticated `push-test` endpoint. It sends through the same encrypted Web Push function as partner alerts.
 
+### Floor activities
+
+`src/distance_window/services/activities.py` defines the allowed solo actions, invitations and durations. `services/world.py` checks each new choice against the current floor and accepts only the original invitation from the other partner. A private invitation has a generic lock-screen message. `frontend/interface/activity-menu.js` builds both menus, selects camera angles and handles temporary activity fallbacks. `frontend/characters/moments.js` provides floor-specific destinations, poses and animated props. The browser animates locally using the existing room state and invitation clock. No frame or gesture requires a server request.
+
 ### Room package storage and rendering
 
 The active package lives in the existing room row. Existing rooms default to the bedroom (stored as `apartment`). A move must start or end in the bedroom, with `living` below and `attic` above. A package switch uses one guarded database statement through the view in `database/room_packages.sql`. Its trigger archives the outgoing decor and keepsakes, activates the destination with current avatars, and removes the destination’s archive. Up to two inactive floors are saved without sockets, timers or background jobs. Ordinary state checks still read the active row. Published letter text remains in room-scoped pieces and draft cleanup preserves pieces referenced by the archive.

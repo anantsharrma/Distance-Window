@@ -103,7 +103,7 @@ function bindRoomLights(program,theme,context=gl){const gl=context;
         gl.uniform3fv(locations.fairyTint,lightOn('fairy')?tint:[0,0,0]);
     }
     gl.uniform1f(locations.living,isLiving()?1:0);
-    gl.uniform1f(locations.tv,state.decor?.television==='Off'?0:1);
+    gl.uniform1f(locations.tv,televisionProgram()==='Off'?0:1);
     gl.uniform1f(locations.attic,isAttic()?1:0);
     gl.uniform1f(locations.dusk,duskAmount(theme));
     gl.uniform1f(locations.lamps,state.lamp?1:0);

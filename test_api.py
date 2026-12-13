@@ -341,6 +341,31 @@ with tempfile.TemporaryDirectory() as td:
 print('PASS branded signup and recovery email, verified sign-in, single-use codes, shared window treatments and session-specific test push.')
 
 def check_packages(c, owner, partner, room, dbpath):
+    def activities(visit, living=False):
+        def update(op, status=200, who=owner):
+            post(c, "update", {**op, "visit":visit}, who, status)
+        def solo(name, status=200):
+            update({"type":"avatar","patch":{"activity":name}}, status)
+        floor = ["Cooking", "Watching TV"]
+        rooms = ["Reading a book","Studying","At the gym","Working","Sleeping","In college"]
+        for name in floor+rooms:
+            solo(name, 200 if (name in floor)==living else 400)
+        solo("Resting")
+        downstairs = ["Cook together","Movie night","Dinner for two","Make out on the kitchen counter","Make out by the window"]
+        upstairs = ["Sleep & cuddle","Study together","Read together","Make out on the bed","Make out on the desk"]
+        for name in downstairs+upstairs+["Make out on the sofa"]:
+            invite={"type":"interaction","value":{"id":"date","kind":name,"status":"pending"}}
+            if name in (upstairs if living else downstairs):
+                update(invite,400)
+                continue
+            update(invite)
+            accept={"type":"interaction","value":{"id":"date","kind":"Wave","status":"accepted"}}
+            update(accept,400)
+            update(accept,who=partner)
+            pair=read(c,owner)["state"]["interaction"]
+            assert pair["kind"]==name and pair["until"]>pair["started"]
+            update({"type":"interaction","value":None},who=partner)
+    activities("")
     letter='b7'*16
     def switch(token,target,visit=''):
         post(c,'update',{'type':'package','target':target,'visit':visit},token)
@@ -351,6 +376,7 @@ def check_packages(c, owner, partner, room, dbpath):
     pending_invite={'id':'hello','kind':'Wave','status':'pending'}
     post(c,'update',{'type':'interaction','value':pending_invite},owner)
     attic=switch(partner,'attic')
+    activities(attic)
     s=read(c,owner)['state']
     assert not s['letters'] and s['interaction'] is None and s['decor']=={}
     post(c,'update',{'type':'settings','patch':{'decor':{'nightSky':'Crescent moon'}},'visit':attic},partner)
@@ -390,6 +416,7 @@ def check_packages(c, owner, partner, room, dbpath):
     apartment=switch(owner,'apartment',attic)
     living=switch(partner,'living',apartment)
     assert read(c,owner)['state']['package']=='living'
+    activities(living,True)
     post(c,'update',{'type':'package','target':'attic','visit':living},owner,409)
     post(c,'update',{'type':'package','target':'living','visit':apartment},owner,409)
     post(c,'update',{'type':'settings','patch':{'decor':{'television':'Sunset hills','kitchen':'Ivory'}},'visit':living},owner)

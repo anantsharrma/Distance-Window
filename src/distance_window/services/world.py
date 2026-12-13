@@ -2,6 +2,7 @@ import copy
 import time
 
 from ..errors import APIError
+from .activities import allowed, duration
 from .characters import update_appearance
 from .validation import (
     avatar_patch,
@@ -63,28 +64,8 @@ BASE = [
 ]
 
 KINDS = {"Cherry", "Flower", "Still Here", "Note", "Coffee"}
-TOGETHER = {
-    "Wave",
-    "Hug",
-    "Hold hands",
-    "Sit together",
-    "Sit on sofa together",
-    "Sleep & cuddle",
-    "Kiss",
-    "Dance",
-    "Study together",
-}
 FRAMES = {"sofa", "little", "desk", "gallery1", "gallery2", "gallery3"}
 STICKERS = {"accent", "bed", "cabinet", "door"}
-
-
-def duration(kind):
-    return {
-        "Sleep & cuddle": 28800000,
-        "Sit on sofa together": 1800000,
-        "Sit together": 1800000,
-        "Kiss": 22000,
-    }.get(kind, 45000)
 
 
 def initial():
@@ -106,7 +87,10 @@ def apply(s, d, slot):
     op = d.get("type")
     now = int(time.time() * 1000)
     if op == "avatar":
-        update_appearance(s["avatars"][slot], avatar_patch(require_dict(d.get("patch"))))
+        patch = require_dict(d.get("patch"))
+        if "activity" in patch and not allowed(s, patch["activity"]):
+            raise APIError("Choose an activity available on this floor")
+        update_appearance(s["avatars"][slot], avatar_patch(patch))
     elif op == "gift":
         g = require_dict(d.get("gift"))
         kind = g.get("kind")
@@ -177,7 +161,7 @@ def apply(s, d, slot):
         elif (
             isinstance(x, dict)
             and x.get("status") == "pending"
-            and x.get("kind") in TOGETHER
+            and allowed(s, x.get("kind"), together=True)
             and short(x.get("id"), 40)
             and (
                 not old
@@ -197,6 +181,7 @@ def apply(s, d, slot):
             and x.get("status") == "accepted"
             and old
             and old["status"] == "pending"
+            and allowed(s, old["kind"], together=True)
             and old["from"] != slot
             and old["id"] == x.get("id")
         ):

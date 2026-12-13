@@ -51,7 +51,10 @@ def notification(op, before, state, slot):
     if op == "interaction":
         invite = state.get("interaction") or {}
         if invite.get("status") == "pending" and invite["from"] == slot:
-            return {"title": "A together invitation", "body": f"{avatar['name']} invited you to {invite['kind']}.",
+            body = (f"{avatar['name']} sent you a private invitation."
+                    if invite["kind"].startswith("Make out ")
+                    else f"{avatar['name']} invited you to {invite['kind']}.")
+            return {"title": "A together invitation", "body": body,
                     "target": "together", "tag": "invitation"}
     if op == "avatar" and before != (avatar["activity"], avatar.get("custom", "") if avatar["activity"] == "Custom" else ""):
         activity = avatar["activity"]

@@ -140,12 +140,12 @@ function livingBook(i){
     const row=Math.floor(i/8),h=.28+(i*7%5)*.041;
     return [1.224+i%8*.114,.207+row*.54+h*.5,-3.37,h];
 }
-function livingFurniture(d,table,book,laptop,shadow){
+function livingFurniture(d,table,book,shadow){
     shadow(-.74,.74,1.54,.71,'#9b7159');
     shadow(-.74,-.94,.94,.54,'#a87759');
     shadow(-2.21,2.71,.77,.72,'#865c48');
     shadowEnd=verts.length/6;
-    livingSofa(d);livingTV(d);livingKitchen(d,laptop);
+    livingSofa(d);livingTV(d);livingKitchen(d);
     table(-.74,-.94,1.6,.82,.53);
     const first=verts.length;
     tableSettings(d);

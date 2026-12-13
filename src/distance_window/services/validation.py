@@ -4,21 +4,9 @@ import re
 import time
 
 from ..errors import APIError
+from .activities import BEDROOM_SOLO, LIVING_SOLO
 
-ACT = {
-    "Resting",
-    "Studying",
-    "Working",
-    "Sleeping",
-    "At the gym",
-    "In college",
-    "Eating",
-    "Listening to music",
-    "Walking",
-    "Missing you",
-    "Private",
-    "Custom",
-}
+ACT = BEDROOM_SOLO | LIVING_SOLO
 
 STICKER_KINDS = {
     "Heart",
@@ -168,7 +156,7 @@ def avatar_patch(data):
             out[k] = v
         elif k == "outfit" and v in ("Pullover", "Fitted tee", "Academy jacket"):
             out[k] = v
-        elif k == "activity" and v in ACT:
+        elif k == "activity" and isinstance(v, str) and v in ACT:
             out[k] = v
         elif k == "availability" and v in ("Free to talk", "Busy", "Quiet time"):
             out[k] = v

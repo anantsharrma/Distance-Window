@@ -115,6 +115,7 @@ async function refresh(){
             }
             else if(panel==='settings')refreshLightSwitches();
             const invite=state.interaction;
+            if(!moving)followInvitation(old);
             if(invite?.status==='pending'&&invite.from!==me&&invite.id!==old?.id){
                 toast(state.avatars[invite.from].name+' invited you to '+invite.kind.toLowerCase()+' · Tap Invitation to reply');
             }else if(old?.status==='pending'&&old.from===me){

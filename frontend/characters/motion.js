@@ -26,6 +26,8 @@ function desired(avatar,slot){
     const activity=current(avatar),invite=state.interaction;
     const kind=invite?.status==='accepted'&&invite.until>Date.now()?invite.kind:null;
     const key=kind?invite.id+kind:activity,side=slot===0?-1:1;
+    const home=sharedHomeGoal(activity,slot,kind,key);
+    if(home)return home;
     if(isLiving())return livingGoal(avatar,slot,kind,key);
     if(kind==='Study together'||(!kind&&['Studying','Working','In college'].includes(activity))){
         const x=deskStations[slot];
@@ -106,7 +108,7 @@ function updateActor(actor,avatar,slot,dt){
     }
     if(actor.stage==='enter'){
         const partner=actors[1-slot];
-        if(['hug','kiss','hold','cuddle','sit'].includes(goal.anim)&&
+        if((['hug','kiss','hold','cuddle','sit'].includes(goal.anim)||goal.anim==='movie'&&activePair()==='Movie night')&&
            (partner.goal?.key!==goal.key||['walk','exit','idle'].includes(partner.stage))){
             actor.anim='idle';actor.pose=0;actor.phase+=dt*2;return;
         }

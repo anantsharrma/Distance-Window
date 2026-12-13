@@ -1,11 +1,4 @@
-// Dining chairs face each other. A portable work surface uses the same reach
-// and tabletop height as the desk upstairs.
-function diningWork(slot){
-    const action=current(state.avatars[slot]),pair=state.interaction;
-    if(pair?.status==='accepted'&&pair.until>Date.now())return pair.kind==='Study together';
-    return ['Studying','Working','In college'].includes(action);
-}
-function livingKitchen(d,laptop){
+function livingKitchen(d){
     const paint={Sage:'#93a590',Ivory:'#e8ceab',Blueberry:'#727a9c'}[d.kitchen]||'#93a590';
     const trim=mix(paint,'#fff5d6',.21),brass='#deae66',oak='#aa7955';
     const counter='#f0d7ae';
@@ -32,10 +25,26 @@ function livingKitchen(d,laptop){
         ellipsoid(x,1.028,3.52,.179,.012,.178,'#9f7c68',18,4);
         ellipsoid(x,1.033,3.52,.15,.012,.15,'#4e4446',18,4);
     }
-    porcelain(2.36,1.036,3.5,.17,.175,'#bf6958');
-    ellipsoid(2.36,1.21,3.5,.174,.052,.174,'#f3c496',16,6);
-    box(2.36,1.27,3.5,.076,.059,.076,brass);
-    box(2.06,1.18,3.5,.30,.049,.072,oak);
+    const roles=kitchenRoles(),potZ=roles?3.33:3.50;
+    porcelain(2.36,1.036,potZ,.17,.175,'#bf6958');
+    box(2.06,1.18,potZ,.30,.049,.072,oak);
+    if(roles){
+        // Pull-out oak plinth brings both cooks up to counter height.
+        const middle=roles===2?1.905:2.36,width=roles===2?1.68:.77;
+        roundBox(middle,cookStep/2,2.89,width,cookStep,.50,.033,oak,3);
+        roundBox(middle,cookStep-.024,2.89,width+.029,.049,.51,.019,'#e1ac72',3);
+        box(middle,.113,2.63,.207,.026,.034,brass);
+        ellipsoid(2.36,1.187,potZ,.155,.012,.155,'#ecaa55',16,6);
+        for(let i=0;i<9;i++)ellipsoid(2.36+.109*Math.sin(i*2.4),1.194,potZ+.105*Math.cos(i*2.4),.023,.011,.018,i%2?'#719654':'#e46d46',8,4);
+    }else{
+        ellipsoid(2.36,1.21,potZ,.174,.052,.174,'#f3c496',16,6);
+        box(2.36,1.27,potZ,.076,.059,.076,brass);
+    }
+    if(roles===2){
+        roundBox(1.45,1.016,3.31,.62,.04,.34,.018,'#c18b58',3);
+        ellipsoid(1.45,1.044,3.31,.182,.024,.139,'#f4d4a2',16,6);
+        for(const x of [1.21,1.69])ellipsoid(x,1.069,3.41,.043,.042,.052,'#ffe1ab',9,5);
+    }
     roundBox(.58,1.001,3.52,.79,.022,.55,.01,'#d6b696',2);
     roundBox(.58,1.014,3.52,.69,.019,.45,.008,'#7d7e80',3);
     const faucet=i=>[.58,1.23+.145*Math.sin(i*Math.PI/12),3.696+.127*Math.cos(i*Math.PI/12)];
@@ -64,23 +73,20 @@ function livingKitchen(d,laptop){
     roundBox(-2.21,.086,2.71,.71,.12,.75,.056,oak);
     box(-2.21,.951,2.71,.24,.006,1.305,'#cb8d82');
     livingPlant(-2.21,.96,2.965,.115,'#edd5a8',true);
+    if(activePair()==='Dinner for two'){
+        porcelain(-2.21,.96,2.44,.056,.116,'#f9c891');
+        ellipsoid(-2.21,1.103,2.44,.016,.037,.016,'#ffe495',10,5);
+        for(const x of [-2.58,-1.84])porcelain(x,.95,2.98,.062,.116,'#bc8295');
+    }
     for(let i=0;i<2;i++){
         const [x,z]=diningChairs[i],sign=i?1:-1;
         for(const a of [-1,1])for(const b of [-1,1])box(x+.206*a,.25,z+.23*b,.054,.49,.054,oak);
+        box(x-sign*.206,.193,z,.051,.055,.49,oak);
         roundBox(x,.488,z,.55,.127,.63,.054,oak,4);
-        roundBox(x,.568,z,.54,.08,.59,.04,trim,4);
-        roundBox(x+sign*.241,.883,z,.091,.624,.58,.042,oak,4);
-        if(!diningWork(i)){
-            ellipsoid(x-sign*.49,.958,z,.184,.012,.201,trim,16,4);
-            ellipsoid(x-sign*.49,.966,z,.153,.013,.174,'#fae1b8',16,4);
-            continue;
-        }
-        const first=verts.length;
-        drawWorkstation(deskStations[i],deskMode(i),laptop);
-        for(let j=first;j<verts.length;j+=6){
-            const dx=verts[j]-deskStations[i],dz=verts[j+2]-deskSeatZ;
-            verts[j]=x+sign*dz;verts[j+2]=z-sign*dx;
-        }
+        roundBox(x,.641,z,.54,.198,.59,.04,trim,4);
+        roundBox(x+sign*.241,.969,z,.091,.74,.58,.042,oak,4);
+        ellipsoid(x-sign*.49,.958,z,.184,.012,.201,trim,16,4);
+        ellipsoid(x-sign*.49,.966,z,.153,.013,.174,'#fae1b8',16,4);
     }
     box(-2.21,2.97,2.71,.023,1, .023,oak);
     linenShade(-2.21,2.17,2.71,.366,.36,'#f3c381');
