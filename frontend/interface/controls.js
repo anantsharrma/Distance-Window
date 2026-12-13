@@ -12,7 +12,8 @@ function setupRoomControls(){
         };
     }
     function choose(name,origin){
-        panelOpener=origin;
+        $('toast').hidden=true;
+        panelOpener=name==='floors'?'floorButton':origin;
         dismiss();panel=name;renderPanel();$('panel').querySelector('[data-close]')?.focus({preventScroll:true});
     }
     document.querySelectorAll('[data-panel]').forEach(button=>button.onclick=()=>choose(button.dataset.panel,tools.contains(button)?more.id:launcher.id));

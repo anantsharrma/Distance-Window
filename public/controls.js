@@ -215,9 +215,17 @@ async function refresh(){
         if(d.state&&d.version!==version){
             lastChange=lastSync;
             const old=state.interaction, oldPhotos=roomPersonalKey();
-            const previousVisit=state.visit;
+            const previousVisit=state.visit,from=activePackage();
+            const moving=previousVisit!==d.state.visit;
+            if(moving){
+                await departFloor(d.state.package||'apartment');
+                if(connection!==sync){endTravel();return}
+            }
             state=d.state;version=d.version;persist();
-            if(previousVisit!==state.visit)visitChanged();
+            if(moving){
+                visitChanged();
+                await arriveFloor(from);
+            }
             else if(panel==='settings')refreshLightSwitches();
             const invite=state.interaction;
             if(invite?.status==='pending'&&invite.from!==me&&invite.id!==old?.id){
@@ -237,7 +245,9 @@ async function refresh(){
         stale=hint!==hintSerial;
         connectRoomSocket();updatePeople();
     }catch(error){
+        if(travel)endTravel();
         if(sync!==connection)return;
+        if(panel==='floors')renderPanel();
         pollFailures++;
         const backoff=Math.min(300000,5000*2**Math.min(pollFailures-1,6));
         retryAt=Math.max(retryAt,Date.now()+backoff+Math.random()*1000);
@@ -398,7 +408,8 @@ function setupRoomControls(){
         };
     }
     function choose(name,origin){
-        panelOpener=origin;
+        $('toast').hidden=true;
+        panelOpener=name==='floors'?'floorButton':origin;
         dismiss();panel=name;renderPanel();$('panel').querySelector('[data-close]')?.focus({preventScroll:true});
     }
     document.querySelectorAll('[data-panel]').forEach(button=>button.onclick=()=>choose(button.dataset.panel,tools.contains(button)?more.id:launcher.id));

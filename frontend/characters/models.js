@@ -97,13 +97,16 @@ function createCharacterRenderer(gl){
         const jacketTrim=mix(shirt,'#f5deaf',.66);
         oval(sway,hips-.025,0,b.hip*.94,.104,.091,pants);
         for(const k of [-1,1]){
-            const stride=k*step,raise=(walk?.094:dance?.106:0)*Math.max(0,Math.cos(t)*k);
+            const stride=k*step,raise=(m.climbing?.218:m.stairs?.173:walk?.094:dance?.106:0)*Math.max(0,Math.cos(t)*k);
             const x=k*b.hip*.49,footX=x+(dance?k*.028+.047*Math.sin(t)*raise/.106:0);
             const hip=[sway+x,hips,0],knee=[x,hips-.229+.19*seated+.042*Math.max(0,stride)+raise*.28,.022+.092*stride+.205*seated+stoop*.57];
             // The lounge cushions are high enough to let the feet swing clear of the floor.
             const swing=lounge?.032*Math.sin(t*.83+k)*seated:0;
             const sole=.018+raise-(lounge?.078:Math.max(0,m.p[1])/avatarHeights[look.stature])*seated;
             const ankle=[footX,sole+.077,.175*stride+(lounge?.261:.16)*seated+swing-stoop*.19];
+            if(m.climbing){
+                knee[2]=.142;ankle[2]=.162;ankle[1]+=.067;
+            }else if(m.stairs){ankle[2]*=.75}
             limb('upperLimb',hip,knee,b.leg*1.16,b.leg*1.24,pants);
             limb('lowerLimb',knee,ankle,b.leg*.86,b.leg*.87,pants);
             if(asleep){
@@ -135,6 +138,10 @@ function createCharacterRenderer(gl){
             if(anim==='pickup'){elbow=[sway+k*.16,chest-.088,.10];hand=[sway+k*.075,chest-.24*(1-pickup)-.046,.19]}
             const gesture=gestureArms(gestureName,k,b,chest,sway,t,index);
             if(gesture){elbow=elbow.map((v,i)=>lerp(v,gesture[0][i],gestureWeight));hand=hand.map((v,i)=>lerp(v,gesture[1][i],gestureWeight))}
+            if(m.climbing){
+                elbow=[k*.224,chest+.048-k*step*.087,.129];
+                hand=[k*.171,chest+.205-k*step*.154,.308];
+            }
             hands.push(hand);
             limb('upperLimb',shoulder,elbow,b.arm*1.13,b.arm*1.13,tee?skin:shirt);
             if(tee){

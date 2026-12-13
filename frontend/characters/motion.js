@@ -8,15 +8,17 @@ const entrySeconds={sleep:2.45,sit:1.2,pair:2,stand:.28,roam:.28};
 // belongs to one slot, so one person can snack while the other scrolls.
 function loungeGoal(slot,seat,anim,key){
     const chair=seat==='armchair';
-    const x=chair?2.70:slot===0?-3.105:-2.17;
-    const top=chair ? .785 : (isAttic() ? .755 : .75);
+    const bean=chair&&!isAttic();
+    const x=chair?(bean?2.77:2.70):slot===0?-3.105:-2.17;
+    const top=chair ? (bean?.505:.785) : (isAttic() ? .755 : .75);
     const height=top-.151*actorScale(slot);
     return {key,anim,mode:'sit',lounge:true,
         approach:[x,0,chair?1.43:-1.79],
-        end:[x,height,chair?1.91:-2.41],heading:chair?Math.PI:0};
+        end:[x,height,chair?(bean?1.996:1.91):-2.41],heading:chair?Math.PI:0};
 }
 
 function desired(avatar,slot){
+    if(travel)return travelGoal(slot);
     if(delivery?.slot===slot){
         const point=delivery.point;
         return {key:'letter'+delivery.item.id,anim:'pickup',mode:'stand',approach:point,end:point,heading:0};
@@ -24,6 +26,7 @@ function desired(avatar,slot){
     const activity=current(avatar),invite=state.interaction;
     const kind=invite?.status==='accepted'&&invite.until>Date.now()?invite.kind:null;
     const key=kind?invite.id+kind:activity,side=slot===0?-1:1;
+    if(isLiving())return livingGoal(avatar,slot,kind,key);
     if(kind==='Study together'||(!kind&&['Studying','Working','In college'].includes(activity))){
         const x=deskStations[slot];
         const anim=activity==='Working'?'type':activity==='In college'?'write':'read';
@@ -129,7 +132,8 @@ function updateActor(actor,avatar,slot,dt){
     // Keep contact when a partner changes height or moves into a shared activity zone.
     for(let k=0;k<3;k++)actor.p[k]=lerp(actor.p[k],goal.end[k],Math.min(1,dt*10));
     if(goal.mode==='roam'){
-        actor.roamIndex=(actor.roamIndex+1)%walkSpots.length;
-        const point=walkSpots[actor.roamIndex];startRoute(actor,{...goal,approach:point,end:point});
+        const spots=isLiving()?livingWalk:walkSpots;
+        actor.roamIndex=(actor.roamIndex+1)%spots.length;
+        const point=spots[actor.roamIndex];startRoute(actor,{...goal,approach:point,end:point});
     }
 }

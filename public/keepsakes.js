@@ -1,5 +1,5 @@
 // Stored package names are stable. Opening a package uses the existing pair connection.
-const roomPackages={apartment:'Apartment',attic:'Starlight attic'};
+const roomPackages={living:'Living room',apartment:'Bedroom',attic:'Starlight attic'};
 const atticDefaults={wallColor:'#b3805e',floorColor:'#c29570',floorMaterial:'Oak',sofaColor:'#87998b',ceilingColor:'#bc8764'};
 const atticOptions={
     nightSky:['Skylight view','Milky Way','Crescent moon','Constellations'],
@@ -9,13 +9,16 @@ const atticOptions={
 };
 function activePackage(){return state.package||'apartment'}
 function isAttic(){return activePackage()==='attic'}
-function roomOptions(){return isAttic()?{...atticOptions,...furnishings}:furnishings}
-function packageControls(){
-    if(!sync)return '';
-    const next=isAttic()?'apartment':'attic';
-    return '<section class="room-package"><h3>Shared room</h3><strong>'+roomPackages[activePackage()]+'</strong>'+
-        '<p>Switch together. Your furniture, photos and letters will be here when you return.</p>'+
-        '<button class="wide" data-package="'+next+'">Move to '+roomPackages[next]+'</button></section>';
+function isLiving(){return activePackage()==='living'}
+function floorDefaults(){return isAttic()?atticDefaults:isLiving()?livingDefaults:decorDefaults}
+function roomOptions(){
+    if(isAttic())return {...atticOptions,...furnishings};
+    const {bedFriend,tableCup,tableSnack,...both}=furnishings;
+    return isLiving()?{
+        television:['TV screen','Moonlit castle','Sunset hills','Off'],
+        kitchen:['Kitchen cabinets','Sage','Ivory','Blueberry'],
+        ...both,tableCup,tableSnack
+    }:{...both,bedFriend};
 }
 function visitChanged(){
     delivery=null;letterFlow=null;
@@ -26,6 +29,683 @@ function visitChanged(){
     toast('You’re in the '+roomPackages[activePackage()]);
 }
 function atticQuilt(d){return {'Sea glass':'#89b6aa','Dusty rose':'#c58b99','Blue dusk':'#8291ba'}[d.quilt]||'#89b6aa'}
+
+// Coordinates are in metres. Keep the east aisle open from the kitchen to the stairs.
+const livingDefaults={wallColor:'#c9a595',floorColor:'#bb8762',floorMaterial:'Oak',sofaColor:'#c78d88',ceilingColor:'#ead1b1'};
+const livingObstacles=[
+    [-.74,.74,2.95,1.19],[-.74,-.94,1.68,.88],[-.74,-3.55,3.46,.67],
+    [-3.02,-3.33,.69,.69],[1.65,-3.57,1.15,.73],[-3.62,-1.05,.57,4.1],
+    [-2.21,2.71,1.30,1.27],[1.46,3.52,4.78,.86],[3.54,2.17,.86,1.96],
+    [3.28,-1.72,1.35,4.5],[2.29,-3.27,.77,1.38],[-2.62,.84,.60,.65]
+];
+const diningChairs=[[-3.09,2.71,.55,.63],[-1.33,2.71,.55,.63]];
+const livingFixtures=[
+    {key:'main',point:[-2.21,2.35,2.71],radius:.31,color:'#ffcf8b'},
+    {key:'main',point:[-3.02,1.56,-3.32],radius:.29,color:'#ffcd89'},
+    {key:'main',point:[-2.62,1.14,.84],radius:.18,color:'#ffca91'}
+];
+function livingPlant(x,y,z,r,color='#bf765f',flowers=false){
+    porcelain(x,y,z,r,r*1.48,color);
+    ellipsoid(x,y+r*1.41,z,r*.86,r*.07,r*.86,'#5a4239',10,4);
+    for(let j=0;j<10;j++){
+        const a=j*2.4,h=r*(2.1+(j%4)*.60),dx=r*Math.cos(a),dz=r*Math.sin(a);
+        const tip=[x+dx,y+h,z+dz];
+        atticBeam([x,y+r,z],tip,.018,.017,'#75815f');
+        ellipsoid(...tip,r*.55,r*.92,r*.37,j%2?'#6a8865':'#92a470',8,5,-.91*Math.cos(a));
+        if(flowers&&j%2===0)for(let k=0;k<5;k++)
+            ellipsoid(tip[0]+r*.31*Math.cos(k*1.26),tip[1]+r*(.62+.31*Math.sin(k*1.26)),tip[2],r*.26,r*.25,r*.23,'#ffdbcf',7,4);
+    }
+}
+function livingShell(d,wallPanel){
+    const wall=d.wallColor;
+    wallPanel(0,1.75,-4,8,3.5,.12,wall);
+    wallPanel(0,1.75,4,8,3.5,.12,wall);
+    wallPanel(4,1.75,0,.12,3.5,8,wall);
+    wallPanel(-4,1.75,-3.52,.12,3.5,.96,wall);
+    wallPanel(-4,1.75,2.49,.12,3.5,3.02,wall);
+    wallPanel(-4,.23,-1.03,.12,.46,4.02,wall);
+    wallPanel(-4,3.23,-1.03,.12,.54,4.02,wall);
+    // The ceiling stops at the stairwell. A high soffit hides the upper landing.
+    box(-.97,3.52,0,6.06,.10,8,d.ceilingColor);
+    box(3.03,3.52,1.29,1.94,.10,5.42,d.ceilingColor);
+    box(3.03,4.39,-2.70,1.94,.12,2.6,'#815445');
+    box(3.03,3.93,-3.96,1.94,1,.12,wall);
+    box(3.96,3.94,-2.7,.12,1,2.6,wall);
+    box(2.05,3.94,-2.7,.09,1,2.6,wall);
+    box(3,3.94,-1.4,2,1,.09,wall);
+    for(const side of [-1,1]){
+        box(side*3.9,.088,0,.12,.17,8,'#906453');
+        box(0,.088,side*3.9,8,.17,.12,'#906453');
+    }
+    for(const z of [-3.04,-1.74,-.32,.98])box(-3.91,1.72,z,.12,2.60,.09,'#714c50');
+    for(const y of [.45,2.55,2.98])box(-3.91,y,-1.03,.12,.078,4.10,'#875d59');
+    box(-3.74,.45,-1.03,.47,.10,4.26,'#d9a779');
+    box(-3.58,3.14,-1.03,.06,.07,4.55,'#714941');
+    const first=verts.length;
+    windowDrapes(d);
+    for(let j=first;j<verts.length;j+=6){
+        const x=verts[j];
+        verts[j]=verts[j+2]+.02;verts[j+1]=3.12+(verts[j+1]-2.97)*1.34;verts[j+2]=-1.03-x*1.24;
+    }
+    wallpaper(wall,d.wallPattern);
+}
+function livingSofa(d){
+    const fabric=d.sofaColor,edge=mix(fabric,'#ffe4c6',.28);
+    for(const x of [-1.97,.49])for(const z of [.36,1.11])box(x,.17,z,.10,.30,.10,'#754f44');
+    roundBox(-.74,.38,.76,2.78,.43,1.1,.17,fabric);
+    roundBox(-.74,.857,1.11,2.72,.84,.35,.16,fabric);
+    for(const x of [-1.51,-.74,.03]){
+        roundBox(x,.635,.66,.77,.26,.91,.12,edge);
+        roundBox(x,.96,1.00,.78,.64,.30,.145,mix(fabric,'#ffe4c6',.13));
+        for(const k of [-1,1])ellipsoid(x+k*.18,1.02,.845,.032,.033,.016,fabric,8,5);
+    }
+    for(const x of [-2.02,.54])roundBox(x,.74,.74,.36,.77,1.16,.17,fabric,6);
+    const first=verts.length;
+    sofaPillows(d.pillows||'Classic pair');
+    plush(d.sofaFriend||'Sleepy cat',-3.46,.77,-2.71,.85);
+    for(let j=first;j<verts.length;j+=6){
+        verts[j]=-.74-(verts[j]+2.65)*1.13;
+        verts[j+2]=.56-(verts[j+2]+2.71);
+    }
+    // A knitted throw hangs over one arm, ending in individual tassels.
+    for(let j=0;j<12;j++){
+        const z=.29+j*.064,c=j%4?'#efcd9f':'#c78b70';
+        roundBox(-2.01,1.132,z,.42,.048,.067,.02,c,2);
+        box(-2.227,.85,z,.036,.56,.066,c);
+        box(-2.227,.526,z,.025,.095,.021,'#f6d4ae');
+    }
+}
+function livingTV(d){
+    const oak='#9b6449',cream='#f2ce99';
+    for(const x of [-2.17,.67])for(const z of [-3.75,-3.35])box(x,.125,z,.087,.23,.087,oak);
+    roundBox(-.74,.4,-3.56,3.33,.46,.63,.054,oak,3);
+    roundBox(-.74,.65,-3.56,3.42,.086,.69,.036,'#d69c68',3);
+    for(const x of [-1.87,.39]){
+        roundBox(x,.4,-3.23,.99,.39,.04,.018,'#be855d',2);
+        for(let i=0;i<11;i++)box(x-.42+i*.084,.4,-3.202,.023,.34,.018,oak);
+        box(x,.49,-3.17,.21,.028,.048,cream);
+    }
+    box(-.74,.4,-3.235,1.07,.375,.018,'#4f393d');
+    roundBox(-.74,.31,-3.19,.7,.12,.1,.036,'#312b35',3);
+    box(-.48,.31,-3.136,.035,.014,.01,'#f9dfa7');
+    for(const x of [-1.64,.16])atticBeam([x,.82,-3.57],[x-.15,.70,-3.38],.04,.047,'#352c3c');
+    // A single flat face keeps the entire display ahead of its frame in canvas mode.
+    if(soft)box(-.74,1.49,-3.58,2.56,1.44,.092,'#302638');
+    else roundBox(-.74,1.49,-3.58,2.56,1.44,.092,.044,'#302638',4);
+    livingPlant(-2.19,.69,-3.39,.122,'#e4b098',true);
+    plush('Honey bear',.69,.69,-3.44,.68);
+    box(-.74,2.99,-3.73,3.36,.09,.37,'#b88358');
+    livingPlant(-2.13,3.04,-3.72,.095);
+    for(let i=0;i<7;i++)box(-1.86+i*.09,3.17,-3.72,.079,.26+.045*Math.sin(i),.19,['#c8887c','#9f948c','#946880'][i%3]);
+    plush('Rose rabbit',.63,3.035,-3.70,.65);
+    const kind=d.fairyLights||'Warm white';
+    if(kind!=='None'){
+        const at=i=>[-2.43+i*.188,2.89-.345*Math.sin(i*Math.PI/18),-3.43];
+        for(let j=0;j<=18;j++){
+            const [x,y,z]=at(j);
+            if(j)atticBeam(at(j-1),at(j),.014,.012,'#795550');
+            if(j%2)continue;
+            const color=fairyPalette(kind)[j%4?0:1];
+            atticBulb(x,y-.042,z,color);
+            for(let k=0;k<5;k++){
+                const tip=(n,r)=>[x+Math.sin(n*Math.PI/5)*r,y-.042+Math.cos(n*Math.PI/5)*r,z+.012];
+                face(tip(k*2-1,.035),tip(k*2,.082),tip(k*2+1,.035),[x,y-.042,z],color,1);
+            }
+        }
+    }
+    // Small library to the right of the screen.
+    for(const x of [1.12,2.13])box(x,1.19,-3.63,.075,2.34,.51,oak);
+    for(let j=0;j<5;j++)box(1.625,.17+.54*j,-3.63,1.09,.073,.55,'#c48a5d');
+    for(let i=0;i<24;i++){
+        const [x,y,z,h]=livingBook(i);
+        if(!state.books?.[i]&&i%8>4)continue;
+        box(x,y,z-.13,.098,h,.24,state.books?.[i]?.color||['#9c7182','#818c86','#cd9c72','#815569'][i%4]);
+        box(x,y-h*.24,z-.005,.087,.02,.008,cream);
+    }
+    if(d.shelfPlant!=='None')livingPlant(1.61,2.37,-3.63,.19,'#ae7359',d.shelfPlant==='Flowering vine');
+    plush('Rose rabbit',1.56,1.833,-3.58,.86);
+    box(-3.02,.12,-3.32,.41,.10,.41,oak);
+    box(-3.02,.83,-3.32,.053,1.47,.053,'#ba8d62');
+    linenShade(-3.02,1.40,-3.32,.31,.36,'#ffd598');
+}
+function livingBook(i){
+    const row=Math.floor(i/8),h=.28+(i*7%5)*.041;
+    return [1.224+i%8*.114,.207+row*.54+h*.5,-3.37,h];
+}
+function livingFurniture(d,table,book,laptop,shadow){
+    shadow(-.74,.74,1.54,.71,'#9b7159');
+    shadow(-.74,-.94,.94,.54,'#a87759');
+    shadow(-2.21,2.71,.77,.72,'#865c48');
+    shadowEnd=verts.length/6;
+    livingSofa(d);livingTV(d);livingKitchen(d,laptop);
+    table(-.74,-.94,1.6,.82,.53);
+    const first=verts.length;
+    tableSettings(d);
+    for(let j=first;j<verts.length;j+=6){verts[j]-=.84;verts[j+1]-=.14;verts[j+2]-=.39}
+    livingPlant(-1.34,.61,-1.02,.10,'#d8b4a7',true);
+    book(-.94,.64,-1.14,.33,.25,'#965764');
+    table(-2.62,.84,.57,.62,.68);
+    porcelain(-2.62,.75,.84,.13,.27,'#9e7066');
+    linenShade(-2.62,1.01,.84,.22,.25,'#ffce8a');
+    livingPlant(-3.69,.51,-2.3,.14);
+    livingPlant(-3.69,.51,.15,.12,'#af7c87',true);
+    livingStairs(d);livingGallery();
+}
+
+// Dining chairs face each other. A portable work surface uses the same reach
+// and tabletop height as the desk upstairs.
+function diningWork(slot){
+    const action=current(state.avatars[slot]),pair=state.interaction;
+    if(pair?.status==='accepted'&&pair.until>Date.now())return pair.kind==='Study together';
+    return ['Studying','Working','In college'].includes(action);
+}
+function livingKitchen(d,laptop){
+    const paint={Sage:'#93a590',Ivory:'#e8ceab',Blueberry:'#727a9c'}[d.kitchen]||'#93a590';
+    const trim=mix(paint,'#fff5d6',.21),brass='#deae66',oak='#aa7955';
+    const counter='#f0d7ae';
+    // Tiled backsplash and recessed panel doors.
+    for(let row=0;row<5;row++)for(let i=0;i<12;i++){
+        box(.013+i*.321,1.09+row*.169,3.917,.311,.159,.026,(i+3*row)%7?'#eac6ac':'#f2d4bf');
+    }
+    for(const upper of [false,true]){
+        const y=upper?2.30:.47,h=upper?.84:.89,z=upper?3.702:3.563,front=upper?3.49:3.173;
+        box(1.545,y,z,3.25,h,upper?.4:.75,paint);
+        for(let i=0;i<5;i++){
+            const x=.26+i*.644;
+            box(x,y,front,.62,h-.036,.049,trim);
+            box(x,y,front-.026,.513,h-.164,.028,paint);
+            box(x,y+(upper?-.29:.29),front-.06,.172,.03,.045,brass);
+        }
+    }
+    box(1.54,.952,3.552,3.31,.087,.826,counter);
+    box(1.54,1.829,3.662,3.26,.068,.48,oak);
+    box(1.54,1.786,3.635,3.20,.014,.15,'#ffe8b9');
+    // Enamel hob, saucepan, sink and arched faucet.
+    roundBox(2.56,1.006,3.53,.83,.031,.55,.013,'#443946',3);
+    for(const x of [2.35,2.76]){
+        ellipsoid(x,1.028,3.52,.179,.012,.178,'#9f7c68',18,4);
+        ellipsoid(x,1.033,3.52,.15,.012,.15,'#4e4446',18,4);
+    }
+    porcelain(2.36,1.036,3.5,.17,.175,'#bf6958');
+    ellipsoid(2.36,1.21,3.5,.174,.052,.174,'#f3c496',16,6);
+    box(2.36,1.27,3.5,.076,.059,.076,brass);
+    box(2.06,1.18,3.5,.30,.049,.072,oak);
+    roundBox(.58,1.001,3.52,.79,.022,.55,.01,'#d6b696',2);
+    roundBox(.58,1.014,3.52,.69,.019,.45,.008,'#7d7e80',3);
+    const faucet=i=>[.58,1.23+.145*Math.sin(i*Math.PI/12),3.696+.127*Math.cos(i*Math.PI/12)];
+    box(.58,1.116,3.823,.044,.23,.044,brass);
+    for(let i=0;i<12;i++)atticBeam(faucet(i),faucet(i+1),.041,.042,brass);
+    livingPlant(1.1,1.0,3.76,.094,'#a75b46');
+    // Rounded mint refrigerator, grocery notes and brass handles.
+    roundBox(3.50,1.18,2.88,.819,2.36,1.13,.11,paint,5);
+    for(const [y,h] of [[.44,.81],[1.62,1.49]]){
+        roundBox(3.107,y,2.88,.172,h,1.091,.079,trim,4);
+        roundBox(3.004,y,2.459,.059,h*.57,.061,.027,brass,3);
+    }
+    for(let i=0;i<3;i++){
+        box(3.013,1.39+.16*i,2.78+i*.125,.018,.215,.182,i?'#ffe6b0':'#eda6a2');
+        ellipsoid(2.99,1.48+.16*i,2.78+i*.125,.022,.037,.037,i?'#bc6859':'#95a389',8,5);
+    }
+    box(3.52,.48,1.71,.75,.93,1.08,paint);
+    box(3.52,.97,1.71,.82,.077,1.14,counter);
+    roundBox(3.42,1.21,1.55,.39,.427,.49,.084,'#c47b67',4);
+    box(3.219,1.206,1.55,.038,.24,.33,'#4e4149');
+    box(3.14,1.045,1.55,.208,.04,.37,oak);
+    porcelain(3.129,1.065,1.55,.073,.11,'#ffdbac');
+    // Dining table and pendant.
+    roundBox(-2.21,.896,2.71,1.25,.104,1.31,.049,'#c99163',5);
+    roundBox(-2.21,.471,2.71,.244,.86,.244,.09,oak);
+    roundBox(-2.21,.086,2.71,.71,.12,.75,.056,oak);
+    box(-2.21,.951,2.71,.24,.006,1.305,'#cb8d82');
+    livingPlant(-2.21,.96,2.965,.115,'#edd5a8',true);
+    for(let i=0;i<2;i++){
+        const [x,z]=diningChairs[i],sign=i?1:-1;
+        for(const a of [-1,1])for(const b of [-1,1])box(x+.206*a,.25,z+.23*b,.054,.49,.054,oak);
+        roundBox(x,.488,z,.55,.127,.63,.054,oak,4);
+        roundBox(x,.568,z,.54,.08,.59,.04,trim,4);
+        roundBox(x+sign*.241,.883,z,.091,.624,.58,.042,oak,4);
+        if(!diningWork(i)){
+            ellipsoid(x-sign*.49,.958,z,.184,.012,.201,trim,16,4);
+            ellipsoid(x-sign*.49,.966,z,.153,.013,.174,'#fae1b8',16,4);
+            continue;
+        }
+        const first=verts.length;
+        drawWorkstation(deskStations[i],deskMode(i),laptop);
+        for(let j=first;j<verts.length;j+=6){
+            const dx=verts[j]-deskStations[i],dz=verts[j+2]-deskSeatZ;
+            verts[j]=x+sign*dz;verts[j+2]=z-sign*dx;
+        }
+    }
+    box(-2.21,2.97,2.71,.023,1, .023,oak);
+    linenShade(-2.21,2.17,2.71,.366,.36,'#f3c381');
+}
+
+// Original procedural prints for the TV and skyline, cached with the active
+// floor's texture set. The TV display is unlit so it shines at night.
+function paintView(kind,theme){
+    const city=kind==='city',castle=kind==='Moonlit castle';
+    const image=document.createElement('canvas'),w=image.width=768,h=image.height=city?512:432;
+    const c=image.getContext('2d'),night=castle||city&&theme==='Night';
+    let seed=617;
+    const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+    const gradient=c.createLinearGradient(0,0,0,h);
+    const stops=castle?['#201246','#564699','#dd849c','#352459']:night?['#0b183a','#293867','#795780','#222541']:
+        theme==='Day'&&city?['#77b9d8','#cee3ed','#fce7c9','#ac9996']:['#72528d','#e5818f','#ffce8b','#87577e'];
+    stops.forEach((col,i)=>gradient.addColorStop([0,.4,.68,1][i],col));
+    c.fillStyle=gradient;c.fillRect(0,0,w,h);
+    function disc(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+    function glow(x,y,r,color){
+        const g=c.createRadialGradient(x,y,0,x,y,r);
+        g.addColorStop(0,color+'bd');g.addColorStop(1,color+'00');disc(x,y,r,g);
+    }
+    if(night)for(let j=0;j<570;j++){
+        const x=rand()*w,y=rand()*h*.61;
+        disc(x,y,.19+rand()*1.05,'#fff5dd');if(j%24===0)glow(x,y,6,'#ffdcaf');
+    }
+    glow(174,100,93,'#ffb988');disc(174,100,night?24:40,'#fff3ca');
+    if(city){
+        for(let layer=0;layer<4;layer++){
+            for(let x=-14;x<w;){
+                const width=27+rand()*45,y=200+layer*74-rand()*137;
+                c.fillStyle=(night?['#55547b','#383967','#272949','#161d37']:['#a797a2','#877e90','#716680','#4f506a'])[layer];
+                c.fillRect(x,y,width,h);
+                if(rand()>.5){c.fillRect(x+width*.16,y-13,width*.63,13);c.fillRect(x+width*.39,y-33,2,33)}
+                for(let k=x+5;k<x+width-6;k+=8)for(let b=y+7;b<h;b+=12)if(rand()<.32){
+                    c.fillStyle=rand()<.7?'#ffc68a':'#c9d9f6';c.fillRect(k,b,3+rand()*2,5);
+                    if(night&&rand()<.13)glow(k+1,b,11,'#ffb277');
+                }
+                x+=width+3;
+            }
+        }
+        if(night)for(let i=0;i<850;i++){
+            const x=rand()*w,y=rand()*h;c.fillStyle='#c2dafa33';c.fillRect(x,y,.5+rand(),rand()**5*22+1);
+        }
+    }else{
+        for(let layer=0;layer<5;layer++){
+            for(let x=0;x<w;x++){
+                const y=262+layer*33+26*Math.sin(x*.019+layer*1.8)+22*Math.sin(x*.007+layer)+rand()*6;
+                c.fillStyle=['#a26c9e','#765597','#543e7e','#34295d','#201c40'][layer];
+                c.fillRect(x,y,1,h);
+            }
+        }
+        if(castle)for(const [x,y,r] of [[380,143,54],[316,199,33],[459,180,32],[261,242,25],[520,232,22],[406,225,30],[348,218,22]]){
+            c.fillStyle='#35204d';c.fillRect(x-r,y,r*2,337-y);
+            c.fillStyle='#4d3371';c.fillRect(x-r,y,r*.75,337-y);
+            c.beginPath();c.moveTo(x-r-9,y);c.lineTo(x,y-r*2.4);c.lineTo(x+r+9,y);c.fillStyle='#231846';c.fill();
+            c.fillStyle='#ffc073';c.fillRect(x-1,y-r*2.4-11,2,17);glow(x,y-r*2.4-10,10,'#ffd198');
+            for(let j=x-r+7;j<x+r-4;j+=12)for(let t=y+8;t<332;t+=24)if(rand()>.37){
+                c.fillStyle='#ffd492';c.fillRect(j,t,4,10);glow(j,t+3,11,'#fa917b');
+            }
+        }
+        for(let i=0;i<140;i++){
+            const x=rand()*w,y=340+rand()*78-70*Math.abs(x/w-.5);
+            c.fillStyle='#191633';for(let k=0;k<14;k++)c.fillRect(x-k,y+k*5,2*k+1,100);
+        }
+        for(let i=0;i<95;i++)glow(rand()*w,350+rand()*80,2+6*rand(),'#f6b4b3');
+    }
+    return image;
+}
+function livingViews(theme){
+    const tv=state.decor?.television||'Moonlit castle';
+    if(tv!=='Off'){
+        const tex=surfaceTexture('screen',tv,()=>paintView(tv,theme));
+        const z=-3.525;
+        billboard([-.74,1.49,z],1,tex,[1,1,1],0,[[-1.97,.815,z,0,1],[.49,.815,z,1,1],[.49,2.165,z,1,0],[-1.97,2.165,z,0,0]]);
+    }
+    const win=surfaceTexture('skyline',theme,()=>paintView('city',theme));
+    const x=-3.975;
+    // Split the wide window for the canvas renderer, which clips whole quads.
+    if(soft){
+        for(let i=0;i<12;i++){
+            const u=i/12,v=(i+1)/12,z=1.11-u*4.28,end=1.11-v*4.28;
+            billboard([x,1.7,z],1,win,[1,1,1],0,[[x,.35,z,u,1],[x,.35,end,v,1],[x,3.08,end,v,0],[x,3.08,z,u,0]]);
+        }
+        return;
+    }
+    billboard([x,1.7,-1.03],1,win,[1,1,1],0,[[x,.35,1.11,0,1],[x,.35,-3.17,1,1],[x,3.08,-3.17,1,0],[x,3.08,1.11,0,0]]);
+}
+
+const livingFrames=[
+    {id:'sofa',name:'Dining nook · large',wall:'rear',x:-2.87,y:2.12,w:.78,h:.86},
+    {id:'little',name:'Dining nook · small',wall:'rear',x:-1.98,y:2.55,w:.54,h:.50},
+    {id:'desk',name:'Dining nook · portrait',wall:'rear',x:-1.93,y:1.80,w:.50,h:.56},
+    ...Array.from({length:3},(_,i)=>({id:'gallery'+(i+1),name:'Staircase · frame '+(i+1),wall:'right',z:-.16-i*.91,y:1.93+i*.47,w:.56,h:.62}))
+];
+const livingStickers=[
+    {id:'accent',name:'Over the fridge',wall:'right',z:2.82,y:2.95,w:.67,h:.67},
+    {id:'bed',name:'Near the dining table',wall:'rear',x:-.92,y:2.15,w:.74,h:.74},
+    {id:'cabinet',name:'By the window',wall:'left',z:2.21,y:2.33,w:.98,h:.98},
+    {id:'door',name:'Above the lamp',x:-2.97,y:2.46,w:.72,h:.72}
+];
+function floorFrames(){return isLiving()?livingFrames:photoFrames}
+function floorStickers(){return isLiving()?livingStickers:stickerSlots}
+function livingGallery(){
+    for(const f of livingFrames){
+        const rear=f.wall==='rear',w=f.w,h=f.h;
+        const layer=(depth,width,height,color,dy=0)=>{
+            if(rear)box(f.x,f.y+dy,3.89-depth,width,height,.036,color);
+            else box(3.89-depth,f.y+dy,f.z,.036,height,width,color);
+        };
+        layer(0,w+.17,h+.17,'#965e46');
+        layer(.028,w+.095,h+.095,'#f2debc');
+        if(!state.photos?.[f.id]){
+            const dusk=f.id==='little'||f.id==='gallery2';
+            layer(.05,w,h,dusk?'#685986':f.id==='desk'||f.id==='gallery3'?'#d09972':'#a78ba2');
+            for(let j=0;j<3;j++)layer(.07+j*.02,w,h*(.43-j*.10),(dusk?['#9092bb','#716185','#423f67']:['#dca680','#86677e','#664962'])[j],-h*(.285+j*.05));
+            if(rear)ellipsoid(f.x+.085,f.y+.12,3.81,.085,.085,.012,'#ffe2a2');
+            else ellipsoid(3.81,f.y+.12,f.z+.085,.012,.085,.085,'#ffe2a2');
+        }
+    }
+}
+function roomChairs(){return isLiving()?diningChairs:chairObstacles}
+function livingGoal(avatar,slot,kind,key){
+    const activity=current(avatar),side=slot?1:-1;
+    if(kind==='Sit together'||kind==='Sit on sofa together'||(!kind&&['Resting','Sleeping'].includes(activity))){
+        const x=-.74+side*.40;
+        return {key,mode:'sit',anim:kind?'sit':'rest',lounge:true,heading:Math.PI,
+            approach:[x,0,-.116],end:[x,.765-.151*actorScale(slot),.355]};
+    }
+    if(!kind&&activity==='Eating'||diningWork(slot)){
+        const [x,z]=diningChairs[slot];
+        const eat=!kind&&activity==='Eating';
+        return {key,mode:'sit',anim:eat?'eat':deskMode(slot),heading:-side*Math.PI/2,
+            approach:[x,0,2.03],end:[x,deskSeatHeight(slot),z]};
+    }
+    if(kind){
+        const grip=['Hug','Kiss','Hold hands'].includes(kind);
+        const point=pairDestination(kind,slot);
+        const approach=kind==='Hold hands'?.42:grip?.62:.54;
+        return {key,anim:pairGestures[kind]||'sit',mode:'pair',
+            approach:[1.60+side*approach,0,1.07],end:[1.60+point[0],0,point[2]+.13],
+            heading:grip?-side*Math.PI/2:0};
+    }
+    const roam=activity==='Walking',point=roam?livingWalk[slot?3:0]:[1.55,0,slot?.71:-.68];
+    return {key,anim:activities[activity]?.anim||'idle',mode:roam?'roam':'stand',approach:point,end:point,heading:0};
+}
+const livingWalk=[[1.63,0,.67],[1.38,0,-2.18],[-1.77,0,-2.08],[-2.75,0,-.47],[1.51,0,-1.96],[1.54,0,2.36]];
+
+// Routes and physical treads share one set of rise/run dimensions.
+const stair={x:3.27,front:.48,run:.308,rise:.187,steps:10,corner:-3.24};
+const hatch={x:1.62,z:3.30,width:1.02,depth:1.06};
+function stairPosition(step){
+    const {x,front,run,rise,steps,corner}=stair;
+    if(step<=steps)return [x,step*rise,front-(step-.5)*run];
+    if(step<=steps+2)return [x,steps*rise,lerp(front-(steps-.5)*run,corner,(step-steps)*.5)];
+    const turn=step-steps-2;
+    return [x-turn*.345,(steps+turn)*rise,corner];
+}
+function livingStairs(d){
+    const oak='#bd8050',edge='#e3b77c',rail='#89533f',post='#754839',paint='#e4c2a3';
+    const {x,front,run,rise,steps,corner}=stair;
+    for(let i=1;i<=steps;i++){
+        const [,y,z]=stairPosition(i);
+        box(x,y/2-.02,z,1.15,y-.04,run+.003,paint);
+        roundBox(x,y-.026,z,1.226,.054,run+.037,.019,oak,2);
+        box(x,y-.043,z+run/2+.022,1.18,.029,.015,edge);
+        box(x-.548,y+.374,z,.048,.77,.05,post);
+        if(i%2===1)box(x-.583,y+.14,z,.028,.099,.09,'#ffdaa0');
+    }
+    const y=steps*rise;
+    box(x,y*.5,corner,1.16,y,1.29,paint);
+    box(x,y-.019,corner,1.18,.044,1.29,oak);
+    for(let i=13;i<=15;i++){
+        const [xx,yy,zz]=stairPosition(i);
+        box(xx,yy-.14,zz,.349,.225,1.16,paint);
+        box(xx,yy-.023,zz,.37,.047,1.18,oak);
+    }
+    const base=[x-.548,.87,front+.04],end=[x-.548,y+.861,front-steps*run];
+    atticBeam(base,end,.091,.109,rail);
+    atticBeam([x+.54,.87,front+.04],[x+.54,y+.861,end[2]],.077,.069,rail);
+    atticBeam([x-.55,y+.86,end[2]],[2.06,y+1.41,end[2]],.084,.09,rail);
+    for(const [xx,yy,z] of [base,end,[2.12,y+1.41,end[2]]]){
+        box(xx,yy-.48,z,.122,1.08,.12,rail);
+        ellipsoid(xx,yy+.088,z,.097,.105,.097,edge,12,6);
+    }
+    // Wrap the turn behind a short partition. The next floor is never drawn here.
+    box(2.11,1.44,corner,.115,2.88,1.32,paint);
+    box(2.11,3.61,corner,.112,1.49,1.32,'#70504b');
+    if(d.fairyLights!=='None')for(let i=0;i<16;i++){
+        const point=j=>[base[0]-.068,lerp(base[1],end[1],j/15)-.10-.086*Math.sin(j*Math.PI/5)**2,lerp(base[2],end[2],j/15)];
+        const pt=point(i);
+        if(i)atticBeam(point(i-1),pt,.011,.012,rail);
+        atticBulb(...pt,fairyPalette(d.fairyLights)[i%2]);
+    }
+    // Cupboard panels tucked under the upper run.
+    for(let i=0;i<4;i++){
+        const z=-1.62-i*.5,h=.85+i*.21;
+        roundBox(2.677,h/2+.048,z,.06,h,.475,.024,oak,2);
+        box(2.637,h/2+.048,z,.026,h-.12,.36,'#ad7353');
+        ellipsoid(2.602,h-.09,z+.099,.042,.042,.042,edge,8,5);
+    }
+}
+function bedroomLadder(){
+    for(const k of [-1,1]){
+        atticBeam([hatch.x+k*.377,.016,2.94],[hatch.x+k*.377,3.47,3.56],.083,.078,'#91593f');
+        for(let j=1;j<=14;j++)ellipsoid(hatch.x+k*.377,j*.234,2.894+j*.042,.017,.018,.014,'#efbb76',7,4);
+    }
+    for(let j=1;j<=14;j++)roundBox(hatch.x,j*.234,2.94+j*.042,.756,.056,.13,.018,'#d09c61',3);
+}
+function hatchFrame(){
+    const {x,z,width:w,depth:d}=hatch,y=isAttic()?.037:3.432;
+    for(const side of [-1,1]){
+        box(x+side*(w/2+.045),y,z,.097,.069,d+.19,'#7b503c');
+        box(x,y,z+side*(d/2+.045),w,.069,.094,'#976240');
+    }
+    box(x,isAttic()?.009:3.465,z,w,.014,d,'#261f30');
+}
+// The hatch swings inward on a brass hinge. Rebuild just this little panel
+// while travelling, without re-uploading the room or opening another scene.
+function drawHatch(){
+    if(isLiving())return;
+    const {x,z,width:w,depth:d}=hatch,first=verts.length;
+    const y=isAttic()?.053:3.409,sign=isAttic()?1:-1;
+    for(let i=0;i<6;i++)box(x+(i-2.5)*w/6,y,z,w/6-.006,.045,d-.014,i%2?'#ad7758':'#bb865b');
+    for(const side of [-1,1]){
+        box(x,y+sign*.029,z+side*.343,w-.05,.027,.069,'#845337');
+        box(x+w/2-.073,y+sign*.05,z+side*.343,.133,.02,.084,'#d9a660');
+    }
+    box(x-.35,y+sign*.066,z,.045,.064,.206,'#6d4b3d');
+    const angle=(travel?.open||0)*1.51*sign;
+    for(let i=first;i<verts.length;i+=6){
+        const dx=verts[i]-x-w/2,dy=verts[i+1]-y;
+        verts[i]=x+w/2+dx*Math.cos(angle)+dy*Math.sin(angle);
+        verts[i+1]=y-dx*Math.sin(angle)+dy*Math.cos(angle);
+    }
+}
+function beanBag(){
+    // Shaped gores and piping with a low, scooped seat.
+    const profile=[[.05,.38,0],[.11,.53,0],[.29,.57,0],[.455,.505,.03],[.55,.42,.10],[.53,.30,.10],[.495,.17,.04],[.486,0,0]];
+    const count=48;
+    function point(i,j){
+        const [y,r,offset]=profile[j],a=i*Math.PI*2/count;
+        const radius=r*(1+.022*Math.cos(8*a));
+        return [2.77+radius*Math.cos(a),y+Math.max(0,Math.sin(a))**2*r*offset*8,2.27+radius*Math.sin(a)+offset];
+    }
+    for(let i=0;i<count;i++)for(let j=0;j<profile.length-1;j++){
+        const a=point(i,j),b=point(i,j+1),c=point(i+1,j+1),d=point(i+1,j);
+        face(a,b,c,d,'#c78a8e',.87+.12*Math.sin(i*Math.PI/3)+.025*j);
+        if(i%6===0)atticBeam(a,b,.013,.013,'#e4b8a8');
+    }
+}
+
+// Only the live floor owns geometry. The next snapshot stays plain data until
+// the camera fades, then the same renderer and actor rigs are reused.
+let travel=null;
+const floorViews={
+    living:[
+        ['TV & sofa',[1.42,1.80,1.5],[-.84,1.4,-2.0]],
+        ['Kitchen',[1.40,1.72,-1.20],[1.32,1.43,3.75]],
+        ['Dining nook',[1.34,1.65,1.44],[-2.3,1.1,2.73]],
+        ['Staircase',[.71,1.6,1.76],[3.07,1.52,-1.35]]
+    ],
+    apartment:[
+        ['Bed',[.2,1.75,-.22],[-2.65,1.11,2.2]],
+        ['Desk',[.36,1.62,.1],[3.18,1.18,-2.80]],
+        ['Attic ladder',[.32,1.45,-.92],[1.63,1.59,3.35]]
+    ],
+    attic:[
+        ['Skylight',[1.22,1.61,-1.48],[-2.01,2.78,2.24]],
+        ['Trapdoor',[.14,1.65,.63],[1.62,.28,3.3]]
+    ]
+};
+function floorPanel(){
+    const here=activePackage(),order=['living','apartment','attic'];
+    const buttons=order.map((key,i)=>{
+        const delta=i-order.indexOf(here);
+        if(Math.abs(delta)>1)return '';
+        const route=i===2||isAttic()?'ladder':'stairs';
+        if(!delta)return '<div class="here"><span>●</span>'+roomPackages[key]+' · Here</div>';
+        return '<button data-floor="'+key+'"><span>'+(delta>0?'↑':'↓')+'</span><b>'+roomPackages[key]+
+            '</b><small>'+(delta>0?'Up':'Down')+' the '+route+'</small></button>';
+    }).reverse().join('');
+    const views=floorViews[here].map(([name],i)=>'<button data-look="'+i+'">'+name+'</button>').join('');
+    return '<h2>Our home</h2><div class="floors">'+buttons+'</div><p>You move together. Each floor keeps its own decorations, gifts and letters. Moving ends the current invitation.</p><h3>Look around</h3><div class="look-around">'+views+'</div>';
+}
+function wireFloors(el){
+    for(const button of el.querySelectorAll('[data-look]'))button.onclick=()=>{
+        const [,eye,point]=floorViews[activePackage()][button.dataset.look];
+        panel='';renderPanel();cam=[...eye];cameraVelocity=[0,0];lookAtPoint(point);
+    };
+    for(const button of el.querySelectorAll('[data-floor]'))button.onclick=()=>{
+        if(!sync||travel)return;
+        if(!navigator.onLine)return toast('Reconnect to move together.');
+        for(const other of el.querySelectorAll('[data-floor]'))other.disabled=true;
+        toast('Heading to the '+roomPackages[button.dataset.floor]+'…');
+        mutate({type:'package',target:button.dataset.floor});
+    };
+}
+function landing(floor,other,i){
+    if(floor==='living')return [i?2.49:3.27,0,.895];
+    if(floor==='apartment'&&other==='living')return [.45+(i?-.29:.29),0,3.13];
+    return [i?1.048:hatch.x,0,2.40];
+}
+function travelGoal(i){
+    const p=landing(travel.from,travel.to,i);
+    return {key:'travelling',anim:'idle',mode:'stand',approach:p,end:p,heading:isLiving()?Math.PI:0};
+}
+function resetActors(other){
+    for(const [i,m] of actors.entries()){
+        const location=landing(activePackage(),other,i);
+        m.p.splice(0,3,...location);
+        Object.assign(m,{goal:null,route:[],stage:'idle',anim:'idle',tilt:0,pose:0,climbing:false,stairs:false,through:false});
+    }
+}
+function travelStage(phase){
+    return new Promise(resolve=>{
+        const trip=travel;
+        trip.stage=phase;trip.elapsed=0;
+        trip.done=()=>{clearTimeout(trip.timer);trip.done=null;resolve()};
+        trip.timer=setTimeout(()=>{trip.skip=true;trip.done?.()},phase==='approach'?6000:7000);
+    });
+}
+function endTravel(){
+    if(!travel)return;
+    travel.done?.();travel=null;
+    $('journey').close();$('journey').classList.remove('fade');
+    document.body.classList.remove('travelling');
+    resetView();$('floorButton').focus({preventScroll:true});
+}
+function skipTravel(){
+    if(!travel)return;
+    travel.skip=true;travel.done?.();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)skipTravel()});
+async function departFloor(target){
+    const from=activePackage();
+    if(panel==='floors'){panel='';renderPanel()}
+    // Do not interrupt a letter editor or replay old journeys after reconnecting.
+    if(from===target||document.hidden||$('accountDialog').open||$('postbox').open||
+        matchMedia('(prefers-reduced-motion: reduce)').matches||![from,target].includes('apartment'))return;
+    const trip=travel={from,to:target,ladder:[from,target].includes('attic'),
+        up:from==='living'||target==='attic',open:0,skip:false};
+    keys.clear();delivery=null;drag=null;motionOn=false;cameraVelocity=[0,0];
+    panel='';renderPanel();dismissRoomMenus();
+    $('tripTitle').textContent='To the '+roomPackages[target];
+    $('skipTrip').onclick=skipTravel;
+    $('journey').oncancel=e=>{e.preventDefault();skipTravel()};
+    document.body.classList.add('travelling');$('journey').showModal();
+    await travelStage('approach');
+    if(!trip.skip&&trip.up)await travelStage('climb');
+    if(!trip.skip){
+        $('journey').classList.add('fade');
+        await new Promise(r=>setTimeout(r,210));
+    }
+}
+async function arriveFloor(from){
+    resetActors(from);
+    if(!travel)return;
+    const trip=travel;
+    try{
+        $('journey').classList.remove('fade');
+        if(trip.skip)return;
+        if(!trip.up)await travelStage('climb');
+        else await travelStage('exit');
+    }finally{
+        resetActors(from);endTravel();
+    }
+}
+function stepAt(m,i,t,trip){
+    const ladder=trip.ladder,total=ladder?14:15;
+    const n=clamp(t,0,1)*total,j=Math.floor(n),frac=n-j;
+    m.through=t>1;
+    m.anim='walk';m.tilt=0;m.pose=1;m.stage='passage';
+    m.climbing=ladder;m.stairs=!ladder;
+    m.phase=(n-.5)*Math.PI;
+    if(ladder){
+        m.heading=0;
+        m.p[0]=hatch.x;m.p[1]=n*.234;m.p[2]=2.725+n*.042;
+    }else{
+        const a=stairPosition(j),b=stairPosition(j+1);
+        for(let k=0;k<3;k++)m.p[k]=lerp(a[k],b[k],k===1?ease(frac):frac);
+        m.heading=Math.PI+ease(clamp((n-10.7)/1.65,0,1))*Math.PI/2+(trip.up?0:Math.PI);
+    }
+    if(t<0||t>1){
+        const before=t<0;
+        const waiting=before?landing(activePackage(),ladder?'attic':'apartment',i):null;
+        if(before){
+            const f=ease(clamp(-t*5,0,1));
+            for(let k=0;k<3;k++)m.p[k]=lerp(m.p[k],waiting[k],f);
+        }
+        m.anim='idle';m.stairs=m.climbing=false;
+    }
+}
+function tickTravel(dt){
+    const trip=travel;
+    if(!trip?.done)return;
+    const {stage,up,ladder}=trip;
+    trip.elapsed+=dt;
+    const seconds=trip.elapsed;
+    const compact=canvas.width<canvas.height;
+    if(stage==='approach'){
+        state.avatars.forEach((a,i)=>updateActor(actors[i],a,i,dt*3));
+        const ready=actors.every(m=>m.stage==='settled'&&m.goal?.key==='travelling');
+        if(ready||seconds>4.85)trip.done();
+        const target=actors[0].p.map((v,k)=>(v+actors[1].p[k])*.5);
+        if(isLiving())cam=[.39,2.24,2.56];
+        else cam=[-.9,2.08,-.68];
+        lookAtPoint([target[0],target[1]+.69,target[2]]);
+        if(ladder)trip.open=ease(clamp((seconds-.23)*1.8,0,1));
+    }else if(stage==='climb'){
+        const delay=ladder?1.42:.87,length=ladder?3.02:3.46;
+        const duration=length+delay;
+        const t=up?seconds:duration-seconds;
+        actors.forEach((m,i)=>stepAt(m,i,(t-delay*i)/length,trip));
+        const progress=clamp((t-delay*.5)/length,0,1);
+        if(ladder){
+            trip.open=up?1:ease(clamp(t*1.8,0,1));
+            cam=compact?[-.79,1.82,.06]:[-.39,1.85,.46];
+            lookAtPoint([hatch.x,.97+progress*1.86,3.09]);
+        }else{
+            cam=compact?[.18,1.52+progress*.66,2.29]:[.19,1.63+progress*.67,1.68];
+            lookAtPoint([3.08,.86+1.81*progress,.55-3.54*progress]);
+        }
+        if(seconds>=duration)trip.done();
+    }else{
+        trip.open=ladder?1-ease(clamp(seconds/.86,0,1)):0;
+        cam=[-.82,1.93,-.46];lookAtPoint(ladder?[1.4,.86,2.49]:[.49,.93,3.06]);
+        if(seconds>.84)trip.done();
+    }
+}
 
 // The ridge runs north–south. The left roof pitch opens directly above the bed.
 const ridgeY=5.04, roofPitch=.59;
@@ -550,7 +1230,7 @@ function updateBloom(){
     const key=Object.keys(lightLabels).map(k=>+lightOn(k)).join('')+state.decor?.lanterns;
     if(key===bloomKey&&!bloomDirty)return;
     const glass={'Blush glass':'#ffb1bf','Moonstone':'#cddfff'}[state.decor?.lanterns];
-    litBulbs=atticFixtures.filter(f=>lightOn(f.key)).map(f=>glass&&f.key==='bedside'?{...f,color:glass}:f);
+    litBulbs=(isLiving()?livingFixtures:atticFixtures).filter(f=>lightOn(f.key)).map(f=>glass&&f.key==='bedside'?{...f,color:glass}:f);
     if(lightOn('fairy'))litBulbs.push(...atticBulbs);
     bloomKey=key;bloomDirty=false;
     if(!litBulbs.length||soft)return;
@@ -590,8 +1270,8 @@ function createBloom(){
         tint:gl.getAttribLocation(shader,'tint'),vp:gl.getUniformLocation(shader,'vp'),
         eye:gl.getUniformLocation(shader,'eye'),scale:gl.getUniformLocation(shader,'scale')};
 }
-function drawAtticGlows(){
-    if(!isAttic()){
+function drawRoomGlows(){
+    if(!isAttic()&&!isLiving()){
         if(bloom){gl.deleteProgram(bloom.shader);gl.deleteBuffer(bloom.buffer);bloom=null}
         litBulbs.length=0;bloomDirty=true;return;
     }
@@ -697,7 +1377,7 @@ function keepsake(kind,x,y,z){
     }
 }
 function forEachPlacedGift(visit){
-    const trays={Windowsill:[-.52,1.071,-3.74,1.78,.27],Desk:[2.19,.958,-2.80,1.1,.20],Bedside:isAttic()?[-3.20,.811,3.32,.48,.19]:[-1.54,.811,3.04,.20,.50]};
+    const trays=isLiving()?{Windowsill:[-3.67,.51,-.78,.23,.80],'Coffee table':[-.39,.609,-.95,.42,.19],Counter:[1.54,1.005,3.69,.46,.25]}:{Windowsill:[-.52,1.071,-3.74,1.78,.27],Desk:[2.19,.958,-2.80,1.1,.20],Bedside:isAttic()?[-3.20,.811,3.32,.48,.19]:[-1.54,.811,3.04,.20,.50]};
     for(const [place,[x,y,z,width,depth]] of Object.entries(trays)){
         const gifts=state.gifts.filter(g=>g.spot===place);
         if(!gifts.length)continue;
@@ -714,7 +1394,8 @@ function viewPlacedGift(id){
     forEachPlacedGift((gift,x,y,z,scale)=>{
         if(gift.id!==id)return;
         // Stand on the clear side of each surface, above the tabletop.
-        if(gift.spot==='Desk')cam=[x,y+.60,-1.65];
+        if(isLiving())cam=gift.spot==='Windowsill'?[-2.68,1.07,z+.28]:gift.spot==='Counter'?[1.57,1.57,2.54]:[.56,1.21,-.92];
+        else if(gift.spot==='Desk')cam=[x,y+.60,-1.65];
         else if(gift.spot==='Bedside')cam=isAttic()?[-2.47,1.48,3.56]:[-.65,y+.50,z+.12];
         else cam=[Math.max(-1.1,x),y+.48,z+.85];
         cameraVelocity=[0,0];
@@ -880,6 +1561,7 @@ const gymMat={x:-2.57,z:-.37,width:1.00,length:1.96};
 const gymRack=[-3.64,-1.39,.50,.96];
 const plateColors=['#637e84','#986f82'];
 function matHeight(x,z){
+    if(isLiving())return 0;
     const onMat=Math.abs(x-gymMat.x)<gymMat.width/2 && Math.abs(z-gymMat.z)<gymMat.length/2;
     return onMat ? .026 : 0;
 }
@@ -941,13 +1623,14 @@ function rackWeights(lifted){
     }
 }
 
-function buildRoom(){atticBulbs.length=0;verts=[];baked=true;let d=decor(),wall=d.wallColor,floor=d.floorColor,sofa=d.sofaColor;let plank=shadeColor(floor,.78);
+function buildRoom(){atticBulbs.length=0;bloomDirty=true;verts=[];baked=true;let d=decor(),wall=d.wallColor,floor=d.floorColor,sofa=d.sofaColor;let plank=shadeColor(floor,.78);
 // Floor: independently coloured staggered planks, with varied grain and seams.
 face([-4.1,-.02,4.1],[4.1,-.02,4.1],[4.1,-.02,-4.1],[-4.1,-.02,-4.1],plank,1);let tile=d.floorMaterial==='Tile', carpet=d.floorMaterial==='Carpet', darkwood=d.floorMaterial==='Walnut';let step=tile?1:carpet?1:.4;for(let i=0;i<Math.round(8/step);i++){let x=-4+step*(i+.5);let long=tile?1:carpet?1:1.6;for(let j=0;j<Math.ceil(8/long)+1;j++){let z0=-4+j*long-(tile||carpet?0:(i%2)*.8),z1=Math.min(4,z0+long),z2=Math.max(-4,z0);if(z1<=z2)continue;let co=shadeColor(floor,(darkwood?.75:1)+.035*Math.sin(i*17+j*9));let l=x-step/2+.007,r=x+step/2-.007,front=z1-.007,back=z2+.007;face([l,0,front],[r,0,front],[r,0,back],[l,0,back],co,1);if(!tile&&!carpet){for(let k=0;k<2;k++){let gx=x+(k-.5)*step*.32;face([gx,.002,z1-.04],[gx+.004,.002,z1-.04],[gx+.004,.002,z2+.04],[gx,.002,z2+.04],shadeColor(co,.89),1)}}}}
 // Wall panels subdivided to carry soft lamp colour gradients.
 function wallPanel(x,y,z,w,h,d,c){let nx=Math.max(1,Math.ceil(w/.65)),ny=Math.ceil(h/.58),nz=Math.max(1,Math.ceil(d/.65));if(w<.3){let xx=x+(x<0?w/2:-w/2);for(let k=0;k<nz;k++)for(let j=0;j<ny;j++){let z0=z-d/2+k*d/nz,z1=z0+d/nz,y0=y-h/2+j*h/ny,y1=y0+h/ny;let a=[xx,y0,z0],b=[xx,y0,z1],cc=[xx,y1,z1],dd=[xx,y1,z0];if(x<0)face(b,a,dd,cc,c,.91);else face(a,b,cc,dd,c,.91)}}else{let zz=z+(z<0?d/2:-d/2);for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){let x0=x-w/2+i*w/nx,x1=x0+w/nx,y0=y-h/2+j*h/ny,y1=y0+h/ny;let a=[x0,y0,zz],b=[x1,y0,zz],cc=[x1,y1,zz],dd=[x0,y1,zz];if(z<0)face(a,b,cc,dd,c,.96);else face(b,a,dd,cc,c,.96)}}}
 // Ceiling panels; crown and skirting run around all four walls.
-if(isAttic())atticShell(d);
+if(isLiving())livingShell(d,wallPanel);
+else if(isAttic())atticShell(d);
 else{
 for(let i=0;i<8;i++)for(let j=0;j<8;j++){let x=-4+i,z=-4+j;face([x,3.47,z],[x+1,3.47,z],[x+1,3.47,z+1],[x,3.47,z+1],d.ceilingColor,.87)}wallPanel(-4,1.75,0,.12,3.5,8,wall);wallPanel(4,1.75,0,.12,3.5,8,wall);wallPanel(0,1.75,4,8,3.5,.12,wall);wallPanel(-2.8,1.75,-4,2.4,3.5,.12,wall);wallPanel(2.8,1.75,-4,2.4,3.5,.12,wall);wallPanel(0,.49,-4,3.2,.98,.12,wall);wallPanel(0,3.16,-4,3.2,.68,.12,wall);
 for(let x of [-3.91,3.91]){box(x,.10,0,.12,.2,8,'#a67d73');box(x,3.41,0,.15,.12,8,'#d1a7a3')}for(let z of [-3.91,3.91]){box(0,.10,z,8,.2,.12,'#a67d73');box(0,3.41,z,8,.12,.15,'#d1a7a3')}
@@ -965,7 +1648,11 @@ function shadow(x,z,rx,rz,col){
         }
     }
 }
-shadow(0,-.55,1.0,.66,'#b59879');shadow(-2.65,-2.82,1.28,.76,shadeColor(floor,.62));shadow(2.63,-3.18,1.15,.57,shadeColor(floor,.65));if(isAttic())shadow(-2.46,2.22,1.39,1.01,shadeColor(floor,.65));else shadow(-2.64,2.25,1.01,1.39,shadeColor(floor,.65));shadow(2.7,2.3,.60,.65,shadeColor(floor,.65));shadowEnd=verts.length/6;
+if(isLiving()){
+    livingFurniture(d,table,book,laptop,shadow);
+    return uploadRoom(d);
+}
+if(isAttic())shadow(0,-.55,1.0,.66,'#b59879');shadow(-2.65,-2.82,1.28,.76,shadeColor(floor,.62));shadow(2.63,-3.18,1.15,.57,shadeColor(floor,.65));if(isAttic())shadow(-2.46,2.22,1.39,1.01,shadeColor(floor,.65));else shadow(-2.64,2.25,1.01,1.39,shadeColor(floor,.65));shadow(2.7,2.3,.60,.65,shadeColor(floor,.65));shadowEnd=verts.length/6;
 // Lounge: soft volumetric sofa with segmented cushions, armrests and throw.
 if(isAttic())atticSettle(d);
 else{roundBox(-2.65,.30,-2.82,2.16,.53,1.20,.13,shadeColor(sofa,.60));for(let x of [-3.48,-1.82])for(let z of [-3.25,-2.4])box(x,.13,z,.15,.26,.15,dark);roundBox(-2.65,.83,-3.34,2.24,1.03,.43,.21,shadeColor(sofa,.93),7);for(let x of [-3.12,-2.18]){roundBox(x,.60,-2.77,.91,.30,.91,.14,sofa,6);roundBox(x,.91,-3.17,.90,.72,.24,.12,mix(sofa,'#f0b9b9',.13),5)}for(let x of [-3.69,-1.61])roundBox(x,.70,-2.77,.38,.68,1.1,.18,mix(sofa,'#e9a6a1',.13),7);sofaPillows(d.pillows||'Classic pair');roundBox(-2.76,.74,-2.30,.51,.11,.64,.045,'#e4b3a3');for(let i=0;i<5;i++)box(-2.98+i*.11,.803,-2.30,.035,.006,.62,'#c48e91');box(-2.76,.49,-1.99,.51,.44,.055,'#d5a4a0');for(let i=0;i<7;i++)box(-3+i*.08,.25,-1.96,.025,.10,.025,'#e8bdab');
@@ -974,7 +1661,7 @@ function table(x,z,w,d,h=.76){roundBox(x,h,z,w,.14,d,.055,wood,4);for(let a of [
 function book(x,y,z,w,d,c){box(x,y,z,w,.085,d,c);box(x,y+.006,z+.008,w-.04,.058,d-.024,'#e9cdb5')}
 function laptop(x,y,z){roundBox(x,y,z,.70,.055,.45,.025,'#3c3043',3);box(x,y+.23,z-.20,.70,.43,.06,'#44364b');box(x,y+.23,z-.164,.62,.35,.009,'#777da7');box(x,y+.24,z-.157,.49,.03,.008,'#dbbdd6');for(let i=0;i<5;i++)box(x-.23+i*.11,y+.031,z+.04,.06,.005,.12,'#6b596b')}
 function mug(x,y,z){keepsake('Coffee',x,y,z)}
-if(isAttic())atticTrunk();else table(0,-.55,1.72,1.04,.67);book(-.55,.77,-.44,.38,.31,'#a57786');book(-.53,.86,-.44,.34,.27,'#c99c84');if(!isAttic())laptop(.03,.77,-.74);tableSettings(d);
+if(isAttic()){atticTrunk();book(-.55,.77,-.44,.38,.31,'#a57786');book(-.53,.86,-.44,.34,.27,'#c99c84');tableSettings(d);}
 // Desk, chair, laptop, lamp and books, alongside the window.
 table(2.63,-3.18,2.12,1.00,.88);deskStations.forEach((x,i)=>drawWorkstation(x,deskMode(i),laptop));book(2.52,.98,-3.02,.33,.24,'#a09c7f');book(2.53,1.06,-3.02,.28,.20,'#bd8599');mug(3.38,.96,-3.02);
 function chair(x,z){roundBox(x,.49,z,.64,.13,.63,.06,'#a47798');for(let a of [-1,1])for(let b of [-1,1])box(x+a*.24,.22,z+b*.24,.07,.44,.07,dark);roundBox(x,.73,z+.26,.65,.31,.15,.07,'#aa809b')};deskStations.forEach(x=>chair(x,deskSeatZ));box(3.29,.99,-3.44,.34,.055,.34,dark);box(3.29,1.19,-3.44,.045,.42,.045,'#ba9375');ellipsoid(3.29,1.48,-3.44,.25,.15,.25,'#ffdfae');
@@ -985,7 +1672,8 @@ else{roundBox(-2.64,.28,2.25,1.78,.42,2.65,.08,dark);roundBox(-2.64,.53,2.25,1.6
 // Bookshelf along right wall. Real depth and book spine detail.
 box(3.76,1.35,.10,.20,2.65,1.74,dark);for(let y of [.15,.80,1.45,2.10,2.73])box(3.43,y,.10,.70,.09,1.85,wood);for(let z of [-.82,1.02])box(3.43,1.43,z,.70,2.7,.11,wood);for(let [id,b] of Object.entries(state.books||{})){let n=Number(id);if(!Number.isInteger(n)||n<0||n>=24)continue;let row=Math.floor(n/8),i=n%8,hh=.34+((i*7+row*3)%5)*.04,z=-.64+i*.19,y=.195+row*.65+hh/2,c=b.color;box(3.36,y,z,.30,hh,.155,c);box(3.205,y+.075,z,.012,.035,.125,'#e8c4a9');box(3.205,y-.09,z,.012,.018,.125,shadeColor(c,.72))}
 // Accent chair, low cabinet, rear door, exercise corner.
-roundBox(2.7,.37,2.30,.94,.54,.96,.15,'#78566f');ellipsoid(2.7,.94,2.65,.49,.55,.23,'#bc8ba6');roundBox(2.7,.66,2.19,.92,.25,.81,.12,'#c79ab2');ellipsoid(2.68,.93,2.45,.24,.24,.14,'#e7bdad');box(.45,1.23,3.88,1.22,2.46,.13,'#805664');box(.45,1.20,3.78,1.06,2.35,.13,'#6b495e');box(.45,1.20,3.70,.78,1.99,.02,'#805b72');ellipsoid(.84,1.08,3.62,.065,.065,.065,'#e9c092',10,6);
+if(isAttic()){roundBox(2.7,.37,2.30,.94,.54,.96,.15,'#78566f');ellipsoid(2.7,.94,2.65,.49,.55,.23,'#bc8ba6');roundBox(2.7,.66,2.19,.92,.25,.81,.12,'#c79ab2');ellipsoid(2.68,.93,2.45,.24,.24,.14,'#e7bdad');}else{beanBag();bedroomLadder()}
+hatchFrame();box(.45,1.23,3.88,1.22,2.46,.13,'#805664');box(.45,1.20,3.78,1.06,2.35,.13,'#6b495e');box(.45,1.20,3.70,.78,1.99,.02,'#805b72');ellipsoid(.84,1.08,3.62,.065,.065,.065,'#e9c092',10,6);
 box(-3.56,.55,.03,.66,1.1,1.4,'#976b75');box(-3.56,1.13,.03,.77,.12,1.49,pale);for(let z of [-.37,.41])box(-3.20,.55,z,.035,.79,.64,'#b1838c');book(-3.51,1.24,-.29,.34,.34,'#aa8ab0');
 gymCorner();
 // Standing lamp, pendant, plants and framed landscape art.
@@ -1003,7 +1691,9 @@ if(!isAttic()){for(let j=0;j<6;j++)box(-2.64,.796,1.12+j*.28,1.62,.006,.018,'#d0
 windowLights(d.fairyLights||'Warm white');
 archedBookcase();shelfDetails();windowHerbs();plush(d.sofaFriend||'Sleepy cat',-3.46,.79,-2.71);plush(d.bedFriend||'None',...bedToWorld([-3.16,.80,1.26]),.74);galleryClock();wallpaper(wall,d.wallPattern);
 // Wall stickers are dynamic textures.
-staticCount=verts.length/6;gl.bindBuffer(gl.ARRAY_BUFFER,gb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);verts=[];decorKey=JSON.stringify(d)+photoKey();}
+uploadRoom(d);
+}
+function uploadRoom(d){staticCount=verts.length/6;gl.bindBuffer(gl.ARRAY_BUFFER,gb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);verts=[];decorKey=JSON.stringify(d)+photoKey();}
 
 // Each pleat belongs to one cloth panel; the two inner edges meet when closed.
 function windowDrapes(d){
@@ -1170,7 +1860,7 @@ function botanicalBorder(wall){
 
 // World-space window projection and local lamp falloff, shared by scenery and characters.
 const roomLightGLSL=`
-uniform float dusk, lamps, curtainLight, attic;
+uniform float dusk, lamps, curtainLight, attic, living, tv;
 uniform vec4 zones;
 uniform vec3 fairyTint;
 float insideEdge(float value,float radius,float softness){
@@ -1219,6 +1909,19 @@ vec3 atticLight(vec3 p,vec3 sky){
 vec3 roomLight(vec3 p){
     if(attic>.5 && p.y>5.04-.59*abs(p.x)+.07)return vec3(1.);
     if(p.z < -4.15 || (attic>.5 && p.z>4.15))return vec3(1.);
+    if(living>.5){
+        vec3 ambient=mix(vec3(.85,.82,.80),vec3(.38,.33,.50),dusk);
+        float windows=falloff(p-vec3(-3.76,1.7,-1.),.17)*curtainLight;
+        float floorLamp=falloff(p-vec3(-3.02,1.56,-3.32),1.24);
+        float sideLamp=falloff(p-vec3(-2.62,1.14,.84),1.9);
+        float dining=falloff(p-vec3(-2.21,2.35,2.71),.87);
+        float kitchen=falloff(vec3(max(0.,abs(p.x-1.55)-1.45),p.y-1.8,p.z-3.65),1.4);
+        float stairs=falloff(vec3(p.x-2.74,p.y-1.08+.53*p.z,max(0.,abs(p.z+1.08)-1.6)),1.7);
+        float screen=falloff(p-vec3(-.74,1.56,-3.51),.71);
+        float glow=.18+1.42*floorLamp+1.32*sideLamp+1.25*dining+.86*kitchen+.75*stairs;
+        return ambient+windows*vec3(.23,.29,.47)+tv*screen*vec3(.50,.32,.84)
+            +glow*lamps*mix(.44,1.,dusk)*vec3(1.,.71,.43);
+    }
     float fromGlass=max(0.,p.z+3.95);
     vec2 glass=vec2(p.x-.25*fromGlass,p.y+.49*fromGlass);
     float pane=insideEdge(glass.x,1.54,.16)*insideEdge(glass.y-1.91,.88,.14);
@@ -1238,6 +1941,7 @@ vec3 roomLight(vec3 p){
     vec3 c=p-vec3(3.30,1.45,-3.40), d=p-vec3(.10,2.82,-.40);
     float glow=1./(.85+1.5*dot(a,a))+1./(.95+1.1*dot(b,b))
                +.80/(.8+1.5*dot(c,c))+.66/(1.2+.8*dot(d,d));
+    glow+=.84*falloff(p-vec3(1.62,2.6,3.18),.85);
     return light+lamps*glow*vec3(.89,.49,.20);
 }
 `;
@@ -1245,6 +1949,7 @@ function duskAmount(theme){return theme==='Night'?1:theme==='Evening'?.48:theme=
 const roomLightLocations=new WeakMap();
 function bindRoomLights(program,theme,context=gl){const gl=context;
     if(!roomLightLocations.has(program))roomLightLocations.set(program,{
+        living:gl.getUniformLocation(program,'living'),tv:gl.getUniformLocation(program,'tv'),
         zones:gl.getUniformLocation(program,'zones'),fairyTint:gl.getUniformLocation(program,'fairyTint'),
         attic:gl.getUniformLocation(program,'attic'),curtainLight:gl.getUniformLocation(program,'curtainLight'),dusk:gl.getUniformLocation(program,'dusk'),lamps:gl.getUniformLocation(program,'lamps')
     });
@@ -1257,6 +1962,8 @@ function bindRoomLights(program,theme,context=gl){const gl=context;
             state.decor?.fairyLights==='Peach and mint'?[.96,.84,.72]:[1,.70,.38];
         gl.uniform3fv(locations.fairyTint,lightOn('fairy')?tint:[0,0,0]);
     }
+    gl.uniform1f(locations.living,isLiving()?1:0);
+    gl.uniform1f(locations.tv,state.decor?.television==='Off'?0:1);
     gl.uniform1f(locations.attic,isAttic()?1:0);
     gl.uniform1f(locations.dusk,duskAmount(theme));
     gl.uniform1f(locations.lamps,state.lamp?1:0);

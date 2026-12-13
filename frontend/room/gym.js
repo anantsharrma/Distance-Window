@@ -3,6 +3,7 @@ const gymMat={x:-2.57,z:-.37,width:1.00,length:1.96};
 const gymRack=[-3.64,-1.39,.50,.96];
 const plateColors=['#637e84','#986f82'];
 function matHeight(x,z){
+    if(isLiving())return 0;
     const onMat=Math.abs(x-gymMat.x)<gymMat.width/2 && Math.abs(z-gymMat.z)<gymMat.length/2;
     return onMat ? .026 : 0;
 }

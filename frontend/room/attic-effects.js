@@ -31,7 +31,7 @@ function updateBloom(){
     const key=Object.keys(lightLabels).map(k=>+lightOn(k)).join('')+state.decor?.lanterns;
     if(key===bloomKey&&!bloomDirty)return;
     const glass={'Blush glass':'#ffb1bf','Moonstone':'#cddfff'}[state.decor?.lanterns];
-    litBulbs=atticFixtures.filter(f=>lightOn(f.key)).map(f=>glass&&f.key==='bedside'?{...f,color:glass}:f);
+    litBulbs=(isLiving()?livingFixtures:atticFixtures).filter(f=>lightOn(f.key)).map(f=>glass&&f.key==='bedside'?{...f,color:glass}:f);
     if(lightOn('fairy'))litBulbs.push(...atticBulbs);
     bloomKey=key;bloomDirty=false;
     if(!litBulbs.length||soft)return;
@@ -71,8 +71,8 @@ function createBloom(){
         tint:gl.getAttribLocation(shader,'tint'),vp:gl.getUniformLocation(shader,'vp'),
         eye:gl.getUniformLocation(shader,'eye'),scale:gl.getUniformLocation(shader,'scale')};
 }
-function drawAtticGlows(){
-    if(!isAttic()){
+function drawRoomGlows(){
+    if(!isAttic()&&!isLiving()){
         if(bloom){gl.deleteProgram(bloom.shader);gl.deleteBuffer(bloom.buffer);bloom=null}
         litBulbs.length=0;bloomDirty=true;return;
     }

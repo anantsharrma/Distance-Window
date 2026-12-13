@@ -11,14 +11,15 @@ UPDATE active_package_switch SET version=version+1,
                    '$.package',?,'$.visit',?,'$.avatars',json_extract(state,'$.avatars'),
                    '$.interaction',null)
 WHERE code=? AND coalesce(json_extract(state,'$.visit'),'')=?
-      AND coalesce(json_extract(state,'$.package'),'apartment')<>?
+      AND ((coalesce(json_extract(state,'$.package'),'apartment')='apartment')
+           <> (?='apartment'))
 RETURNING version
 """
 
 
 def arguments(code, data):
     target = data.get("target")
-    if target not in ("apartment","attic") or not isinstance(data.get("visit",""),str):
+    if target not in ("living","apartment","attic") or not isinstance(data.get("visit",""),str):
         raise APIError("Choose a room package")
     fresh = dict(gifts=[],photos={},stickers={},books={},letters=[],decor={},theme="Night",lamp=True)
     return target,encode(fresh),target,token_hex(12),code,data.get("visit",""),target

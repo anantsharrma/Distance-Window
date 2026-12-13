@@ -1,6 +1,6 @@
 // World-space window projection and local lamp falloff, shared by scenery and characters.
 const roomLightGLSL=`
-uniform float dusk, lamps, curtainLight, attic;
+uniform float dusk, lamps, curtainLight, attic, living, tv;
 uniform vec4 zones;
 uniform vec3 fairyTint;
 float insideEdge(float value,float radius,float softness){
@@ -49,6 +49,19 @@ vec3 atticLight(vec3 p,vec3 sky){
 vec3 roomLight(vec3 p){
     if(attic>.5 && p.y>5.04-.59*abs(p.x)+.07)return vec3(1.);
     if(p.z < -4.15 || (attic>.5 && p.z>4.15))return vec3(1.);
+    if(living>.5){
+        vec3 ambient=mix(vec3(.85,.82,.80),vec3(.38,.33,.50),dusk);
+        float windows=falloff(p-vec3(-3.76,1.7,-1.),.17)*curtainLight;
+        float floorLamp=falloff(p-vec3(-3.02,1.56,-3.32),1.24);
+        float sideLamp=falloff(p-vec3(-2.62,1.14,.84),1.9);
+        float dining=falloff(p-vec3(-2.21,2.35,2.71),.87);
+        float kitchen=falloff(vec3(max(0.,abs(p.x-1.55)-1.45),p.y-1.8,p.z-3.65),1.4);
+        float stairs=falloff(vec3(p.x-2.74,p.y-1.08+.53*p.z,max(0.,abs(p.z+1.08)-1.6)),1.7);
+        float screen=falloff(p-vec3(-.74,1.56,-3.51),.71);
+        float glow=.18+1.42*floorLamp+1.32*sideLamp+1.25*dining+.86*kitchen+.75*stairs;
+        return ambient+windows*vec3(.23,.29,.47)+tv*screen*vec3(.50,.32,.84)
+            +glow*lamps*mix(.44,1.,dusk)*vec3(1.,.71,.43);
+    }
     float fromGlass=max(0.,p.z+3.95);
     vec2 glass=vec2(p.x-.25*fromGlass,p.y+.49*fromGlass);
     float pane=insideEdge(glass.x,1.54,.16)*insideEdge(glass.y-1.91,.88,.14);
@@ -68,6 +81,7 @@ vec3 roomLight(vec3 p){
     vec3 c=p-vec3(3.30,1.45,-3.40), d=p-vec3(.10,2.82,-.40);
     float glow=1./(.85+1.5*dot(a,a))+1./(.95+1.1*dot(b,b))
                +.80/(.8+1.5*dot(c,c))+.66/(1.2+.8*dot(d,d));
+    glow+=.84*falloff(p-vec3(1.62,2.6,3.18),.85);
     return light+lamps*glow*vec3(.89,.49,.20);
 }
 `;
@@ -75,6 +89,7 @@ function duskAmount(theme){return theme==='Night'?1:theme==='Evening'?.48:theme=
 const roomLightLocations=new WeakMap();
 function bindRoomLights(program,theme,context=gl){const gl=context;
     if(!roomLightLocations.has(program))roomLightLocations.set(program,{
+        living:gl.getUniformLocation(program,'living'),tv:gl.getUniformLocation(program,'tv'),
         zones:gl.getUniformLocation(program,'zones'),fairyTint:gl.getUniformLocation(program,'fairyTint'),
         attic:gl.getUniformLocation(program,'attic'),curtainLight:gl.getUniformLocation(program,'curtainLight'),dusk:gl.getUniformLocation(program,'dusk'),lamps:gl.getUniformLocation(program,'lamps')
     });
@@ -87,6 +102,8 @@ function bindRoomLights(program,theme,context=gl){const gl=context;
             state.decor?.fairyLights==='Peach and mint'?[.96,.84,.72]:[1,.70,.38];
         gl.uniform3fv(locations.fairyTint,lightOn('fairy')?tint:[0,0,0]);
     }
+    gl.uniform1f(locations.living,isLiving()?1:0);
+    gl.uniform1f(locations.tv,state.decor?.television==='Off'?0:1);
     gl.uniform1f(locations.attic,isAttic()?1:0);
     gl.uniform1f(locations.dusk,duskAmount(theme));
     gl.uniform1f(locations.lamps,state.lamp?1:0);

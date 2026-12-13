@@ -6,11 +6,13 @@ The proposed Render/PostgreSQL/Supabase/WebSocket architecture was changed to me
 
 See the [project and backend guide](PROJECT-GUIDE.md) for the current architecture, room lifecycle, database tables and file map.
 
-## Room packages
+## Moving around the home
 
-In a paired room, open **Decorate → Shared room** to move both partners between **Apartment** and **Starlight attic**. The attic has a pitched timber roof, a starry skylight above the bed, and a round bedside window. In **Room objects**, choose the sky, flowers, quilt and lanterns along with the usual furnishings. **Personalize** opens your frames, stickers and bookshelf.
+Open **Floors** on the right side of a paired room. Both partners start in the **Bedroom** (the former apartment). Go downstairs to the **Living room** or climb through the hatch to the **Starlight attic**. To travel between the living room and attic, stop in the bedroom. **Look around** changes your own camera without moving your partner. **Skip** or a device’s reduced-motion setting bypasses the travel animation on that device.
 
-Each package remembers its own decorations, lighting, photos, letters, gifts and books. Your avatars and activities travel with you. Switching ends the current together invitation or pose. The inactive package stays in the database. Both packages share one pair code, one active state, and the existing sync connection. Deleting the shared room removes both packages.
+The living room has a TV, sofa, kitchen and dining nook. Change the TV picture and cabinet color in **Decorate**. Eating and desk activities use the dining table downstairs. Sleep and gym activities show as resting downstairs and resume upstairs if still active.
+
+Each floor remembers its decorations, lighting, photos, letters, gifts and books. Your avatars travel together. Moving ends any current together invitation or pose. All floors use one pair code and the same sync connection. Deleting the shared room removes all floors.
 
 ## Room controls
 

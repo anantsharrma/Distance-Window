@@ -55,7 +55,7 @@ function keepsake(kind,x,y,z){
     }
 }
 function forEachPlacedGift(visit){
-    const trays={Windowsill:[-.52,1.071,-3.74,1.78,.27],Desk:[2.19,.958,-2.80,1.1,.20],Bedside:isAttic()?[-3.20,.811,3.32,.48,.19]:[-1.54,.811,3.04,.20,.50]};
+    const trays=isLiving()?{Windowsill:[-3.67,.51,-.78,.23,.80],'Coffee table':[-.39,.609,-.95,.42,.19],Counter:[1.54,1.005,3.69,.46,.25]}:{Windowsill:[-.52,1.071,-3.74,1.78,.27],Desk:[2.19,.958,-2.80,1.1,.20],Bedside:isAttic()?[-3.20,.811,3.32,.48,.19]:[-1.54,.811,3.04,.20,.50]};
     for(const [place,[x,y,z,width,depth]] of Object.entries(trays)){
         const gifts=state.gifts.filter(g=>g.spot===place);
         if(!gifts.length)continue;
@@ -72,7 +72,8 @@ function viewPlacedGift(id){
     forEachPlacedGift((gift,x,y,z,scale)=>{
         if(gift.id!==id)return;
         // Stand on the clear side of each surface, above the tabletop.
-        if(gift.spot==='Desk')cam=[x,y+.60,-1.65];
+        if(isLiving())cam=gift.spot==='Windowsill'?[-2.68,1.07,z+.28]:gift.spot==='Counter'?[1.57,1.57,2.54]:[.56,1.21,-.92];
+        else if(gift.spot==='Desk')cam=[x,y+.60,-1.65];
         else if(gift.spot==='Bedside')cam=isAttic()?[-2.47,1.48,3.56]:[-.65,y+.50,z+.12];
         else cam=[Math.max(-1.1,x),y+.48,z+.85];
         cameraVelocity=[0,0];

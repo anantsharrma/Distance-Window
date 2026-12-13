@@ -385,8 +385,25 @@ def check_packages(c, owner, partner, room, dbpath):
     lights(owner,{'lamp':True})
     assert 'lights' not in read(c,partner)['state']
     assert read(c,owner)['state']['decor']=={'nightSky':'Crescent moon'}
+    # The central bedroom separates the ground floor from the attic.
+    post(c,'update',{'type':'package','target':'living','visit':attic},owner,409)
+    apartment=switch(owner,'apartment',attic)
+    living=switch(partner,'living',apartment)
+    assert read(c,owner)['state']['package']=='living'
+    post(c,'update',{'type':'package','target':'attic','visit':living},owner,409)
+    post(c,'update',{'type':'package','target':'living','visit':apartment},owner,409)
+    post(c,'update',{'type':'settings','patch':{'decor':{'television':'Sunset hills','kitchen':'Ivory'}},'visit':living},owner)
+    gift={'id':'home','kind':'Flower','spot':'Counter'}
+    post(c,'update',{'type':'gift','gift':gift,'visit':living},partner)
+    apartment=switch(partner,'apartment',living)
+    assert read(c,partner)['state']['decor']=={'pillows':'Daisy cushions'}
+    assert read(c,partner)['state']['letters'][0]['id']==letter
+    switch(owner,'living',apartment)
+    restored=read(c,partner)['state']
+    assert restored['decor']=={'television':'Sunset hills','kitchen':'Ivory'}
+    assert restored['gifts'][0]['spot']=='Counter' and not restored['letters']
     with sqlite3.connect(dbpath) as db:
-        assert db.execute('SELECT count(*) FROM room_package_archives WHERE room=?',(room,)).fetchone()==(1,)
+        assert db.execute('SELECT count(*) FROM room_package_archives WHERE room=?',(room,)).fetchone()==(2,)
 
 with tempfile.TemporaryDirectory() as td:
     os.environ['DW_DB_PATH']=td+'/packages.sqlite';provider.local_repo=None

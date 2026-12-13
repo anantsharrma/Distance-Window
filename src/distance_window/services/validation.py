@@ -117,6 +117,8 @@ FURNISHINGS = {
 
     "sofaFriend": ("Sleepy cat", "Honey bear", "Rose rabbit", "None"),
     "pillows": ("Classic pair", "Cloud cushions", "Daisy cushions", "None"),
+    "television": ("Moonlit castle", "Sunset hills", "Off"),
+    "kitchen": ("Sage", "Ivory", "Blueberry"),
     "bedFriend": ("None", "Honey bear", "Rose rabbit"),
     "shelfPlant": ("Trailing ivy", "Flowering vine", "None"),
     "tableSnack": ("Biscuits", "Strawberries", "Macarons", "None"),

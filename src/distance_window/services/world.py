@@ -111,10 +111,12 @@ def apply(s, d, slot):
         g = require_dict(d.get("gift"))
         kind = g.get("kind")
         spot = g.get("spot")
+        surfaces = (("Windowsill", "Coffee table", "Counter") if s.get("package") == "living"
+                    else ("Windowsill", "Desk", "Bedside"))
         gid = short(g.get("id"), 40)
         if (
             kind not in KINDS
-            or spot not in ("Windowsill", "Desk", "Bedside")
+            or spot not in surfaces
             or not gid
         ):
             raise APIError("Invalid gift")

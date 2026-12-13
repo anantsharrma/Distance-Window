@@ -1,5 +1,5 @@
 // Stored package names are stable. Opening a package uses the existing pair connection.
-const roomPackages={apartment:'Apartment',attic:'Starlight attic'};
+const roomPackages={living:'Living room',apartment:'Bedroom',attic:'Starlight attic'};
 const atticDefaults={wallColor:'#b3805e',floorColor:'#c29570',floorMaterial:'Oak',sofaColor:'#87998b',ceilingColor:'#bc8764'};
 const atticOptions={
     nightSky:['Skylight view','Milky Way','Crescent moon','Constellations'],
@@ -9,13 +9,16 @@ const atticOptions={
 };
 function activePackage(){return state.package||'apartment'}
 function isAttic(){return activePackage()==='attic'}
-function roomOptions(){return isAttic()?{...atticOptions,...furnishings}:furnishings}
-function packageControls(){
-    if(!sync)return '';
-    const next=isAttic()?'apartment':'attic';
-    return '<section class="room-package"><h3>Shared room</h3><strong>'+roomPackages[activePackage()]+'</strong>'+
-        '<p>Switch together. Your furniture, photos and letters will be here when you return.</p>'+
-        '<button class="wide" data-package="'+next+'">Move to '+roomPackages[next]+'</button></section>';
+function isLiving(){return activePackage()==='living'}
+function floorDefaults(){return isAttic()?atticDefaults:isLiving()?livingDefaults:decorDefaults}
+function roomOptions(){
+    if(isAttic())return {...atticOptions,...furnishings};
+    const {bedFriend,tableCup,tableSnack,...both}=furnishings;
+    return isLiving()?{
+        television:['TV screen','Moonlit castle','Sunset hills','Off'],
+        kitchen:['Kitchen cabinets','Sage','Ivory','Blueberry'],
+        ...both,tableCup,tableSnack
+    }:{...both,bedFriend};
 }
 function visitChanged(){
     delivery=null;letterFlow=null;
