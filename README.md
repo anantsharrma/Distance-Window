@@ -24,7 +24,7 @@ Each floor remembers its decorations, lighting, photos, letters, gifts and books
 
 ## Room controls
 
-The round button on the right opens Activity, Character, Together, Gifts & letters, Decorate and Personalize. The **•••** button opens the camera controls, partner list and room settings. You can turn on the walking pad and character labels there. Incoming invitations also have a shortcut on the room screen.
+The round button on the right opens Activity, Character, Together, Gifts & letters, Decorate and Personalize. The **•••** button opens the camera controls, partner list and room settings. On phones the walking joystick is always available at the lower left. Drag in any direction to walk, push farther to go faster, and release to stop. Drag the room with another finger to look around. On desktop, use WASD or enable **Walking joystick** from **•••**. Incoming invitations also have a shortcut on the room screen.
 
 Phone notifications are opt-in per device under **••• → Room settings**. On iPhone, add the app to the Home Screen and open the installed app before enabling alerts. Delivery requires system notification permission and a live push subscription.
 

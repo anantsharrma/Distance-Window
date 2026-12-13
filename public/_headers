@@ -2,7 +2,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-pE2eft11lY5x1dLr1OcnsyCR6343PzTByE+sFdUpd/o=' 'sha256-JtDhjebQknmWQXGbmGGBmuIyEz/wvwJrQdepptWpVqU=' 'sha256-+faee8On+lekIRaMrN2tPR+rWXVOHXurUOypzLmtOGo=' 'sha256-mfoGOnaMWF9ZoKR5Hdr4GnXcWrygr+cKsnZcZhKpek0=' 'sha256-Z2l2epQsvVj1zW0psWQnOBhKQU8jcEQk6KC/fZu+A18='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-7cpERH6YypAn654GNftP4+A9gcfPTQgcWbRliBDRP90=' 'sha256-vkdMq1lZb8h0buqa1qziZsmPvMu+KH367kq12BEdnS0=' 'sha256-+faee8On+lekIRaMrN2tPR+rWXVOHXurUOypzLmtOGo=' 'sha256-ZEC5el/08gSO2YHT8NsdrEq/JQqLwCNsUruUK3EetUA=' 'sha256-2DX7XK/kmSi+1Qm0X0mRPsyXV3kpUhPVAi3WdOzwqQo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'
 /static/*
   Cache-Control: public, max-age=31536000, immutable
 /manifest.webmanifest

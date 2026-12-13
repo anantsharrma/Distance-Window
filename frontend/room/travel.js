@@ -83,7 +83,7 @@ async function departFloor(target){
         matchMedia('(prefers-reduced-motion: reduce)').matches||![from,target].includes('apartment'))return;
     const trip=travel={from,to:target,ladder:[from,target].includes('attic'),
         up:from==='living'||target==='attic',open:0,skip:false};
-    keys.clear();delivery=null;drag=null;motionOn=false;cameraVelocity=[0,0];
+    resetWalking();delivery=null;motionOn=false;
     panel='';renderPanel();dismissRoomMenus();
     $('tripTitle').textContent='To the '+roomPackages[target];
     $('skipTrip').onclick=skipTravel;

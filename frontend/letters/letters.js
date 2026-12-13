@@ -11,7 +11,7 @@ function wireLetterButtons(el){
     el.querySelectorAll('[data-letter]').forEach(button=>button.onclick=()=>collectLetter(state.letters[Number(button.dataset.letter)]));
 }
 function openPaper(title,html,footer){
-    const dialog=$('postbox');keys.clear();drag=null;panel='';renderPanel();
+    const dialog=$('postbox');resetWalking();panel='';renderPanel();
     $('letterFooter').hidden=false;$('paperTitle').textContent=title;$('letterPage').innerHTML=html;$('letterFooter').innerHTML=footer;
     if(!dialog.open)dialog.showModal();$('letterPage').scrollTop=0;
 }

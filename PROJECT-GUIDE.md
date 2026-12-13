@@ -81,6 +81,7 @@ Paths below are relative to the repository root.
 | `room/lighting.js` | Calculates light falloff and projected shadows for each floor. |
 | `room/attic-effects.js` | Tracks the active floor’s bulbs, draws the glow pass and approximates light in the Canvas fallback. |
 | `interface/light-switches.js` | Defines the switches shown for each floor. Sends only the changed key through the existing settings action. The server merges the patch and supplies defaults for older saves. |
+| `interface/walking.js` | Combines the touch joystick and WASD in camera coordinates and keeps look gestures on a separate pointer. |
 | `interface/controls.js`, `interface/controls.css` | Side controls and panel navigation, focus behavior, responsive layout and character studio styling. |
 | `interface/sync.js` | Receives room signals, coalesces state reads and handles reconnects and fallback checks. |
 | `interface/accounts.js` | Recovery-code display, password reset, deletion confirmations and clearing a removed room from the screen. |

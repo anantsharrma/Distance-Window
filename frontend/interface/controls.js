@@ -19,7 +19,6 @@ function setupRoomControls(){
     document.querySelectorAll('[data-panel]').forEach(button=>button.onclick=()=>choose(button.dataset.panel,tools.contains(button)?more.id:launcher.id));
     $('status').onclick=()=>choose('settings',more.id);
     $('inviteNotice').onclick=()=>choose('together','inviteNotice');
-    $('showWalk').onchange=e=>{$('movePad').hidden=!e.target.checked;dismiss()};
     $('showNames').onchange=e=>document.body.classList.toggle('show-names',e.target.checked);
     document.addEventListener('pointerdown',e=>{
         if(!mappings.some(([b,tray])=>b.contains(e.target)||tray.contains(e.target)))dismiss();
