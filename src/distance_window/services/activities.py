@@ -7,7 +7,7 @@ COMMON_PAIR = {"Wave", "Hug", "Hold hands", "Sit together", "Sit on sofa togethe
                "Kiss", "Dance", "Make out on the sofa"}
 BEDROOM_PAIR = COMMON_PAIR | {"Study together", "Sleep & cuddle", "Read together",
                               "Make out on the desk", "Make out on the bed"}
-LIVING_PAIR = COMMON_PAIR | {"Cook together", "Dinner for two", "Movie night",
+LIVING_PAIR = COMMON_PAIR | {"Cook together", "Cook & chat", "Dinner for two", "Movie night",
                             "Make out on the kitchen counter", "Make out by the window"}
 
 
@@ -30,6 +30,7 @@ def duration(kind):
         "Read together": 1_800_000,
         "Movie night": 5_400_000,
         "Cook together": 900_000,
+        "Cook & chat": 900_000,
         "Dinner for two": 1_200_000,
         "Kiss": 22_000,
     }.get(kind, 45_000)

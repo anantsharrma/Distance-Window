@@ -86,7 +86,7 @@ function createCharacterRenderer(gl){
         const gestureName=walk&&m.goal?.anim==='heart'?'heart':anim;
         const gestureWeight=gestureName!==anim?1:pose;
         const asleep=['sleep','cuddle'].includes(anim);
-        const seated=perched||['read','type','write','sit','rest','eat','movie','novel'].includes(anim)?pose:0,step=walk?Math.sin(t):dance?.58*Math.sin(t):0;
+        const seated=perched||['read','type','write','sit','rest','eat','movie','novel','chat'].includes(anim)?pose:0,step=walk?Math.sin(t):dance?.58*Math.sin(t):0;
         const pickup=anim==='pickup'&&delivery?ease(clamp((delivery.elapsed-.15)/.72,0,1)):0;
         const stoop=anim==='pickup'?.16*(1-pickup):0;
         const breath=.006*Math.sin(t*.82+index),sway=walk?.014*Math.cos(t):dance?.064*Math.sin(t):anim==='rest'?.017*Math.sin(t*.39):.004*Math.sin(t*.6);
@@ -176,7 +176,7 @@ function createCharacterRenderer(gl){
         const hy=shoulderY+.207+breath,hx=sway*.72+(anim==='hug'?.086*contact:0);
         const hz=.016+stoop*.76+(date?.052*lean:anim==='kiss'?.024*contact:0)+(asleep?.048*pose:0);
         const roll=walk?.045*Math.cos(t):dance?.095*Math.sin(t):anim==='kiss'?(index?-.18:.18)*contact+(date?.087*Math.sin(t*.28):0):anim==='music'?.077*Math.sin(t):.019*Math.sin(t*.65+index);
-        const pitch=seated*(perched?0:anim==='movie'?-.04:anim==='novel'?.31:anim==='rest'?.26:anim==='eat'?.23-.17*mealLift(t):.12)+stoop*.75-(anim==='kiss'?.13*contact:0)+(anim==='reflect'?.17:anim==='heart'?.10:0)+.018*Math.sin(t*.78);
+        const pitch=seated*(anim==='chat'?.13+.085*Math.sin(t*1.62):perched?0:anim==='movie'?-.04:anim==='novel'?.31:anim==='rest'?.26:anim==='eat'?.23-.17*mealLift(t):.12)+stoop*.75-(anim==='kiss'?.13*contact:0)+(anim==='reflect'?.17:anim==='heart'?.10:0)+.018*Math.sin(t*.78);
         function head(shape,x,y,z,w,h,d,paint,ax=0,az=0,ay=0){
             const yy=y*Math.cos(pitch)-z*Math.sin(pitch),zz=z*Math.cos(pitch)+y*Math.sin(pitch);
             add(shape,hx+x*Math.cos(roll)-yy*Math.sin(roll),hy+x*Math.sin(roll)+yy*Math.cos(roll),hz+zz,w,h,d,paint,ax+pitch,az+roll,ay);
@@ -226,7 +226,7 @@ function createCharacterRenderer(gl){
             face={key:faceKey,texture:animeFaceTexture(gl,{eyes:look.eyes,hair})};faces.set(index,face);
         }
         const ground=studioCamera?0:floorHeight(m.p[0],m.p[2])*clamp(1-5*m.p[1],0,1);
-        const heading=m.heading+(asleep?(Math.PI+(anim==='cuddle'?(index?-.60:.60):.1))*pose:0);
+        const heading=m.heading+(anim==='chat'?.065*Math.sin(t*.54)*pose:0)+(asleep?(Math.PI+(anim==='cuddle'?(index?-.60:.60):.1))*pose:0);
         gl.useProgram(model);bindRoomLights(model,theme,gl);
         gl.uniformMatrix4fv(loc.camera,false,studioCamera||vp);gl.uniform3fv(loc.light,light);
         gl.uniform1f(loc.studio,studioCamera?1:0);gl.uniform1f(loc.scale,avatarHeights[look.stature]);

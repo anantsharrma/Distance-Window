@@ -12,7 +12,7 @@ for(let x of [-3.91,3.91]){box(x,.10,0,.12,.2,8,'#a67d73');box(x,3.41,0,.15,.12,
 // Window, recessed glass opening and folded curtains.
 box(0,.99,-3.96,3.4,.13,.23,pale);box(0,2.82,-3.96,3.4,.13,.18,pale);for(let x of [-1.6,0,1.6])box(x,1.9,-3.96,.105,1.9,.18,pale);box(0,1.91,-3.96,3.2,.075,.14,pale);box(0,1,-3.76,3.55,.12,.46,'#c99a86');box(0,2.97,-3.7,3.8,.07,.08,dark);windowDrapes(d);
 }
-shellCount=verts.length/6;rugStart=shellCount;ovalRug();rugEnd=verts.length/6;
+shellCount=verts.length/6;rugStart=shellCount;if(isLiving())partMesh('sofa',ovalRug);else ovalRug();rugEnd=verts.length/6;
 function shadow(x,z,rx,rz,col){
     const base=x===0?'#eed2a5':floor;
     for(let ring=0;ring<5;ring++){

@@ -101,6 +101,7 @@ FURNISHINGS = {
     "curtainPosition": ('Open', 'Half open', 'Closed'),
     "curtainFabric": ('Sage linen', 'Rose velvet', 'Lavender gingham'),
     "curtainTrim": ('Gold piping', 'Pearl fringe', 'Plain hem'),
+    "livingLayout": ("Kitchen wing", "Window nook"),
     "wallPattern": ('Botanical sprigs', 'Pinstripes', 'Starlight', 'Plain'),
 
     "sofaFriend": ("Sleepy cat", "Honey bear", "Rose rabbit", "None"),

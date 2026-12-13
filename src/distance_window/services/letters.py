@@ -48,13 +48,22 @@ async def handle(repo, room, slot, action, data):
         if existing:
             return existing, None
         x, z, y = (data.get(k) for k in ("x", "z", "y"))
+        living = state.get("package") == "living"
+        nook = living and state.get("decor", {}).get("livingLayout") == "Window nook"
+        right = 8.85 if living and not nook else 3.85
+        back = -6.85 if nook else -3.85
         if (
             not all(type(v) in (int, float) and math.isfinite(v) for v in (x, z, y))
-            or max(abs(x), abs(z)) > 3.85
+            or not (-3.85 <= x <= right and back <= z <= 3.85)
+            or (nook and z < -3.85 and x > 2.30)
             or not 0.01 <= y <= 1.3
         ):
             raise APIError("Choose a spot in the room")
-        if any(math.hypot(item["x"] - x, item["z"] - z) < 0.38 for item in letters):
+        if any(
+            (not living or abs(item["y"] - y) < 0.25)
+            and math.hypot(item["x"] - x, item["z"] - z) < 0.38
+            for item in letters
+        ):
             raise APIError("Another letter is here. Choose a nearby spot.", 409)
         if await repo.letter_part(room, slot, letter, part) is None:
             raise APIError("Finish uploading the letter first", 409)

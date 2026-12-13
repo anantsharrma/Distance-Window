@@ -1,5 +1,4 @@
-// Lightweight renderer. Paint the two backdrops only when the weather changes.
-// No images are downloaded, and leaving the attic releases both canvases.
+// Cache only the active floor’s sky panes in the lightweight renderer.
 let canvasSkies=null;
 function paintSky(theme,roof,style){
     const canvas=document.createElement('canvas'),n=480;
@@ -98,7 +97,12 @@ function queueSkyPane(image,point){
     }});
 }
 function drawCanvasSky(theme){
-    const style=state.decor?.nightSky,key=theme+style;
+    const style=state.decor?.nightSky,key=activePackage()+theme+style;
+    if(isLiving()){
+        if(canvasSkies?.key!==key)canvasSkies={key,window:paintSky(theme,false,style)};
+        queueSkyPane(canvasSkies.window,(u,v)=>[-3.975,3.08-2.73*v,1.11-u*4.28]);
+        return;
+    }
     if(canvasSkies?.key!==key)canvasSkies={key,roof:paintSky(theme,true,style),window:paintSky(theme,false,style)};
     queueSkyPane(canvasSkies.window,(u,v)=>[(u-.5)*2.26,2.02+(.5-v)*2.26,-3.985]);
     queueSkyPane(canvasSkies.roof,(u,v)=>{

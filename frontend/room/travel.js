@@ -2,12 +2,7 @@
 // the camera fades, then the same renderer and actor rigs are reused.
 let travel=null;
 const floorViews={
-    living:[
-        ['TV & sofa',[1.42,1.80,1.5],[-.84,1.4,-2.0]],
-        ['Kitchen',[1.40,1.72,-1.20],[1.32,1.43,3.75]],
-        ['Dining nook',[1.34,1.65,1.44],[-2.3,1.1,2.73]],
-        ['Staircase',[.71,1.6,1.76],[3.07,1.52,-1.35]]
-    ],
+    get living(){return livingCameras()},
     apartment:[
         ['Bed',[.2,1.75,-.22],[-2.65,1.11,2.2]],
         ['Desk',[.36,1.62,.1],[3.18,1.18,-2.80]],
@@ -45,7 +40,7 @@ function wireFloors(el){
     };
 }
 function landing(floor,other,i){
-    if(floor==='living')return [i?2.49:3.27,0,.895];
+    if(floor==='living')return [i?2.49:3.27,0,windowNook()&&i?1.65:.895];
     if(floor==='apartment'&&other==='living')return [.45+(i?-.29:.29),0,3.13];
     return [i?1.048:hatch.x,0,2.40];
 }
@@ -126,6 +121,7 @@ function stepAt(m,i,t,trip){
         m.p[0]=hatch.x;m.p[1]=n*.234;m.p[2]=2.725+n*.042;
     }else{
         const a=stairPosition(j),b=stairPosition(j+1);
+        if(!j)a[2]=landing('living','apartment',0)[2];
         for(let k=0;k<3;k++)m.p[k]=lerp(a[k],b[k],k===1?ease(frac):frac);
         m.heading=Math.PI+ease(clamp((n-10.7)/1.65,0,1))*Math.PI/2+(trip.up?0:Math.PI);
     }
@@ -152,11 +148,11 @@ function tickTravel(dt){
     if(stage==='approach'){
         const steps=Math.max(1,Math.ceil(advance*30));
         for(let n=0;n<steps;n++)
-            state.avatars.forEach((a,i)=>updateActor(actors[i],a,i,advance*3/steps));
+            state.avatars.forEach((a,i)=>updateActor(actors[i],a,i,advance*(isLiving()?4.4:3)/steps));
         const ready=actors.every(m=>m.stage==='settled'&&m.goal?.key==='travelling');
         if(ready||seconds>4.85)trip.done();
         const target=actors[0].p.map((v,k)=>(v+actors[1].p[k])*.5);
-        if(isLiving())cam=[.39,2.24,2.56];
+        if(isLiving())cam=windowNook()?[1.10,2.19,3.06]:target[0]>4?[4.40,2.26,3.16]:[.39,2.24,2.56];
         else cam=[-.9,2.08,-.68];
         lookAtPoint([target[0],target[1]+.69,target[2]]);
         if(ladder)trip.open=ease(clamp((seconds-.23)*1.8,0,1));
@@ -172,7 +168,8 @@ function tickTravel(dt){
             lookAtPoint([hatch.x,.97+progress*1.86,3.09]);
         }else{
             cam=compact?[.18,1.52+progress*.66,2.29]:[.19,1.63+progress*.67,1.68];
-            lookAtPoint([3.08,.86+1.81*progress,.55-3.54*progress]);
+            if(windowNook())cam=[3.09,1.81+progress*.85,2.62-progress*3.3];
+            lookAtPoint([3.08-.39*progress**5,.86+1.81*progress,.55-3.54*progress]);
         }
         if(seconds>=duration)trip.done();
     }else{

@@ -351,7 +351,7 @@ def check_packages(c, owner, partner, room, dbpath):
         for name in floor+rooms:
             solo(name, 200 if (name in floor)==living else 400)
         solo("Resting")
-        downstairs = ["Cook together","Movie night","Dinner for two","Make out on the kitchen counter","Make out by the window"]
+        downstairs = ["Cook together","Cook & chat","Movie night","Dinner for two","Make out on the kitchen counter","Make out by the window"]
         upstairs = ["Sleep & cuddle","Study together","Read together","Make out on the bed","Make out on the desk"]
         for name in downstairs+upstairs+["Make out on the sofa"]:
             invite={"type":"interaction","value":{"id":"date","kind":name,"status":"pending"}}
@@ -414,7 +414,25 @@ def check_packages(c, owner, partner, room, dbpath):
     # The central bedroom separates the ground floor from the attic.
     post(c,'update',{'type':'package','target':'living','visit':attic},owner,409)
     apartment=switch(owner,'apartment',attic)
+    def layout(token, visit, choice, status=200):
+        patch = {'decor': {'livingLayout': choice}}
+        post(c,'update',{'type':'settings','patch':patch,'visit':visit},token,status)
+    layout(owner,apartment,'Window nook',400)
     living=switch(partner,'living',apartment)
+    for invalid in ('Roof', None, True, {}, []):
+        layout(owner,living,invalid,400)
+    layout(owner,living,'Kitchen wing')
+    assert read(c,partner)['state']['decor']['livingLayout']=='Kitchen wing'
+    def floor_letter(id_,x,z,status=200):
+        post(c,'letter-part',{'id':id_,'part':0,'body':'Meet me here'},owner)
+        post(c,'letter-place',{'id':id_,'part':0,'x':x,'y':.012,'z':z,'visit':living},owner,status)
+    floor_letter('a8'*16,5.8,-5,400)
+    floor_letter('a8'*16,5.8,-1.8)
+    layout(partner,living,'Window nook')
+    floor_letter('a9'*16,5.8,-1.8,400)
+    floor_letter('a9'*16,3,-5,400)
+    floor_letter('a9'*16,-.66,-4.72)
+    assert read(c,owner)['state']['decor']['livingLayout']=='Window nook'
     assert read(c,owner)['state']['package']=='living'
     activities(living,True)
     post(c,'update',{'type':'package','target':'attic','visit':living},owner,409)
@@ -427,8 +445,9 @@ def check_packages(c, owner, partner, room, dbpath):
     assert read(c,partner)['state']['letters'][0]['id']==letter
     switch(owner,'living',apartment)
     restored=read(c,partner)['state']
-    assert restored['decor']=={'television':'Sunset hills','kitchen':'Ivory'}
-    assert restored['gifts'][0]['spot']=='Counter' and not restored['letters']
+    assert restored['decor']=={'livingLayout':'Window nook','television':'Sunset hills','kitchen':'Ivory'}
+    assert restored['gifts'][0]['spot']=='Counter'
+    assert {l['id'] for l in restored['letters']}=={'a8'*16,'a9'*16}
     with sqlite3.connect(dbpath) as db:
         assert db.execute('SELECT count(*) FROM room_package_archives WHERE room=?',(room,)).fetchone()==(2,)
 

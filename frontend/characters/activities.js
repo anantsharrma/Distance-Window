@@ -1,4 +1,5 @@
 function rugHeight(x,z){
+    if(windowNook())[x,,z]=atPart('sofa',[x,0,z],true);
     const radius=Math.hypot(x/2.02,(z+.25)/1.74);
     return .074*ease(clamp((1.04-radius)/.08,0,1));
 }

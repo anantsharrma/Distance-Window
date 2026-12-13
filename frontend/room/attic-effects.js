@@ -1,7 +1,7 @@
 // Keep the roof sky independent of indoor lighting, just like the garden.
 let skyBuffer=null;
-function drawAtticSky(theme){
-    if(!isAttic()){
+function drawMountainSky(theme){
+    if(!isAttic()&&!isLiving()){
         canvasSkies=null;
         if(skyRenderer){
             gl.deleteProgram(skyRenderer.shader);gl.deleteTexture(skyRenderer.texture);skyRenderer=null;
@@ -31,7 +31,7 @@ function updateBloom(){
     const key=Object.keys(lightLabels).map(k=>+lightOn(k)).join('')+state.decor?.lanterns;
     if(key===bloomKey&&!bloomDirty)return;
     const glass={'Blush glass':'#ffb1bf','Moonstone':'#cddfff'}[state.decor?.lanterns];
-    litBulbs=(isLiving()?livingFixtures:atticFixtures).filter(f=>lightOn(f.key)).map(f=>glass&&f.key==='bedside'?{...f,color:glass}:f);
+    litBulbs=(isLiving()?livingPlan().fixtures:atticFixtures).filter(f=>lightOn(f.key)).map(f=>glass&&f.key==='bedside'?{...f,color:glass}:f);
     if(lightOn('fairy'))litBulbs.push(...atticBulbs);
     bloomKey=key;bloomDirty=false;
     if(!litBulbs.length||soft)return;

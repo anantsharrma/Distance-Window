@@ -5,6 +5,7 @@ function lightOn(key){
     return state.lights?.[key]??state.lamp;
 }
 function applyRoomSettings(patch){
+    const before=windowNook();
     const {decor,lights,...settings}=patch;
     if(lights){
         const previous=state.lights||Object.fromEntries(Object.keys(lightLabels).map(k=>[k,state.lamp]));
@@ -13,6 +14,7 @@ function applyRoomSettings(patch){
     }else if('lamp' in settings)delete state.lights;
     Object.assign(state,settings);
     if(decor)state.decor={...state.decor,...decor};
+    if(before!==windowNook())changedLayout();
 }
 function lightSwitches(){
     if(!isAttic())return '<button class="wide" id="lamp"></button>';

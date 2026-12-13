@@ -29,6 +29,7 @@ async def assets(path: str, req: Request):
         "manifest.webmanifest",
         "sw.js",
         "icon.svg", "favicon.ico",
+        "previews/kitchen-wing.jpg", "previews/window-nook.jpg",
         "icons/moon-window-180.png", "icons/moon-window-192.png",
         "icons/moon-window-512.png", "icons/moon-window-maskable.png",
         "window-180.png",

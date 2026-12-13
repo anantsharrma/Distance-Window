@@ -131,7 +131,7 @@ function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
  const W=ctx.canvas.width,H=ctx.canvas.height;ctx.clearRect(0,0,W,H);ctx.save();ctx.scale(W/128,H/128);ctx.imageSmoothingEnabled=false;
  const ink=mix(a.hair,'#30232f',.65), hair=a.hair, skin=a.skin, shirt=a.shirt,pants=a.pants;
  const hs=mix(hair,'#e8b2aa',.32),hh=mix(hair,'#f0c6b5',.48),hd=shadeColor(hair,.62),ss=mix(skin,'#ffe7cc',.50),sd=mix(skin,'#a85d72',.32),sh=mix(shirt,'#ffebd7',.30),sl=shadeColor(shirt,.70),ph=mix(pants,'#d5b7cc',.24),pd=shadeColor(pants,.68);
- const walking=anim==='walk', seated=['read','write','type','sit','rest','eat','movie','novel'].includes(anim)||(anim==='kiss'&&activePair()?.startsWith('Make out on ')), sit=seated?pose:0, asleep=['sleep','cuddle'].includes(anim), hug=anim==='hug', kiss=anim==='kiss', cuddle=anim==='cuddle', hold=anim==='hold', t=phase||frame*.52;
+ const walking=anim==='walk', seated=['read','write','type','sit','rest','eat','movie','novel','chat'].includes(anim)||(anim==='kiss'&&activePair()?.startsWith('Make out on ')), sit=seated?pose:0, asleep=['sleep','cuddle'].includes(anim), hug=anim==='hug', kiss=anim==='kiss', cuddle=anim==='cuddle', hold=anim==='hold', t=phase||frame*.52;
  const step=walking?Math.sin(t):0,bob=walking?(1-Math.cos(2*t))*1.05:anim==='dance'?Math.sin(t)*2.3:Math.sin(t*.45)*.65;
  const poly=(pts,c)=>{ctx.fillStyle=c;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(Math.round(x),Math.round(y)):ctx.moveTo(Math.round(x),Math.round(y)));ctx.closePath();ctx.fill()};
  const r=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
@@ -170,6 +170,7 @@ function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
  if(anim==='gym'||anim==='dance'){elbow=[64+k*27,76-Math.sin(t)*6];hand=[64+k*32,70-Math.sin(t)*10];}
  if(hug||kiss||hold||cuddle){let inward=i===1;if(inward){let target=hug?[113,72]:kiss?[105,61]:cuddle?[105,77]:[100,89];elbow=[89+pose*8,82-pose*9];hand=[lerp(hand[0],target[0],pose),lerp(hand[1],target[1],pose)];}else if(hug||kiss||cuddle){elbow=[42+pose*19,82-pose*5];hand=[lerp(hand[0],102,pose),lerp(hand[1],hug?84:kiss?77:91,pose)];}}
  if(anim==='eat'){const bite=mealLift(t);elbow=[64+k*21,82-(i?bite*8:0)];hand=i?[76-4*bite,75-18*bite]:[52,81] }
+ if(anim==='chat'&&i===1){elbow=[87,78];hand=[91+4*Math.cos(t),69+7*Math.sin(t)];}
  if(anim==='roll'){elbow=[64+k*20,76];hand=[64+k*12,79+4*Math.sin(t)]}
  if(anim==='stir'){elbow=[64+k*20,76];hand=[64+k*10+(i?Math.sin(t)*5:0),72+4*Math.cos(t)]}
  if(anim==='heart'){elbow=[64+k*22,82];hand=[64+k*9,78+Math.sin(t)*1.5];}
@@ -212,7 +213,7 @@ function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
 const cookStep=.222;
 function kitchenRoles(){
     const pair=activePair();
-    if(pair)return pair==='Cook together'?2:0;
+    if(pair)return pair==='Cook together'?2:pair==='Cook & chat'?1:0;
     return Number(current(state.avatars[0])==='Cooking')+Number(current(state.avatars[1])==='Cooking');
 }
 function activityFurniture(){
@@ -259,7 +260,12 @@ function sharedHomeGoal(activity,slot,kind,key){
             return loungeGoal(slot,'sofa','novel',key);
         return null;
     }
-    if(kind==='Cook together'||(!kind&&activity==='Cooking')){
+    // The server stamps the inviter's slot. Both screens agree on who's at the stove.
+    if(kind==='Cook & chat'&&state.interaction.from!==slot){
+        return {key,mode:'sit',anim:'chat',lounge:true,heading:Math.PI-.56,
+            approach:[1.32,0,2.48],end:[1.38,.997-.151*actorScale(slot),3.20]};
+    }
+    if(kind==='Cook & chat'||kind==='Cook together'||(!kind&&activity==='Cooking')){
         const prep=slot===1&&kitchenRoles()===2,anim=prep?'roll':'stir';
         const point=[prep?1.45:2.36,cookStep,2.865];
         return {key:key+anim,anim,mode:'stand',approach:[point[0],0,2.61],end:point,heading:0};
@@ -285,6 +291,12 @@ function momentArms(anim,k,chest,t,index,scale){
     if(anim==='roll'){
         const forward=.406+.077*Math.sin(t*1.15);
         return [[k*.168,chest+.049,.145],[k*.192/scale,(1.104-cookStep)/scale,forward/scale]];
+    }
+    if(anim==='chat'){
+        // One hand rests on the worktop while the other gestures to the cook.
+        if(k>0)return [[.169,chest-.154,.015],[.204,.19,.026]];
+        const wave=.5+.5*Math.sin(.72*t);
+        return [[-.189,chest-.095,.099],[-.212-.037*wave,chest+.085*wave,.165+.06*wave]];
     }
     if(anim==='novel')return [[k*.169,chest-.096,.059],[k*.143,chest-.025+.009*Math.sin(t*.8),.231]];
     if(anim==='movie'){
@@ -327,6 +339,7 @@ function momentProps(anim,hands,add,oval,t,index,scale){
 }
 
 function rugHeight(x,z){
+    if(windowNook())[x,,z]=atPart('sofa',[x,0,z],true);
     const radius=Math.hypot(x/2.02,(z+.25)/1.74);
     return .074*ease(clamp((1.04-radius)/.08,0,1));
 }
@@ -488,9 +501,9 @@ function desired(avatar,slot){
     const activity=current(avatar),invite=state.interaction;
     const kind=invite?.status==='accepted'&&invite.until>Date.now()?invite.kind:null;
     const key=kind?invite.id+kind:activity,side=slot===0?-1:1;
+    if(isLiving())return livingDestination(avatar,slot,kind,key,activity);
     const home=sharedHomeGoal(activity,slot,kind,key);
     if(home)return home;
-    if(isLiving())return livingGoal(avatar,slot,kind,key);
     if(kind==='Study together'||(!kind&&['Studying','Working','In college'].includes(activity))){
         const x=deskStations[slot];
         const anim=activity==='Working'?'type':activity==='In college'?'write':'read';
@@ -528,6 +541,13 @@ function desired(avatar,slot){
 function startRoute(actor,goal){
     actor.goal=goal;
     actor.route=findRoute(actor.p,goal.approach);
+    // Long trips across the kitchen arch need a brisker stride.
+    actor.pace=.72;
+    if(isLiving()&&goal.mode!=='roam'&&!travel){
+        let last=actor.p,length=0;
+        for(const p of actor.route){length+=Math.hypot(p[0]-last[0],p[2]-last[2]);last=p}
+        actor.pace=clamp(length/5,.72,1.62);
+    }
     actor.stage='walk';actor.pose=0;actor.tilt=0;
 }
 function turnToward(actor,heading,dt){
@@ -537,10 +557,10 @@ function turnToward(actor,heading,dt){
 function approachStep(actor,dt){
     const point=actor.route[0];if(!point)return true;
     const dx=point[0]-actor.p[0],dz=point[2]-actor.p[2],distance=Math.hypot(dx,dz);
-    const step=Math.min(.72*dt,distance);
+    const step=Math.min(actor.pace*dt,distance);
     if(distance>.001){
         turnToward(actor,Math.atan2(dx,dz),dt);
-        actor.p[0]+=step*dx/distance;actor.p[2]+=step*dz/distance;actor.phase+=step*10;
+        actor.p[0]+=step*dx/distance;actor.p[2]+=step*dz/distance;actor.phase+=step*Math.min(10,10/actor.pace);
     }
     if(distance-step<.005){actor.p[0]=point[0];actor.p[2]=point[2];actor.route.shift()}
     return actor.route.length===0;
@@ -584,7 +604,8 @@ function updateActor(actor,avatar,slot,dt){
         if(goal.lounge){
             const rise=ease(clamp((u-.08)/.64,0,1));
             actor.p[1]=goal.end[1]*rise;
-            actor.p[2]=lerp(actor.start[2],goal.end[2],ease(clamp((u-.25)/.75,0,1)));
+            const slide=ease(clamp((u-.25)/.75,0,1));
+            for(const k of [0,2])actor.p[k]=lerp(actor.start[k],goal.end[k],slide);
             actor.pose=ease(clamp((u-.24)/.76,0,1));
         }
         if(bed)actor.p[1]=lerp(actor.start[1],goal.end[1],ease(clamp(u/.58,0,1)));
@@ -596,7 +617,7 @@ function updateActor(actor,avatar,slot,dt){
     // Keep contact when a partner changes height or moves into a shared activity zone.
     for(let k=0;k<3;k++)actor.p[k]=lerp(actor.p[k],goal.end[k],Math.min(1,dt*10));
     if(goal.mode==='roam'){
-        const spots=isLiving()?livingWalk:walkSpots;
+        const spots=isLiving()?livingPath():walkSpots;
         actor.roamIndex=(actor.roamIndex+1)%spots.length;
         const point=spots[actor.roamIndex];startRoute(actor,{...goal,approach:point,end:point});
     }
@@ -690,7 +711,7 @@ function createCharacterRenderer(gl){
         const gestureName=walk&&m.goal?.anim==='heart'?'heart':anim;
         const gestureWeight=gestureName!==anim?1:pose;
         const asleep=['sleep','cuddle'].includes(anim);
-        const seated=perched||['read','type','write','sit','rest','eat','movie','novel'].includes(anim)?pose:0,step=walk?Math.sin(t):dance?.58*Math.sin(t):0;
+        const seated=perched||['read','type','write','sit','rest','eat','movie','novel','chat'].includes(anim)?pose:0,step=walk?Math.sin(t):dance?.58*Math.sin(t):0;
         const pickup=anim==='pickup'&&delivery?ease(clamp((delivery.elapsed-.15)/.72,0,1)):0;
         const stoop=anim==='pickup'?.16*(1-pickup):0;
         const breath=.006*Math.sin(t*.82+index),sway=walk?.014*Math.cos(t):dance?.064*Math.sin(t):anim==='rest'?.017*Math.sin(t*.39):.004*Math.sin(t*.6);
@@ -780,7 +801,7 @@ function createCharacterRenderer(gl){
         const hy=shoulderY+.207+breath,hx=sway*.72+(anim==='hug'?.086*contact:0);
         const hz=.016+stoop*.76+(date?.052*lean:anim==='kiss'?.024*contact:0)+(asleep?.048*pose:0);
         const roll=walk?.045*Math.cos(t):dance?.095*Math.sin(t):anim==='kiss'?(index?-.18:.18)*contact+(date?.087*Math.sin(t*.28):0):anim==='music'?.077*Math.sin(t):.019*Math.sin(t*.65+index);
-        const pitch=seated*(perched?0:anim==='movie'?-.04:anim==='novel'?.31:anim==='rest'?.26:anim==='eat'?.23-.17*mealLift(t):.12)+stoop*.75-(anim==='kiss'?.13*contact:0)+(anim==='reflect'?.17:anim==='heart'?.10:0)+.018*Math.sin(t*.78);
+        const pitch=seated*(anim==='chat'?.13+.085*Math.sin(t*1.62):perched?0:anim==='movie'?-.04:anim==='novel'?.31:anim==='rest'?.26:anim==='eat'?.23-.17*mealLift(t):.12)+stoop*.75-(anim==='kiss'?.13*contact:0)+(anim==='reflect'?.17:anim==='heart'?.10:0)+.018*Math.sin(t*.78);
         function head(shape,x,y,z,w,h,d,paint,ax=0,az=0,ay=0){
             const yy=y*Math.cos(pitch)-z*Math.sin(pitch),zz=z*Math.cos(pitch)+y*Math.sin(pitch);
             add(shape,hx+x*Math.cos(roll)-yy*Math.sin(roll),hy+x*Math.sin(roll)+yy*Math.cos(roll),hz+zz,w,h,d,paint,ax+pitch,az+roll,ay);
@@ -830,7 +851,7 @@ function createCharacterRenderer(gl){
             face={key:faceKey,texture:animeFaceTexture(gl,{eyes:look.eyes,hair})};faces.set(index,face);
         }
         const ground=studioCamera?0:floorHeight(m.p[0],m.p[2])*clamp(1-5*m.p[1],0,1);
-        const heading=m.heading+(asleep?(Math.PI+(anim==='cuddle'?(index?-.60:.60):.1))*pose:0);
+        const heading=m.heading+(anim==='chat'?.065*Math.sin(t*.54)*pose:0)+(asleep?(Math.PI+(anim==='cuddle'?(index?-.60:.60):.1))*pose:0);
         gl.useProgram(model);bindRoomLights(model,theme,gl);
         gl.uniformMatrix4fv(loc.camera,false,studioCamera||vp);gl.uniform3fv(loc.light,light);
         gl.uniform1f(loc.studio,studioCamera?1:0);gl.uniform1f(loc.scale,avatarHeights[look.stature]);

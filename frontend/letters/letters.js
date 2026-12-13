@@ -3,7 +3,7 @@ const sameLetter=(a,b)=>a?.id===b?.id && a?.sender===b?.sender;
 function holdingLetter(item){return delivery?.held && sameLetter(item,delivery.item)}
 function letterButtons(){
     return '<div class="divider"></div><button id="writeLetter" class="wide">Write a letter</button>'+
-        (state.letters||[]).map((l,i)=>'<button class="wide" data-letter="'+i+'">✉ Letter from '+esc(state.avatars[l.sender].name)+' · '+esc((l.y===.82?'Bed':letterLocation(l.x,l.z)?.name)||'Room')+' · '+esc(new Date(l.created).toLocaleDateString())+'</button>').join('');
+        (state.letters||[]).map((l,i)=>'<button class="wide" data-letter="'+i+'">✉ Letter from '+esc(state.avatars[l.sender].name)+' · '+esc(letterSpot(l))+' · '+esc(new Date(l.created).toLocaleDateString())+'</button>').join('');
 }
 function wireLetterButtons(el){
     const write=el.querySelector('#writeLetter');
@@ -37,7 +37,7 @@ async function demoText(id,value){
 }
 function composeLetter(){
     if(cloudMode&&!sync){panel='settings';renderPanel();return toast('Sign in and pair up to leave a letter')}
-    const edit={room:roomForLetters(),point:letterLocation(0,1.35),busy:false};letterFlow=edit;
+    const edit={room:roomForLetters(),point:isLiving()?letterLocation(.37,1.85):letterLocation(0,1.35),busy:false};letterFlow=edit;
     openPaper('Leave a letter','<label for="letterText">Your letter</label><textarea id="letterText" placeholder="Dear you,"></textarea><label for="placement">Tap or drag to choose a spot</label><div class="placement-map"><canvas id="placement" tabindex="0" aria-label="Room map. Drag or use the arrow keys. Green areas are writing surfaces." width="320" height="320"></canvas><span id="placementPin" aria-hidden="true"></span></div>','<span id="letterStatus" role="status"></span><button id="sealLetter">Seal &amp; leave</button>');
     setupPlacement(edit);
     $('sealLetter').onclick=async()=>{
@@ -47,8 +47,7 @@ function composeLetter(){
         edit.busy=true;$('sealLetter').disabled=true;$('letterText').readOnly=true;
         if(edit.text!==text){edit.id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');edit.text=text}
         try{
-            const position=[edit.point.x,edit.point.y,edit.point.z];
-            const [x,y,z]=edit.point.name==='Bed'?worldToBed(position):position;
+            const [x,y,z]=storedPosition(edit.point);
             const meta={id:edit.id,x,y,z};
             let item;
             if(sync){

@@ -30,14 +30,239 @@ function visitChanged(){
 }
 function atticQuilt(d){return {'Sea glass':'#89b6aa','Dusty rose':'#c58b99','Blue dusk':'#8291ba'}[d.quilt]||'#89b6aa'}
 
+// Rigid transforms for the furniture groups. Keep existing surface coordinates
+// independent of the selected layout so switching doesn't rewrite saved letters.
+function windowNook(){return isLiving()&&state.decor?.livingLayout==='Window nook'}
+const fixedPart=[0,0,0];
+const wingParts={kitchen:[7.58,0,2],fridge:[5.35,.09,1],dining:[8.67,-.52,0],coffee:[8.07,-.44,2]};
+const nookParts={kitchen:[-.52,-3,2],fridge:[-2.61,-2.91,1],dining:[2.76,-6.05,0],
+    coffee:[5.21,-4.44,2],sofa:[-2.07,-.08,-1],tv:[-1.47,-.08,-1],books:[0,.89,-1],lamp:[-.24,6.68,0],side:[-.27,.2,0]};
+function surfacePart(name){
+    return {'Coffee table':'sofa',Counter:'kitchen','TV console':'tv',Windowsill:'sill'}[name];
+}
+function partPose(part){return (windowNook()?nookParts:wingParts)[part]||fixedPart}
+function atPart(part,[x,y,z],inverse=false){
+    if(part==='sill'&&windowNook())y=inverse?.51:1.43;
+    let [dx,dz,turn]=partPose(part);
+    if(inverse){x-=dx;z-=dz;turn=-turn;dx=dz=0}
+    if(turn===1)return [dx+z,y,dz-x];
+    if(turn===-1)return [dx-z,y,dz+x];
+    return Math.abs(turn)===2?[dx-x,y,dz-z]:[dx+x,y,dz+z];
+}
+function partMesh(part,build){
+    const first=verts.length,bulbs=atticBulbs.length;
+    build();
+    const pose=partPose(part);
+    if(pose===fixedPart)return;
+    const [dx,dz,turn]=pose;
+    for(let j=first;j<verts.length;j+=6){
+        const x=verts[j],z=verts[j+2];
+        verts[j]=dx+(turn===1?z:turn===-1?-z:turn===2?-x:x);
+        verts[j+2]=dz+(turn===1?-x:turn===-1?x:turn===2?-z:z);
+    }
+    for(let j=bulbs;j<atticBulbs.length;j++)atticBulbs[j].point=atPart(part,atticBulbs[j].point);
+}
+function partQuad(part,vertices){return vertices.map(v=>[...atPart(part,v),v[3],v[4]])}
+function partRectangle(part,[x,z,w,d]){
+    const [cx,,cz]=atPart(part,[x,0,z]);
+    return Math.abs(partPose(part)[2])===1?[cx,cz,d,w]:[cx,cz,w,d];
+}
+function partGoal(part,goal){
+    return {...goal,heading:goal.heading+partPose(part)[2]*Math.PI/2,
+        approach:atPart(part,goal.approach),end:atPart(part,goal.end)};
+}
+function livingDestination(avatar,slot,kind,key,activity){
+    const goal=sharedHomeGoal(activity,slot,kind,key)||livingGoal(avatar,slot,kind,key);
+    if(['Cook together','Cook & chat','Make out on the kitchen counter'].includes(kind)||(!kind&&activity==='Cooking'))return partGoal('kitchen',goal);
+    if(goal.dining)return partGoal('dining',goal);
+    if(goal.lounge)return partGoal('sofa',goal);
+    if(!windowNook())return goal;
+    if(kind==='Make out by the window'){
+        const side=slot?1:-1;
+        return {...goal,approach:[-2.05,0,1.37+side*.51],end:[goal.end[0]+.93,0,goal.end[2]+2.49]};
+    }
+    if(goal.mode==='roam')return goal;
+    const shift=v=>[v[0]-.98,v[1],v[2]+.65];
+    return {...goal,approach:shift(goal.approach),end:shift(goal.end)};
+}
+const kitchenWingWalk=[[1.63,0,.67],[1.38,0,-2.18],[-1.77,0,-2.08],[-2.75,0,-.47],[1.54,0,2.36],[5,0,2],[5.66,0,-1.79]];
+const windowNookWalk=[[.37,0,1.62],[.32,0,-1.25],[-1,0,-2.12],[-.66,0,-4.72],[-2.73,0,-5.07],[.55,0,2.51]];
+function livingPath(){return windowNook()?windowNookWalk:kitchenWingWalk}
+function livingBounds(){return windowNook()?[-4,4,-7,4]:[-4,9,-4,4]}
+function roomBounds(){return isLiving()?livingBounds():[-4,4,-4,4]}
+const livingPlans=new Map();
+function livingPlan(){
+    const nook=windowNook();
+    if(livingPlans.has(nook))return livingPlans.get(nook);
+    const blocks=[
+        partRectangle('sofa',[-.74,.74,2.95,1.19]),partRectangle('sofa',[-.74,-.94,1.68,.88]),
+        partRectangle('tv',[-.74,-3.55,3.46,.67]),partRectangle('books',[1.65,-3.57,1.15,.73]),
+        partRectangle('lamp',[-3.02,-3.33,.69,.69]),partRectangle('side',[-2.62,.84,.60,.65]),
+        [-3.62,-1.05,.57,4.1],[3.28,-1.72,1.35,4.5],[2.29,-3.27,.77,1.38],
+        partRectangle('dining',[-2.21,2.71,1.30,1.27]),partRectangle('kitchen',[1.54,3.54,3.33,.86]),
+        partRectangle('fridge',[3.5,2.88,.96,1.18]),partRectangle('coffee',[3.52,1.71,.82,1.14])
+    ];
+    if(nook)blocks.push([2.48,-2.94,.16,8.12],[3.27,-5.5,1.58,3],[-2.82,-3.33,2.33,.74],[-2.82,-2.74,1.49,.47]);
+    else blocks.push([4,-1.43,.16,5.14],[4,3.78,.16,.44],[7.92,-.48,2.15,.77],[7.85,.13,1.47,.47]);
+    blocks.push([nook?-.22:-.48,3.69,2.36,.52]);
+    const chairs=diningChairs.map(r=>partRectangle('dining',r));
+    const fixtures=livingFixtures.map((f,i)=>({...f,point:atPart(['dining','lamp','side'][i],f.point)}));
+    const plan={blocks,chairs,fixtures};
+    livingPlans.set(nook,plan);return plan;
+}
+function livingCameras(){
+    const nook=windowNook();
+    return [
+        ['TV & sofa',...(nook?[[.3,1.81,2.87],[-.59,1.17,-.83]]:[[1.42,1.8,1.5],[-.84,1.4,-2]])],
+        ['Kitchen',...(nook?[[-.91,1.86,-2.08],[-1.28,1.53,-6.4]]:[[6.18,1.94,.42],[6.55,1.4,-3.6]])],
+        ['Dining nook',...diningView()],
+        ['Staircase',...(nook?[[2.95,1.72,2.53],[3.22,1.42,-1.3]]:[[.71,1.6,1.76],[3.07,1.52,-1.35]])],
+        ['Mountain view',...(nook?[[.46,1.61,-.69],[-3.98,1.63,-1.03]]:[[-.32,1.58,-1.05],[-3.98,1.73,-1.03]])]
+    ];
+}
+function diningView(){
+    const [x,,z]=atPart('dining',[-2.21,0,2.71]);
+    return [[x,1.96,z+(windowNook()?1:-1)*(canvas.clientWidth<canvas.clientHeight?2.98:1.98)],[x,1.06,z]];
+}
+function layoutControls(){
+    if(!isLiving())return '';
+    const choices=[
+        ['Kitchen wing','kitchen-wing','Open stairs and a separate kitchen on the right'],
+        ['Window nook','window-nook','Sofa by the window and TV on the stair wall']
+    ];
+    return `<div class="layout-choice"><h3>Living room layout</h3>
+        <p>Changes for both of you. Your decorations, gifts and letters stay with you.</p>
+        ${choices.map(([name,preview,detail],i)=>`
+            <button data-layout="${name}" aria-pressed="${windowNook()===Boolean(i)}">
+                <img src="previews/${preview}.jpg" alt="" width="368" height="220">
+                <b>${name}</b><small>${detail}</small>
+            </button>`).join('')}
+    </div>`;
+}
+function changedLayout(){
+    outsideKey='';decorKey='';delivery=null;
+    resetActors('apartment');resetView();
+    if(letterFlow?.point!==undefined&&!letterFlow.busy&&$('placement')){
+        letterFlow.point=letterLocation(.37,1.85);setupPlacement(letterFlow);
+    }
+    if(panel)renderPanel();
+    toast(windowNook()?'Window nook':'Kitchen wing');
+}
+
+function viewWallArt(f){
+    const p=wallPoint(f);
+    if(isLiving()){
+        cameraVelocity=[0,0];
+        cam=f.wall==='right'?[windowNook()?2.68:1.38,p[1]-.09,p[2]+.4]:
+            f.wall==='rear'?[p[0],1.84,1.62]:f.wall==='left'?[-1.52,1.85,p[2]]:[p[0],1.94,p[2]+2.06];
+    }
+    lookAtPoint(p);
+}
+
+// The kitchen has its own floor, ceiling, opening and breakfast counter.
+function kitchenBay(d,wallPanel){
+    const nook=windowNook(),wall=d.wallColor,trim='#c69065';
+    const left=nook?-4:4,right=nook?2.5:9,back=nook?-7:-4,front=nook?-4:4;
+    const cx=(left+right)/2,cz=(back+front)/2,width=right-left,depth=front-back;
+    box(cx,3.52,cz,width,.1,depth,d.ceilingColor);
+    for(let i=0;i<width*2;i++)for(let j=0;j<depth*2;j++){
+        const x=left+i*.5,z=back+j*.5;
+        const color=mix(d.floorColor,(i+j)%2?'#fff1d1':'#ffedd0',j<7?.54+.06*((i+j)%2):.15);
+        face([x,0,z+.5],[x+.5,0,z+.5],[x+.5,0,z],[x,0,z],color,1);
+        box(x+.25,.002,z+.004,.5,.004,.009,shadeColor(color,.84));
+        box(x,.002,z+.25,.009,.004,.5,shadeColor(color,.84));
+    }
+    wallPanel(cx,1.75,back,width,3.5,.12,wall);
+    wallPanel(right,1.75,cz,.12,3.5,depth,wall);
+    if(nook)wallPanel(left,1.75,cz,.12,3.5,depth,wall);
+    else wallPanel(cx,1.75,front,width,3.5,.12,wall);
+    box(cx,.08,back+.09,width,.16,.09,trim);
+    box(right-.09,.08,cz,.09,.16,depth,trim);
+    if(nook){
+        // Slim wall between the stairwell and TV, with a cap and end post.
+        box(2.48,1.73,-.74,.14,3.46,3.74,wall);
+        // Leave headroom behind the TV where the upper treads turn the corner.
+        box(2.48,.94,-3.305,.14,1.88,1.39,wall);
+        box(2.48,3.35,-.74,.21,.12,3.74,trim);
+        box(2.48,1.73,1.116,.193,3.46,.10,trim);
+        box(2.47,1.72,-5.5,.12,3.44,3,wall);
+        box(-3.82,1.72,-3.96,.32,3.44,.17,wall);
+        box(2.23,1.72,-3.96,.38,3.44,.17,wall);
+        doorArch(-.81,2.86,-3.96,false,wall,trim,d);
+    }else{
+        box(4,1.73,-1.43,.15,3.46,5.14,wall);
+        box(4,1.73,3.78,.15,3.46,.44,wall);
+        doorArch(2.35,1.21,4,true,wall,trim,d);
+        box(4.12,.08,-1.43,.09,.16,5.14,trim);
+        // A screen beside the arch leaves a view through to the breakfast bar.
+        for(let i=0;i<5;i++)box(4.13,1.65,.80-i*.133,.09,3.3,.061,trim);
+    }
+    const x=nook?-2.82:7.92,z=nook?-3.33:-.48,w=nook?2.33:2.15;
+    roundBox(x,.49,z,w-.19,.94,.59,.084,'#d7b997',4);
+    roundBox(x,.985,z,w,.102,.75,.05,'#ca915f',5);
+    for(let j=0;j<15;j++)box(x+(j-7)*.115,.504,z+.303,.036,.85,.022,'#ba855e');
+    for(const side of [-1,1]){
+        const sx=x+side*.45,sz=z+.61;
+        for(const a of [-1,1])for(const b of [-1,1])
+            atticBeam([sx+a*.155,.016,sz+b*.155],[sx+a*.119,.626,sz+b*.119],.053,.05,'#956047');
+        roundBox(sx,.616,sz,.435,.105,.435,.05,trim,4);
+        roundBox(sx,.701,sz,.433,.104,.432,.049,'#929f72',5);
+    }
+    livingPlant(x-.74,1.04,z,.116,'#efd29b',true);
+    keepsake('Coffee',x+.52,1.04,z);
+    kitchenAccents(d);
+}
+function doorArch(c,r,depth,side,wall,oak,d){
+    const point=(u,y,h=0)=>side?[depth+h,y,u]:[u,y,depth+h];
+    const curve=(i,h=0)=>point(c+r*Math.cos(i*Math.PI/30),2.26+.87*Math.sin(i*Math.PI/30),h);
+    for(let i=0;i<30;i++){
+        const a=curve(i),b=curve(i+1);
+        const top=v=>[v[0],3.48,v[2]];
+        face(a,top(a),top(b),b,wall,1);face(b,top(b),top(a),a,wall,.90);
+        atticBeam(a,b,.12,.145,oak);
+        if(d.fairyLights!=='None'&&i%2===1){
+            const p=curve(i,side?-.102:.102);p[1]-=.074;
+            atticBulb(...p,fairyPalette(d.fairyLights)[i%4===1?0:1]);
+        }
+    }
+    for(const k of [-1,1])atticBeam(point(c+k*r,0),point(c+k*r,2.28),.136,.145,oak);
+}
+function kitchenAccents(d){
+    // Flower pot by the arch and trailing leaves above the fridge.
+    const nook=windowNook();
+    livingPlant(nook?1.93:4.55,0,nook?-4.2:3.18,.231,'#bf8966',true);
+    const x=nook?.24:8.34,z=nook?-6.52:-3.56;
+    livingPlant(x,2.38,z,.136,'#e9c598');
+    if(d.shelfPlant!=='None')for(let i=0;i<12;i++){
+        const px=x-.33+.06*Math.sin(i*.61),py=2.62-.052*i;
+        ellipsoid(px,py,z+.52,.085,.05,.033,i%2?'#859657':'#657e57',9,5,i%2?.54:-.54);
+    }
+}
+function loungeDetails(d){
+    const nook=windowNook();
+    const x=nook?-.22:-.48,z=3.69;
+    roundBox(x,.51,z,2.22,.92,.43,.06,'#ab7352',4);
+    roundBox(x,1.01,z,2.32,.08,.50,.038,'#ce9361',3);
+    for(let i=0;i<3;i++){
+        roundBox(x-.72+i*.72,.51,z-.22,.68,.77,.06,.025,'#c68a5c',3);
+        ellipsoid(x-.72+i*.72,.69,z-.266,.042,.042,.027,'#eabc7a',9,5);
+    }
+    livingPlant(x-.84,1.05,z,.124,'#c28171',true);
+    plush('Honey bear',x+.26,1.05,z,.72);
+    porcelain(x+.86,1.05,z,.113,.199,'#b67868');
+    linenShade(x+.86,1.22,z,.211,.27,'#ffe3aa');
+    box(x,2.32,3.74,2.34,.085,.38,'#bd815b');
+    for(let i=0;i<9;i++)box(x+.04+i*.095,2.52,3.74,.08,.26+(i%3)*.043,.24,['#889a7c','#cd888e','#d5ae80'][i%3]);
+    livingPlant(x-.66,2.37,3.66,.154,'#bb7567');
+    if(d.fairyLights!=='None')for(let j=0;j<12;j++){
+        const p=k=>[x-1.1+.20*k,2.25-.27*Math.sin(k*Math.PI/11),3.50];
+        if(j)atticBeam(p(j-1),p(j),.012,.012,'#775145');
+        atticBulb(...p(j),fairyPalette(d.fairyLights)[j%2]);
+    }
+}
+
 // Coordinates are in metres. Keep the east aisle open from the kitchen to the stairs.
 const livingDefaults={wallColor:'#c9a595',floorColor:'#bb8762',floorMaterial:'Oak',sofaColor:'#c78d88',ceilingColor:'#ead1b1'};
-const livingObstacles=[
-    [-.74,.74,2.95,1.19],[-.74,-.94,1.68,.88],[-.74,-3.55,3.46,.67],
-    [-3.02,-3.33,.69,.69],[1.65,-3.57,1.15,.73],[-3.62,-1.05,.57,4.1],
-    [-2.21,2.71,1.30,1.27],[1.46,3.52,4.78,.86],[3.54,2.17,.86,1.96],
-    [3.28,-1.72,1.35,4.5],[2.29,-3.27,.77,1.38],[-2.62,.84,.60,.65]
-];
 const diningChairs=[[-3.09,2.71,.55,.63],[-1.33,2.71,.55,.63]];
 const livingFixtures=[
     {key:'main',point:[-2.21,2.35,2.71],radius:.31,color:'#ffcf8b'},
@@ -58,9 +283,11 @@ function livingPlant(x,y,z,r,color='#bf765f',flowers=false){
 }
 function livingShell(d,wallPanel){
     const wall=d.wallColor;
-    wallPanel(0,1.75,-4,8,3.5,.12,wall);
+    const nook=windowNook();
+    if(!nook)wallPanel(0,1.75,-4,8,3.5,.12,wall);
+    else wallPanel(3.25,1.75,-4,1.50,3.5,.12,wall);
     wallPanel(0,1.75,4,8,3.5,.12,wall);
-    wallPanel(4,1.75,0,.12,3.5,8,wall);
+    if(nook)wallPanel(4,1.75,0,.12,3.5,8,wall);
     wallPanel(-4,1.75,-3.52,.12,3.5,.96,wall);
     wallPanel(-4,1.75,2.49,.12,3.5,3.02,wall);
     wallPanel(-4,.23,-1.03,.12,.46,4.02,wall);
@@ -74,8 +301,8 @@ function livingShell(d,wallPanel){
     box(2.05,3.94,-2.7,.09,1,2.6,wall);
     box(3,3.94,-1.4,2,1,.09,wall);
     for(const side of [-1,1]){
-        box(side*3.9,.088,0,.12,.17,8,'#906453');
-        box(0,.088,side*3.9,8,.17,.12,'#906453');
+        if(nook||side<0)box(side*3.9,.088,0,.12,.17,8,'#906453');
+        if(!nook||side>0)box(0,.088,side*3.9,8,.17,.12,'#906453');
     }
     for(const z of [-3.04,-1.74,-.32,.98])box(-3.91,1.72,z,.12,2.60,.09,'#714c50');
     for(const y of [.45,2.55,2.98])box(-3.91,y,-1.03,.12,.078,4.10,'#875d59');
@@ -87,6 +314,7 @@ function livingShell(d,wallPanel){
         const x=verts[j];
         verts[j]=verts[j+2]+.02;verts[j+1]=3.12+(verts[j+1]-2.97)*1.34;verts[j+2]=-1.03-x*1.24;
     }
+    kitchenBay(d,wallPanel);
     wallpaper(wall,d.wallPattern);
 }
 function livingSofa(d){
@@ -128,7 +356,7 @@ function livingTV(d){
     box(-.74,.4,-3.235,1.07,.375,.018,'#4f393d');
     roundBox(-.74,.31,-3.19,.7,.12,.1,.036,'#312b35',3);
     box(-.48,.31,-3.136,.035,.014,.01,'#f9dfa7');
-    for(const x of [-1.64,.16])atticBeam([x,.82,-3.57],[x-.15,.70,-3.38],.04,.047,'#352c3c');
+    if(!windowNook())for(const x of [-1.64,.16])atticBeam([x,.82,-3.57],[x-.15,.70,-3.38],.04,.047,'#352c3c');
     // A single flat face keeps the entire display ahead of its frame in canvas mode.
     if(soft)box(-.74,1.49,-3.58,2.56,1.44,.092,'#302638');
     else roundBox(-.74,1.49,-3.58,2.56,1.44,.092,.044,'#302638',4);
@@ -153,6 +381,9 @@ function livingTV(d){
             }
         }
     }
+}
+function livingLibrary(d){
+    const oak='#a57153',cream='#ffdfb6';
     // Small library to the right of the screen.
     for(const x of [1.12,2.13])box(x,1.19,-3.63,.075,2.34,.51,oak);
     for(let j=0;j<5;j++)box(1.625,.17+.54*j,-3.63,1.09,.073,.55,'#c48a5d');
@@ -164,6 +395,9 @@ function livingTV(d){
     }
     if(d.shelfPlant!=='None')livingPlant(1.61,2.37,-3.63,.19,'#ae7359',d.shelfPlant==='Flowering vine');
     plush('Rose rabbit',1.56,1.833,-3.58,.86);
+}
+function readingLight(){
+    const oak='#a57153';
     box(-3.02,.12,-3.32,.41,.10,.41,oak);
     box(-3.02,.83,-3.32,.053,1.47,.053,'#ba8d62');
     linenShade(-3.02,1.40,-3.32,.31,.36,'#ffd598');
@@ -173,22 +407,34 @@ function livingBook(i){
     return [1.224+i%8*.114,.207+row*.54+h*.5,-3.37,h];
 }
 function livingFurniture(d,table,book,shadow){
+    partMesh('sofa',()=>{
     shadow(-.74,.74,1.54,.71,'#9b7159');
     shadow(-.74,-.94,.94,.54,'#a87759');
-    shadow(-2.21,2.71,.77,.72,'#865c48');
+    });
+    partMesh('dining',()=>shadow(-2.21,2.71,.77,.72,'#865c48'));
     shadowEnd=verts.length/6;
-    livingSofa(d);livingTV(d);livingKitchen(d);
+    partMesh('tv',()=>livingTV(d));
+    partMesh('books',()=>livingLibrary(d));
+    partMesh('lamp',readingLight);
+    livingKitchen(d);
+    partMesh('sofa',()=>{
+    livingSofa(d);
     table(-.74,-.94,1.6,.82,.53);
     const first=verts.length;
     tableSettings(d);
     for(let j=first;j<verts.length;j+=6){verts[j]-=.84;verts[j+1]-=.14;verts[j+2]-=.39}
     livingPlant(-1.34,.61,-1.02,.10,'#d8b4a7',true);
     book(-.94,.64,-1.14,.33,.25,'#965764');
+    });
+    partMesh('side',()=>{
     table(-2.62,.84,.57,.62,.68);
     porcelain(-2.62,.75,.84,.13,.27,'#9e7066');
     linenShade(-2.62,1.01,.84,.22,.25,'#ffce8a');
-    livingPlant(-3.69,.51,-2.3,.14);
-    livingPlant(-3.69,.51,.15,.12,'#af7c87',true);
+    });
+    loungeDetails(d);
+    if(windowNook())box(-3.74,1.38,-1.03,.47,.08,4.26,'#d9a779');
+    livingPlant(-3.69,windowNook()?1.43:.51,-2.3,.14);
+    livingPlant(-3.69,windowNook()?1.43:.51,.15,.12,'#af7c87',true);
     livingStairs(d);livingGallery();
 }
 
@@ -196,6 +442,7 @@ function livingKitchen(d){
     const paint={Sage:'#93a590',Ivory:'#e8ceab',Blueberry:'#727a9c'}[d.kitchen]||'#93a590';
     const trim=mix(paint,'#fff5d6',.21),brass='#deae66',oak='#aa7955';
     const counter='#f0d7ae';
+    partMesh('kitchen',()=>{
     // Tiled backsplash and recessed panel doors.
     for(let row=0;row<5;row++)for(let i=0;i<12;i++){
         box(.013+i*.321,1.09+row*.169,3.917,.311,.159,.026,(i+3*row)%7?'#eac6ac':'#f2d4bf');
@@ -245,6 +492,8 @@ function livingKitchen(d){
     box(.58,1.116,3.823,.044,.23,.044,brass);
     for(let i=0;i<12;i++)atticBeam(faucet(i),faucet(i+1),.041,.042,brass);
     livingPlant(1.1,1.0,3.76,.094,'#a75b46');
+    });
+    partMesh('fridge',()=>{
     // Rounded mint refrigerator, grocery notes and brass handles.
     roundBox(3.50,1.18,2.88,.819,2.36,1.13,.11,paint,5);
     for(const [y,h] of [[.44,.81],[1.62,1.49]]){
@@ -255,12 +504,16 @@ function livingKitchen(d){
         box(3.013,1.39+.16*i,2.78+i*.125,.018,.215,.182,i?'#ffe6b0':'#eda6a2');
         ellipsoid(2.99,1.48+.16*i,2.78+i*.125,.022,.037,.037,i?'#bc6859':'#95a389',8,5);
     }
+    });
+    partMesh('coffee',()=>{
     box(3.52,.48,1.71,.75,.93,1.08,paint);
     box(3.52,.97,1.71,.82,.077,1.14,counter);
     roundBox(3.42,1.21,1.55,.39,.427,.49,.084,'#c47b67',4);
     box(3.219,1.206,1.55,.038,.24,.33,'#4e4149');
     box(3.14,1.045,1.55,.208,.04,.37,oak);
     porcelain(3.129,1.065,1.55,.073,.11,'#ffdbac');
+    });
+    partMesh('dining',()=>{
     // Dining table and pendant.
     roundBox(-2.21,.896,2.71,1.25,.104,1.31,.049,'#c99163',5);
     roundBox(-2.21,.471,2.71,.244,.86,.244,.09,oak);
@@ -284,19 +537,18 @@ function livingKitchen(d){
     }
     box(-2.21,2.97,2.71,.023,1, .023,oak);
     linenShade(-2.21,2.17,2.71,.366,.36,'#f3c381');
+    });
 }
 
-// Original procedural prints for the TV and skyline, cached with the active
-// floor's texture set. The TV display is unlit so it shines at night.
-function paintView(kind,theme){
-    const city=kind==='city',castle=kind==='Moonlit castle';
-    const image=document.createElement('canvas'),w=image.width=768,h=image.height=city?512:432;
-    const c=image.getContext('2d'),night=castle||city&&theme==='Night';
+// TV artwork is cached with the active floor. The mountain window shares the attic sky.
+function paintView(kind){
+    const castle=kind==='Moonlit castle';
+    const image=document.createElement('canvas'),w=image.width=768,h=image.height=432;
+    const c=image.getContext('2d');
     let seed=617;
     const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
     const gradient=c.createLinearGradient(0,0,0,h);
-    const stops=castle?['#201246','#564699','#dd849c','#352459']:night?['#0b183a','#293867','#795780','#222541']:
-        theme==='Day'&&city?['#77b9d8','#cee3ed','#fce7c9','#ac9996']:['#72528d','#e5818f','#ffce8b','#87577e'];
+    const stops=castle?['#201246','#564699','#dd849c','#352459']:['#72528d','#e5818f','#ffce8b','#87577e'];
     stops.forEach((col,i)=>gradient.addColorStop([0,.4,.68,1][i],col));
     c.fillStyle=gradient;c.fillRect(0,0,w,h);
     function disc(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
@@ -304,71 +556,41 @@ function paintView(kind,theme){
         const g=c.createRadialGradient(x,y,0,x,y,r);
         g.addColorStop(0,color+'bd');g.addColorStop(1,color+'00');disc(x,y,r,g);
     }
-    if(night)for(let j=0;j<570;j++){
+    if(castle)for(let j=0;j<570;j++){
         const x=rand()*w,y=rand()*h*.61;
         disc(x,y,.19+rand()*1.05,'#fff5dd');if(j%24===0)glow(x,y,6,'#ffdcaf');
     }
-    glow(174,100,93,'#ffb988');disc(174,100,night?24:40,'#fff3ca');
-    if(city){
-        for(let layer=0;layer<4;layer++){
-            for(let x=-14;x<w;){
-                const width=27+rand()*45,y=200+layer*74-rand()*137;
-                c.fillStyle=(night?['#55547b','#383967','#272949','#161d37']:['#a797a2','#877e90','#716680','#4f506a'])[layer];
-                c.fillRect(x,y,width,h);
-                if(rand()>.5){c.fillRect(x+width*.16,y-13,width*.63,13);c.fillRect(x+width*.39,y-33,2,33)}
-                for(let k=x+5;k<x+width-6;k+=8)for(let b=y+7;b<h;b+=12)if(rand()<.32){
-                    c.fillStyle=rand()<.7?'#ffc68a':'#c9d9f6';c.fillRect(k,b,3+rand()*2,5);
-                    if(night&&rand()<.13)glow(k+1,b,11,'#ffb277');
-                }
-                x+=width+3;
-            }
+    glow(174,100,93,'#ffb988');disc(174,100,castle?24:40,'#fff3ca');
+    for(let layer=0;layer<5;layer++){
+        for(let x=0;x<w;x++){
+            const y=262+layer*33+26*Math.sin(x*.019+layer*1.8)+22*Math.sin(x*.007+layer)+rand()*6;
+            c.fillStyle=['#a26c9e','#765597','#543e7e','#34295d','#201c40'][layer];
+            c.fillRect(x,y,1,h);
         }
-        if(night)for(let i=0;i<850;i++){
-            const x=rand()*w,y=rand()*h;c.fillStyle='#c2dafa33';c.fillRect(x,y,.5+rand(),rand()**5*22+1);
-        }
-    }else{
-        for(let layer=0;layer<5;layer++){
-            for(let x=0;x<w;x++){
-                const y=262+layer*33+26*Math.sin(x*.019+layer*1.8)+22*Math.sin(x*.007+layer)+rand()*6;
-                c.fillStyle=['#a26c9e','#765597','#543e7e','#34295d','#201c40'][layer];
-                c.fillRect(x,y,1,h);
-            }
-        }
-        if(castle)for(const [x,y,r] of [[380,143,54],[316,199,33],[459,180,32],[261,242,25],[520,232,22],[406,225,30],[348,218,22]]){
-            c.fillStyle='#35204d';c.fillRect(x-r,y,r*2,337-y);
-            c.fillStyle='#4d3371';c.fillRect(x-r,y,r*.75,337-y);
-            c.beginPath();c.moveTo(x-r-9,y);c.lineTo(x,y-r*2.4);c.lineTo(x+r+9,y);c.fillStyle='#231846';c.fill();
-            c.fillStyle='#ffc073';c.fillRect(x-1,y-r*2.4-11,2,17);glow(x,y-r*2.4-10,10,'#ffd198');
-            for(let j=x-r+7;j<x+r-4;j+=12)for(let t=y+8;t<332;t+=24)if(rand()>.37){
-                c.fillStyle='#ffd492';c.fillRect(j,t,4,10);glow(j,t+3,11,'#fa917b');
-            }
-        }
-        for(let i=0;i<140;i++){
-            const x=rand()*w,y=340+rand()*78-70*Math.abs(x/w-.5);
-            c.fillStyle='#191633';for(let k=0;k<14;k++)c.fillRect(x-k,y+k*5,2*k+1,100);
-        }
-        for(let i=0;i<95;i++)glow(rand()*w,350+rand()*80,2+6*rand(),'#f6b4b3');
     }
+    if(castle)for(const [x,y,r] of [[380,143,54],[316,199,33],[459,180,32],[261,242,25],[520,232,22],[406,225,30],[348,218,22]]){
+        c.fillStyle='#35204d';c.fillRect(x-r,y,r*2,337-y);
+        c.fillStyle='#4d3371';c.fillRect(x-r,y,r*.75,337-y);
+        c.beginPath();c.moveTo(x-r-9,y);c.lineTo(x,y-r*2.4);c.lineTo(x+r+9,y);c.fillStyle='#231846';c.fill();
+        c.fillStyle='#ffc073';c.fillRect(x-1,y-r*2.4-11,2,17);glow(x,y-r*2.4-10,10,'#ffd198');
+        for(let j=x-r+7;j<x+r-4;j+=12)for(let t=y+8;t<332;t+=24)if(rand()>.37){
+            c.fillStyle='#ffd492';c.fillRect(j,t,4,10);glow(j,t+3,11,'#fa917b');
+        }
+    }
+    for(let i=0;i<140;i++){
+        const x=rand()*w,y=340+rand()*78-70*Math.abs(x/w-.5);
+        c.fillStyle='#191633';for(let k=0;k<14;k++)c.fillRect(x-k,y+k*5,2*k+1,100);
+    }
+    for(let i=0;i<95;i++)glow(rand()*w,350+rand()*80,2+6*rand(),'#f6b4b3');
     return image;
 }
-function livingViews(theme){
+function livingViews(){
     const tv=televisionProgram();
     if(tv!=='Off'){
-        const tex=surfaceTexture('screen',tv,()=>paintView(tv,theme));
+        const tex=surfaceTexture('screen',tv,()=>paintView(tv));
         const z=-3.525;
-        billboard([-.74,1.49,z],1,tex,[1,1,1],0,[[-1.97,.815,z,0,1],[.49,.815,z,1,1],[.49,2.165,z,1,0],[-1.97,2.165,z,0,0]]);
+        billboard([-.74,1.49,z],1,tex,[1,1,1],0,partQuad('tv',[[-1.97,.815,z,0,1],[.49,.815,z,1,1],[.49,2.165,z,1,0],[-1.97,2.165,z,0,0]]));
     }
-    const win=surfaceTexture('skyline',theme,()=>paintView('city',theme));
-    const x=-3.975;
-    // Split the wide window for the canvas renderer, which clips whole quads.
-    if(soft){
-        for(let i=0;i<12;i++){
-            const u=i/12,v=(i+1)/12,z=1.11-u*4.28,end=1.11-v*4.28;
-            billboard([x,1.7,z],1,win,[1,1,1],0,[[x,.35,z,u,1],[x,.35,end,v,1],[x,3.08,end,v,0],[x,3.08,z,u,0]]);
-        }
-        return;
-    }
-    billboard([x,1.7,-1.03],1,win,[1,1,1],0,[[x,.35,1.11,0,1],[x,.35,-3.17,1,1],[x,3.08,-3.17,1,0],[x,3.08,1.11,0,0]]);
 }
 
 const livingFrames=[
@@ -378,15 +600,20 @@ const livingFrames=[
     ...Array.from({length:3},(_,i)=>({id:'gallery'+(i+1),name:'Staircase · frame '+(i+1),wall:'right',z:-.16-i*.91,y:1.93+i*.47,w:.56,h:.62}))
 ];
 const livingStickers=[
-    {id:'accent',name:'Over the fridge',wall:'right',z:2.82,y:2.95,w:.67,h:.67},
-    {id:'bed',name:'Near the dining table',wall:'rear',x:-.92,y:2.15,w:.74,h:.74},
+    {id:'accent',name:'Kitchen',x:7.48,y:2.93,w:.67,h:.67},
+    {id:'bed',name:'Gallery wall',wall:'rear',x:-.92,y:2.15,w:.74,h:.74},
     {id:'cabinet',name:'By the window',wall:'left',z:2.21,y:2.33,w:.98,h:.98},
     {id:'door',name:'Above the lamp',x:-2.97,y:2.46,w:.72,h:.72}
 ];
-function floorFrames(){return isLiving()?livingFrames:photoFrames}
-function floorStickers(){return isLiving()?livingStickers:stickerSlots}
+const wingFrames=livingFrames.map(f=>f.wall==='rear'?{...f,x:f.x+8.67}:f);
+const nookFrames=livingFrames.map(f=>f.wall==='rear'?{...f,name:f.name.replace('Dining nook','Gallery')}:f);
+const wingStickers=livingStickers.map(f=>f.id==='bed'?{...f,x:f.x+8.67}:f);
+const nookStickers=livingStickers.map(f=>f.id==='accent'?{...f,x:.95,plane:-6.77}:
+    f.id==='door'?{...f,wall:'rear',x:-3.54,y:1.93}:f);
+function floorFrames(){return !isLiving()?photoFrames:windowNook()?nookFrames:wingFrames}
+function floorStickers(){return !isLiving()?stickerSlots:windowNook()?nookStickers:wingStickers}
 function livingGallery(){
-    for(const f of livingFrames){
+    for(const f of floorFrames()){
         const rear=f.wall==='rear',w=f.w,h=f.h;
         const layer=(depth,width,height,color,dy=0)=>{
             if(rear)box(f.x,f.y+dy,3.89-depth,width,height,.036,color);
@@ -403,7 +630,7 @@ function livingGallery(){
         }
     }
 }
-function roomChairs(){return isLiving()?diningChairs:activePair()==='Make out on the desk'?[]:chairObstacles}
+function roomChairs(){return isLiving()?livingPlan().chairs:activePair()==='Make out on the desk'?[]:chairObstacles}
 function livingGoal(avatar,slot,kind,key){
     const activity=current(avatar),side=slot?1:-1;
     if(kind==='Sit together'||kind==='Sit on sofa together'||(!kind&&['Resting','Sleeping'].includes(activity))){
@@ -419,10 +646,9 @@ function livingGoal(avatar,slot,kind,key){
             approach:[1.60+side*approach,0,1.07],end:[1.60+point[0],0,point[2]+.13],
             heading:grip?-side*Math.PI/2:0};
     }
-    const roam=activity==='Walking',point=roam?livingWalk[slot?3:0]:[1.55,0,slot?.71:-.68];
+    const roam=activity==='Walking',point=roam?livingPath()[slot?3:0]:[1.55,0,slot?.71:-.68];
     return {key,anim:activities[activity]?.anim||'idle',mode:roam?'roam':'stand',approach:point,end:point,heading:0};
 }
-const livingWalk=[[1.63,0,.67],[1.38,0,-2.18],[-1.77,0,-2.08],[-2.75,0,-.47],[1.51,0,-1.96],[1.54,0,2.36]];
 
 // Routes and physical treads share one set of rise/run dimensions.
 const stair={x:3.27,front:.48,run:.308,rise:.187,steps:10,corner:-3.24};
@@ -532,12 +758,7 @@ function beanBag(){
 // the camera fades, then the same renderer and actor rigs are reused.
 let travel=null;
 const floorViews={
-    living:[
-        ['TV & sofa',[1.42,1.80,1.5],[-.84,1.4,-2.0]],
-        ['Kitchen',[1.40,1.72,-1.20],[1.32,1.43,3.75]],
-        ['Dining nook',[1.34,1.65,1.44],[-2.3,1.1,2.73]],
-        ['Staircase',[.71,1.6,1.76],[3.07,1.52,-1.35]]
-    ],
+    get living(){return livingCameras()},
     apartment:[
         ['Bed',[.2,1.75,-.22],[-2.65,1.11,2.2]],
         ['Desk',[.36,1.62,.1],[3.18,1.18,-2.80]],
@@ -575,7 +796,7 @@ function wireFloors(el){
     };
 }
 function landing(floor,other,i){
-    if(floor==='living')return [i?2.49:3.27,0,.895];
+    if(floor==='living')return [i?2.49:3.27,0,windowNook()&&i?1.65:.895];
     if(floor==='apartment'&&other==='living')return [.45+(i?-.29:.29),0,3.13];
     return [i?1.048:hatch.x,0,2.40];
 }
@@ -656,6 +877,7 @@ function stepAt(m,i,t,trip){
         m.p[0]=hatch.x;m.p[1]=n*.234;m.p[2]=2.725+n*.042;
     }else{
         const a=stairPosition(j),b=stairPosition(j+1);
+        if(!j)a[2]=landing('living','apartment',0)[2];
         for(let k=0;k<3;k++)m.p[k]=lerp(a[k],b[k],k===1?ease(frac):frac);
         m.heading=Math.PI+ease(clamp((n-10.7)/1.65,0,1))*Math.PI/2+(trip.up?0:Math.PI);
     }
@@ -682,11 +904,11 @@ function tickTravel(dt){
     if(stage==='approach'){
         const steps=Math.max(1,Math.ceil(advance*30));
         for(let n=0;n<steps;n++)
-            state.avatars.forEach((a,i)=>updateActor(actors[i],a,i,advance*3/steps));
+            state.avatars.forEach((a,i)=>updateActor(actors[i],a,i,advance*(isLiving()?4.4:3)/steps));
         const ready=actors.every(m=>m.stage==='settled'&&m.goal?.key==='travelling');
         if(ready||seconds>4.85)trip.done();
         const target=actors[0].p.map((v,k)=>(v+actors[1].p[k])*.5);
-        if(isLiving())cam=[.39,2.24,2.56];
+        if(isLiving())cam=windowNook()?[1.10,2.19,3.06]:target[0]>4?[4.40,2.26,3.16]:[.39,2.24,2.56];
         else cam=[-.9,2.08,-.68];
         lookAtPoint([target[0],target[1]+.69,target[2]]);
         if(ladder)trip.open=ease(clamp((seconds-.23)*1.8,0,1));
@@ -702,7 +924,8 @@ function tickTravel(dt){
             lookAtPoint([hatch.x,.97+progress*1.86,3.09]);
         }else{
             cam=compact?[.18,1.52+progress*.66,2.29]:[.19,1.63+progress*.67,1.68];
-            lookAtPoint([3.08,.86+1.81*progress,.55-3.54*progress]);
+            if(windowNook())cam=[3.09,1.81+progress*.85,2.62-progress*3.3];
+            lookAtPoint([3.08-.39*progress**5,.86+1.81*progress,.55-3.54*progress]);
         }
         if(seconds>=duration)trip.done();
     }else{
@@ -938,7 +1161,7 @@ precision mediump float;
 #endif
 uniform sampler2D field;
 uniform vec3 eye,zenith,horizon;
-uniform float time,night,style;
+uniform float time,night,style,panorama;
 varying vec3 surface;
 vec3 randomAt(vec2 i){return texture2D(field,(i+.5)/256.).rgb;}
 float noise(vec2 p){
@@ -1001,11 +1224,15 @@ float trace(vec2 p,vec2 a,vec2 b){
     return .32*(1.-smoothstep(.0007,.0026,d))+exp(-44000.*dot(u,u));
 }
 void main(){
-    bool roof=surface.z>0.;
+    bool wide=panorama>.5;
+    bool roof=!wide&&surface.z>0.;
     vec3 ray=normalize(surface-eye);
+    // The living room pane faces west. Its long axis runs along -Z.
+    if(wide)ray=vec3(-ray.z,ray.y,ray.x);
     // Far stars shift less than the nearer tree line as the viewer moves.
     vec2 local=roof?vec2((surface.x+2.175)/3.31,(surface.z-2.13)/3.4)
                    :vec2(surface.x,surface.y-2.02)/1.86;
+    if(wide)local=vec2(-surface.z-1.03,surface.y-1.70)/2.58;
     vec2 uv=local*.72+.28*(roof?ray.xz:ray.xy);
     vec2 p=uv+(roof?vec2(5.7,4.1):vec2(.1,1.8));
     float glow=roof?.035:.62*(1.-smoothstep(-.19,.39,uv.y));
@@ -1068,16 +1295,20 @@ function createSkyRenderer(){
     const pane=(a,b,c,d)=>[...a,...b,...c,...a,...c,...d];
     const roof=(x,z)=>[x,roofY(x)+.035,z];
     const x1=left-.14,x2=right+.14,z1=near-.14,z2=far+.14;
-    const planes=[...pane(roof(x1,z1),roof(x2,z1),roof(x2,z2),roof(x1,z2)),
+    const planes=isLiving()?pane([-3.975,.35,1.11],[-3.975,.35,-3.17],[-3.975,3.08,-3.17],[-3.975,3.08,1.11])
+        :[...pane(roof(x1,z1),roof(x2,z1),roof(x2,z2),roof(x1,z2)),
         ...pane([-1.17,.85,-3.985],[1.17,.85,-3.985],[1.17,3.19,-3.985],[-1.17,3.19,-3.985])];
     gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(planes),gl.STATIC_DRAW);
-    const uniforms=Object.fromEntries(['vp','field','eye','time','zenith','horizon','night','style']
+    const uniforms=Object.fromEntries(['vp','field','eye','time','zenith','horizon','night','style','panorama']
         .map(name=>[name,gl.getUniformLocation(shader,name)]));
-    return {shader,texture,uniforms,point:gl.getAttribLocation(shader,'point')};
+    return {shader,texture,uniforms,wide:isLiving(),count:planes.length/3,point:gl.getAttribLocation(shader,'point')};
 }
 let skyRenderer=null;
 function renderSky(theme){
+    if(skyRenderer&&skyRenderer.wide!==isLiving()){
+        gl.deleteProgram(skyRenderer.shader);gl.deleteTexture(skyRenderer.texture);skyRenderer=null;
+    }
     skyRenderer??=createSkyRenderer();
     const {shader,texture,uniforms:u,point}=skyRenderer;
     gl.useProgram(shader);
@@ -1090,11 +1321,11 @@ function renderSky(theme){
     gl.uniform1f(u.time,performance.now()*.001);
     gl.uniform1f(u.style,({'Crescent moon':1,Constellations:2})[state.decor?.nightSky]||0);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(u.field,0);
-    gl.drawArrays(gl.TRIANGLES,0,12);gl.disableVertexAttribArray(point);
+    gl.uniform1f(u.panorama,isLiving()?1:0);
+    gl.drawArrays(gl.TRIANGLES,0,skyRenderer.count);gl.disableVertexAttribArray(point);
 }
 
-// Lightweight renderer. Paint the two backdrops only when the weather changes.
-// No images are downloaded, and leaving the attic releases both canvases.
+// Cache only the active floor’s sky panes in the lightweight renderer.
 let canvasSkies=null;
 function paintSky(theme,roof,style){
     const canvas=document.createElement('canvas'),n=480;
@@ -1193,7 +1424,12 @@ function queueSkyPane(image,point){
     }});
 }
 function drawCanvasSky(theme){
-    const style=state.decor?.nightSky,key=theme+style;
+    const style=state.decor?.nightSky,key=activePackage()+theme+style;
+    if(isLiving()){
+        if(canvasSkies?.key!==key)canvasSkies={key,window:paintSky(theme,false,style)};
+        queueSkyPane(canvasSkies.window,(u,v)=>[-3.975,3.08-2.73*v,1.11-u*4.28]);
+        return;
+    }
     if(canvasSkies?.key!==key)canvasSkies={key,roof:paintSky(theme,true,style),window:paintSky(theme,false,style)};
     queueSkyPane(canvasSkies.window,(u,v)=>[(u-.5)*2.26,2.02+(.5-v)*2.26,-3.985]);
     queueSkyPane(canvasSkies.roof,(u,v)=>{
@@ -1204,8 +1440,8 @@ function drawCanvasSky(theme){
 
 // Keep the roof sky independent of indoor lighting, just like the garden.
 let skyBuffer=null;
-function drawAtticSky(theme){
-    if(!isAttic()){
+function drawMountainSky(theme){
+    if(!isAttic()&&!isLiving()){
         canvasSkies=null;
         if(skyRenderer){
             gl.deleteProgram(skyRenderer.shader);gl.deleteTexture(skyRenderer.texture);skyRenderer=null;
@@ -1235,7 +1471,7 @@ function updateBloom(){
     const key=Object.keys(lightLabels).map(k=>+lightOn(k)).join('')+state.decor?.lanterns;
     if(key===bloomKey&&!bloomDirty)return;
     const glass={'Blush glass':'#ffb1bf','Moonstone':'#cddfff'}[state.decor?.lanterns];
-    litBulbs=(isLiving()?livingFixtures:atticFixtures).filter(f=>lightOn(f.key)).map(f=>glass&&f.key==='bedside'?{...f,color:glass}:f);
+    litBulbs=(isLiving()?livingPlan().fixtures:atticFixtures).filter(f=>lightOn(f.key)).map(f=>glass&&f.key==='bedside'?{...f,color:glass}:f);
     if(lightOn('fairy'))litBulbs.push(...atticBulbs);
     bloomKey=key;bloomDirty=false;
     if(!litBulbs.length||soft)return;
@@ -1391,7 +1627,8 @@ function forEachPlacedGift(visit){
         gifts.forEach((gift,i)=>{
             const gx=x+((i%cols)-(cols-1)/2)*.36*scale;
             const gz=z+(Math.floor(i/cols)-(rows-1)/2)*.25*scale;
-            visit(gift,gx,y,gz,scale);
+            const pos=[gx,y,gz];
+            visit(gift,...(isLiving()?atPart(surfacePart(place),pos):pos),scale);
         });
     }
 }
@@ -1399,7 +1636,8 @@ function viewPlacedGift(id){
     forEachPlacedGift((gift,x,y,z,scale)=>{
         if(gift.id!==id)return;
         // Stand on the clear side of each surface, above the tabletop.
-        if(isLiving())cam=gift.spot==='Windowsill'?[-2.68,1.07,z+.28]:gift.spot==='Counter'?[1.57,1.57,2.54]:[.56,1.21,-.92];
+        if(isLiving())cam=atPart(surfacePart(gift.spot),gift.spot==='Windowsill'?[-2.68,1.07,z+.28]:
+            gift.spot==='Counter'?[1.57,1.57,2.54]:[.56,1.21,-.92]);
         else if(gift.spot==='Desk')cam=[x,y+.60,-1.65];
         else if(gift.spot==='Bedside')cam=isAttic()?[-2.47,1.48,3.56]:[-.65,y+.50,z+.12];
         else cam=[Math.max(-1.1,x),y+.48,z+.85];
@@ -1642,7 +1880,7 @@ for(let x of [-3.91,3.91]){box(x,.10,0,.12,.2,8,'#a67d73');box(x,3.41,0,.15,.12,
 // Window, recessed glass opening and folded curtains.
 box(0,.99,-3.96,3.4,.13,.23,pale);box(0,2.82,-3.96,3.4,.13,.18,pale);for(let x of [-1.6,0,1.6])box(x,1.9,-3.96,.105,1.9,.18,pale);box(0,1.91,-3.96,3.2,.075,.14,pale);box(0,1,-3.76,3.55,.12,.46,'#c99a86');box(0,2.97,-3.7,3.8,.07,.08,dark);windowDrapes(d);
 }
-shellCount=verts.length/6;rugStart=shellCount;ovalRug();rugEnd=verts.length/6;
+shellCount=verts.length/6;rugStart=shellCount;if(isLiving())partMesh('sofa',ovalRug);else ovalRug();rugEnd=verts.length/6;
 function shadow(x,z,rx,rz,col){
     const base=x===0?'#eed2a5':floor;
     for(let ring=0;ring<5;ring++){
@@ -1727,22 +1965,81 @@ function windowDrapes(d){
     }
 }
 
+// Inward-facing wall coordinates keep the pattern continuous around corners.
+// Clip rows against the actual window openings and the sloping attic gables.
 function wallpaper(wall,kind='Botanical sprigs'){
-    if(kind==='Botanical sprigs'){botanicalBorder(wall);return}
     if(kind==='Plain')return;
-    const ink=mix(wall,'#fff0d8',.34), z=-3.925;
-    for(const side of [-1,1])for(let i=0;i<9;i++){
-        const x=side*(1.72+i*.26);
-        if(kind==='Pinstripes'){
-            face([x,.20,z],[x+.022,.20,z],[x+.022,3.34,z],[x,3.34,z],ink,1);
-        }else for(let j=0;j<7;j++){
-            const y=.47+j*.41+(i%2)*.14;
-            for(let k=0;k<4;k++){
-                const a=k*Math.PI/2,point=(t,r)=>[x+r*Math.cos(t),y+1.35*r*Math.sin(t),z];
-                face([x,y,z],point(a-.78,.014),point(a,.062),point(a+.78,.014),ink,1);
+    const attic=isAttic(),living=isLiving();
+    const ink=mix(wall,'#fff1d2',kind==='Starlight'?.54:.38);
+    const stem=mix(wall,'#534336',.34),leaf=mix(wall,'#385947',.39);
+    const end=attic?3.947:3.929,side=attic?3.924:3.929;
+    const walls=[
+        (u,y)=>[u,y,-end],(u,y)=>[side,y,u],
+        (u,y)=>[-u,y,end],(u,y)=>[-side,y,-u]
+    ];
+    const nook=windowNook();
+    if(living){
+        if(nook)walls.push(
+            (u,y)=>[2.398,y,u-1.43],(u,y)=>[u-.75,y,-6.929],
+            (u,y)=>[-side,y,-5.5-u],(u,y)=>[2.397,y,-5.5+u],
+            (u,y)=>[2.562,y,-1.43-u]);
+        else walls.push(
+            (u,y)=>[8.929,y,u],(u,y)=>[6.5-u,y,end],
+            (u,y)=>[6.5+u,y,-end],(u,y)=>[4.087,y,-u]);
+    }
+    function bands(index,u,r){
+        if(living){
+            if(nook){
+                if(index===0&&u<2.50+r)return [];
+                if((index===4||index===8)&&Math.abs(u)+r>2.47)return [];
+                if((index===4&&u< -1.18+r)||(index===8&&u>1.18-r))return [[.18,1.86]];
+                if(index===5&&Math.abs(u)+r>3.15)return [];
+                if((index===6||index===7)&&Math.abs(u)+r>1.44)return [];
+            }else{
+                if((index===5||index===6)&&Math.abs(u)+r>2.41)return [];
+                const z=index===7?-u:u;
+                if((index===1||index===7)&&z>1.10-r&&z<3.58+r)return [];
             }
         }
+        const top=attic?(index%2?roofY(4)-.18:roofY(Math.abs(u)+r)-.12):3.33;
+        if(index===3&&living&&u> -1.03-r&&u<3.09+r)return [[.18,.39],[3.06,top]];
+        if(index===0&&!living){
+            if(!attic&&Math.abs(u)<1.67+r)return [[.18,.91],[2.91,top]];
+            if(attic&&Math.abs(u)<1.04+r){
+                const h=Math.sqrt(1.04**2-Math.max(0,Math.abs(u)-r)**2);
+                return [[.18,2.02-h],[2.02+h,top]];
+            }
+        }
+        return [[.18,top]];
     }
+    walls.forEach((at,index)=>{
+        const stripes=kind==='Pinstripes',columns=stripes?32:18,spacing=7.84/columns;
+        for(let i=0;i<columns;i++){
+            const u=(i+.5-columns/2)*spacing;
+            if(stripes){
+                for(const [lo,hi] of bands(index,u,.012))
+                    face(at(u-.012,lo),at(u+.012,lo),at(u+.012,hi),at(u-.012,hi),ink,1);
+                continue;
+            }
+            for(let row=0;row<12;row++){
+                const y=.35+row*.40,x=u+(row%2?.083:-.083);
+                if(!bands(index,x,.075).some(([lo,hi])=>y-.094>=lo&&y+.094<=hi))continue;
+                if(kind==='Starlight'){
+                    const r=(row+i)%3?.045:.071;
+                    for(const k of [-1,1])for(const j of [-1,1]){
+                        const a=at(x+k*r,y),b=at(x+k*r*.26,y+j*r*.31),c=at(x,y+j*r*1.32);
+                        face(at(x,y),k===j?a:c,b,k===j?c:a,ink,1);
+                    }
+                }else{
+                    // Three flat leaves per sprig keep the mesh small even on all four walls.
+                    face(at(x-.009,y-.081),at(x+.001,y-.081),at(x+.014,y+.064),at(x+.005,y+.064),stem,1);
+                    face(at(x,y-.029),at(x-.014,y+.011),at(x-.066,y+.031),at(x-.038,y-.023),leaf,1);
+                    face(at(x+.007,y),at(x+.05,y+.013),at(x+.069,y+.057),at(x+.024,y+.047),leaf,1);
+                    face(at(x+.008,y+.034),at(x+.014,y+.07),at(x-.012,y+.090),at(x-.016,y+.057),ink,1);
+                }
+            }
+        }
+    });
 }
 
 function ovalRug(){
@@ -1853,15 +2150,6 @@ function galleryClock(){
     ellipsoid(x-.058,y+.029,z+.063,.009,.072,.004,'#77685f',8,4,1.1);
     ellipsoid(x,y,z+.067,.018,.018,.005,'#b68c62',8,4);
 }
-function botanicalBorder(wall){
-    const ink=mix(wall,'#eff1d2',.16),leaf=mix(wall,'#516e66',.15);
-    for(const side of [-1,1])for(let i=0;i<5;i++)for(let j=0;j<4;j++){
-        const x=side*(1.94+i*.42+(j%2)*.12),y=1.39+j*.40,z=-3.927;
-        face([x-.007,y-.05,z],[x+.007,y-.05,z],[x+.026,y+.078,z],[x+.013,y+.078,z],ink,1);
-        ellipsoid(x-.022,y+.015,z+.003,.044,.019,.004,leaf,8,4,-.56);
-        ellipsoid(x+.04,y+.055,z+.003,.042,.019,.004,ink,8,4,.58);
-    }
-}
 
 // World-space window projection and local lamp falloff, shared by scenery and characters.
 const roomLightGLSL=`
@@ -1913,17 +2201,20 @@ vec3 atticLight(vec3 p,vec3 sky){
 }
 vec3 roomLight(vec3 p){
     if(attic>.5 && p.y>5.04-.59*abs(p.x)+.07)return vec3(1.);
-    if(p.z < -4.15 || (attic>.5 && p.z>4.15))return vec3(1.);
+    if((living<.5 && p.z < -4.15) || (attic>.5 && p.z>4.15))return vec3(1.);
     if(living>.5){
         vec3 ambient=mix(vec3(.85,.82,.80),vec3(.38,.33,.50),dusk);
         float windows=falloff(p-vec3(-3.76,1.7,-1.),.17)*curtainLight;
-        float floorLamp=falloff(p-vec3(-3.02,1.56,-3.32),1.24);
-        float sideLamp=falloff(p-vec3(-2.62,1.14,.84),1.9);
-        float dining=falloff(p-vec3(-2.21,2.35,2.71),.87);
-        float kitchen=falloff(vec3(max(0.,abs(p.x-1.55)-1.45),p.y-1.8,p.z-3.65),1.4);
+        bool nook=living>1.5;
+        float floorLamp=falloff(p-(nook?vec3(-3.26,1.56,3.36):vec3(-3.02,1.56,-3.32)),1.24);
+        float sideLamp=falloff(p-(nook?vec3(-2.89,1.14,1.04):vec3(-2.62,1.14,.84)),1.9);
+        float dining=falloff(p-(nook?vec3(.55,2.35,-3.34):vec3(6.46,2.35,2.19)),.87);
+        vec3 work=p-(nook?vec3(-2.06,1.8,-6.65):vec3(6.04,1.8,-3.65));
+        float kitchen=falloff(vec3(max(0.,abs(work.x)-1.6),work.y,work.z),1.1);
+        float arch=falloff(p-(nook?vec3(-.85,2.66,-3.91):vec3(4.,2.65,2.35)),.55);
         float stairs=falloff(vec3(p.x-2.74,p.y-1.08+.53*p.z,max(0.,abs(p.z+1.08)-1.6)),1.7);
-        float screen=falloff(p-vec3(-.74,1.56,-3.51),.71);
-        float glow=.18+1.42*floorLamp+1.32*sideLamp+1.25*dining+.86*kitchen+.75*stairs;
+        float screen=falloff(p-(nook?vec3(2.04,1.56,-.82):vec3(-.74,1.56,-3.51)),.71);
+        float glow=.24+.94*arch+1.42*floorLamp+1.32*sideLamp+1.25*dining+.86*kitchen+.75*stairs;
         return ambient+windows*vec3(.23,.29,.47)+tv*screen*vec3(.50,.32,.84)
             +glow*lamps*mix(.44,1.,dusk)*vec3(1.,.71,.43);
     }
@@ -1967,7 +2258,7 @@ function bindRoomLights(program,theme,context=gl){const gl=context;
             state.decor?.fairyLights==='Peach and mint'?[.96,.84,.72]:[1,.70,.38];
         gl.uniform3fv(locations.fairyTint,lightOn('fairy')?tint:[0,0,0]);
     }
-    gl.uniform1f(locations.living,isLiving()?1:0);
+    gl.uniform1f(locations.living,windowNook()?2:isLiving()?1:0);
     gl.uniform1f(locations.tv,televisionProgram()==='Off'?0:1);
     gl.uniform1f(locations.attic,isAttic()?1:0);
     gl.uniform1f(locations.dusk,duskAmount(theme));

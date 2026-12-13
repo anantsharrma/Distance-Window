@@ -26,9 +26,9 @@ function desired(avatar,slot){
     const activity=current(avatar),invite=state.interaction;
     const kind=invite?.status==='accepted'&&invite.until>Date.now()?invite.kind:null;
     const key=kind?invite.id+kind:activity,side=slot===0?-1:1;
+    if(isLiving())return livingDestination(avatar,slot,kind,key,activity);
     const home=sharedHomeGoal(activity,slot,kind,key);
     if(home)return home;
-    if(isLiving())return livingGoal(avatar,slot,kind,key);
     if(kind==='Study together'||(!kind&&['Studying','Working','In college'].includes(activity))){
         const x=deskStations[slot];
         const anim=activity==='Working'?'type':activity==='In college'?'write':'read';
@@ -66,6 +66,13 @@ function desired(avatar,slot){
 function startRoute(actor,goal){
     actor.goal=goal;
     actor.route=findRoute(actor.p,goal.approach);
+    // Long trips across the kitchen arch need a brisker stride.
+    actor.pace=.72;
+    if(isLiving()&&goal.mode!=='roam'&&!travel){
+        let last=actor.p,length=0;
+        for(const p of actor.route){length+=Math.hypot(p[0]-last[0],p[2]-last[2]);last=p}
+        actor.pace=clamp(length/5,.72,1.62);
+    }
     actor.stage='walk';actor.pose=0;actor.tilt=0;
 }
 function turnToward(actor,heading,dt){
@@ -75,10 +82,10 @@ function turnToward(actor,heading,dt){
 function approachStep(actor,dt){
     const point=actor.route[0];if(!point)return true;
     const dx=point[0]-actor.p[0],dz=point[2]-actor.p[2],distance=Math.hypot(dx,dz);
-    const step=Math.min(.72*dt,distance);
+    const step=Math.min(actor.pace*dt,distance);
     if(distance>.001){
         turnToward(actor,Math.atan2(dx,dz),dt);
-        actor.p[0]+=step*dx/distance;actor.p[2]+=step*dz/distance;actor.phase+=step*10;
+        actor.p[0]+=step*dx/distance;actor.p[2]+=step*dz/distance;actor.phase+=step*Math.min(10,10/actor.pace);
     }
     if(distance-step<.005){actor.p[0]=point[0];actor.p[2]=point[2];actor.route.shift()}
     return actor.route.length===0;
@@ -122,7 +129,8 @@ function updateActor(actor,avatar,slot,dt){
         if(goal.lounge){
             const rise=ease(clamp((u-.08)/.64,0,1));
             actor.p[1]=goal.end[1]*rise;
-            actor.p[2]=lerp(actor.start[2],goal.end[2],ease(clamp((u-.25)/.75,0,1)));
+            const slide=ease(clamp((u-.25)/.75,0,1));
+            for(const k of [0,2])actor.p[k]=lerp(actor.start[k],goal.end[k],slide);
             actor.pose=ease(clamp((u-.24)/.76,0,1));
         }
         if(bed)actor.p[1]=lerp(actor.start[1],goal.end[1],ease(clamp(u/.58,0,1)));
@@ -134,7 +142,7 @@ function updateActor(actor,avatar,slot,dt){
     // Keep contact when a partner changes height or moves into a shared activity zone.
     for(let k=0;k<3;k++)actor.p[k]=lerp(actor.p[k],goal.end[k],Math.min(1,dt*10));
     if(goal.mode==='roam'){
-        const spots=isLiving()?livingWalk:walkSpots;
+        const spots=isLiving()?livingPath():walkSpots;
         actor.roamIndex=(actor.roamIndex+1)%spots.length;
         const point=spots[actor.roamIndex];startRoute(actor,{...goal,approach:point,end:point});
     }

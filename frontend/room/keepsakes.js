@@ -64,7 +64,8 @@ function forEachPlacedGift(visit){
         gifts.forEach((gift,i)=>{
             const gx=x+((i%cols)-(cols-1)/2)*.36*scale;
             const gz=z+(Math.floor(i/cols)-(rows-1)/2)*.25*scale;
-            visit(gift,gx,y,gz,scale);
+            const pos=[gx,y,gz];
+            visit(gift,...(isLiving()?atPart(surfacePart(place),pos):pos),scale);
         });
     }
 }
@@ -72,7 +73,8 @@ function viewPlacedGift(id){
     forEachPlacedGift((gift,x,y,z,scale)=>{
         if(gift.id!==id)return;
         // Stand on the clear side of each surface, above the tabletop.
-        if(isLiving())cam=gift.spot==='Windowsill'?[-2.68,1.07,z+.28]:gift.spot==='Counter'?[1.57,1.57,2.54]:[.56,1.21,-.92];
+        if(isLiving())cam=atPart(surfacePart(gift.spot),gift.spot==='Windowsill'?[-2.68,1.07,z+.28]:
+            gift.spot==='Counter'?[1.57,1.57,2.54]:[.56,1.21,-.92]);
         else if(gift.spot==='Desk')cam=[x,y+.60,-1.65];
         else if(gift.spot==='Bedside')cam=isAttic()?[-2.47,1.48,3.56]:[-.65,y+.50,z+.12];
         else cam=[Math.max(-1.1,x),y+.48,z+.85];

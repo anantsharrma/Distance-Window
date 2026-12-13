@@ -2,7 +2,7 @@
 const cookStep=.222;
 function kitchenRoles(){
     const pair=activePair();
-    if(pair)return pair==='Cook together'?2:0;
+    if(pair)return pair==='Cook together'?2:pair==='Cook & chat'?1:0;
     return Number(current(state.avatars[0])==='Cooking')+Number(current(state.avatars[1])==='Cooking');
 }
 function activityFurniture(){
@@ -49,7 +49,12 @@ function sharedHomeGoal(activity,slot,kind,key){
             return loungeGoal(slot,'sofa','novel',key);
         return null;
     }
-    if(kind==='Cook together'||(!kind&&activity==='Cooking')){
+    // The server stamps the inviter's slot. Both screens agree on who's at the stove.
+    if(kind==='Cook & chat'&&state.interaction.from!==slot){
+        return {key,mode:'sit',anim:'chat',lounge:true,heading:Math.PI-.56,
+            approach:[1.32,0,2.48],end:[1.38,.997-.151*actorScale(slot),3.20]};
+    }
+    if(kind==='Cook & chat'||kind==='Cook together'||(!kind&&activity==='Cooking')){
         const prep=slot===1&&kitchenRoles()===2,anim=prep?'roll':'stir';
         const point=[prep?1.45:2.36,cookStep,2.865];
         return {key:key+anim,anim,mode:'stand',approach:[point[0],0,2.61],end:point,heading:0};
@@ -75,6 +80,12 @@ function momentArms(anim,k,chest,t,index,scale){
     if(anim==='roll'){
         const forward=.406+.077*Math.sin(t*1.15);
         return [[k*.168,chest+.049,.145],[k*.192/scale,(1.104-cookStep)/scale,forward/scale]];
+    }
+    if(anim==='chat'){
+        // One hand rests on the worktop while the other gestures to the cook.
+        if(k>0)return [[.169,chest-.154,.015],[.204,.19,.026]];
+        const wave=.5+.5*Math.sin(.72*t);
+        return [[-.189,chest-.095,.099],[-.212-.037*wave,chest+.085*wave,.165+.06*wave]];
     }
     if(anim==='novel')return [[k*.169,chest-.096,.059],[k*.143,chest-.025+.009*Math.sin(t*.8),.231]];
     if(anim==='movie'){

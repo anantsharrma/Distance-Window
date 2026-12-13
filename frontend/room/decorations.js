@@ -25,22 +25,81 @@ function windowDrapes(d){
     }
 }
 
+// Inward-facing wall coordinates keep the pattern continuous around corners.
+// Clip rows against the actual window openings and the sloping attic gables.
 function wallpaper(wall,kind='Botanical sprigs'){
-    if(kind==='Botanical sprigs'){botanicalBorder(wall);return}
     if(kind==='Plain')return;
-    const ink=mix(wall,'#fff0d8',.34), z=-3.925;
-    for(const side of [-1,1])for(let i=0;i<9;i++){
-        const x=side*(1.72+i*.26);
-        if(kind==='Pinstripes'){
-            face([x,.20,z],[x+.022,.20,z],[x+.022,3.34,z],[x,3.34,z],ink,1);
-        }else for(let j=0;j<7;j++){
-            const y=.47+j*.41+(i%2)*.14;
-            for(let k=0;k<4;k++){
-                const a=k*Math.PI/2,point=(t,r)=>[x+r*Math.cos(t),y+1.35*r*Math.sin(t),z];
-                face([x,y,z],point(a-.78,.014),point(a,.062),point(a+.78,.014),ink,1);
+    const attic=isAttic(),living=isLiving();
+    const ink=mix(wall,'#fff1d2',kind==='Starlight'?.54:.38);
+    const stem=mix(wall,'#534336',.34),leaf=mix(wall,'#385947',.39);
+    const end=attic?3.947:3.929,side=attic?3.924:3.929;
+    const walls=[
+        (u,y)=>[u,y,-end],(u,y)=>[side,y,u],
+        (u,y)=>[-u,y,end],(u,y)=>[-side,y,-u]
+    ];
+    const nook=windowNook();
+    if(living){
+        if(nook)walls.push(
+            (u,y)=>[2.398,y,u-1.43],(u,y)=>[u-.75,y,-6.929],
+            (u,y)=>[-side,y,-5.5-u],(u,y)=>[2.397,y,-5.5+u],
+            (u,y)=>[2.562,y,-1.43-u]);
+        else walls.push(
+            (u,y)=>[8.929,y,u],(u,y)=>[6.5-u,y,end],
+            (u,y)=>[6.5+u,y,-end],(u,y)=>[4.087,y,-u]);
+    }
+    function bands(index,u,r){
+        if(living){
+            if(nook){
+                if(index===0&&u<2.50+r)return [];
+                if((index===4||index===8)&&Math.abs(u)+r>2.47)return [];
+                if((index===4&&u< -1.18+r)||(index===8&&u>1.18-r))return [[.18,1.86]];
+                if(index===5&&Math.abs(u)+r>3.15)return [];
+                if((index===6||index===7)&&Math.abs(u)+r>1.44)return [];
+            }else{
+                if((index===5||index===6)&&Math.abs(u)+r>2.41)return [];
+                const z=index===7?-u:u;
+                if((index===1||index===7)&&z>1.10-r&&z<3.58+r)return [];
             }
         }
+        const top=attic?(index%2?roofY(4)-.18:roofY(Math.abs(u)+r)-.12):3.33;
+        if(index===3&&living&&u> -1.03-r&&u<3.09+r)return [[.18,.39],[3.06,top]];
+        if(index===0&&!living){
+            if(!attic&&Math.abs(u)<1.67+r)return [[.18,.91],[2.91,top]];
+            if(attic&&Math.abs(u)<1.04+r){
+                const h=Math.sqrt(1.04**2-Math.max(0,Math.abs(u)-r)**2);
+                return [[.18,2.02-h],[2.02+h,top]];
+            }
+        }
+        return [[.18,top]];
     }
+    walls.forEach((at,index)=>{
+        const stripes=kind==='Pinstripes',columns=stripes?32:18,spacing=7.84/columns;
+        for(let i=0;i<columns;i++){
+            const u=(i+.5-columns/2)*spacing;
+            if(stripes){
+                for(const [lo,hi] of bands(index,u,.012))
+                    face(at(u-.012,lo),at(u+.012,lo),at(u+.012,hi),at(u-.012,hi),ink,1);
+                continue;
+            }
+            for(let row=0;row<12;row++){
+                const y=.35+row*.40,x=u+(row%2?.083:-.083);
+                if(!bands(index,x,.075).some(([lo,hi])=>y-.094>=lo&&y+.094<=hi))continue;
+                if(kind==='Starlight'){
+                    const r=(row+i)%3?.045:.071;
+                    for(const k of [-1,1])for(const j of [-1,1]){
+                        const a=at(x+k*r,y),b=at(x+k*r*.26,y+j*r*.31),c=at(x,y+j*r*1.32);
+                        face(at(x,y),k===j?a:c,b,k===j?c:a,ink,1);
+                    }
+                }else{
+                    // Three flat leaves per sprig keep the mesh small even on all four walls.
+                    face(at(x-.009,y-.081),at(x+.001,y-.081),at(x+.014,y+.064),at(x+.005,y+.064),stem,1);
+                    face(at(x,y-.029),at(x-.014,y+.011),at(x-.066,y+.031),at(x-.038,y-.023),leaf,1);
+                    face(at(x+.007,y),at(x+.05,y+.013),at(x+.069,y+.057),at(x+.024,y+.047),leaf,1);
+                    face(at(x+.008,y+.034),at(x+.014,y+.07),at(x-.012,y+.090),at(x-.016,y+.057),ink,1);
+                }
+            }
+        }
+    });
 }
 
 function ovalRug(){
@@ -150,13 +209,4 @@ function galleryClock(){
     ellipsoid(x+.029,y+.047,z+.061,.011,.058,.004,'#77685f',8,4,-.55);
     ellipsoid(x-.058,y+.029,z+.063,.009,.072,.004,'#77685f',8,4,1.1);
     ellipsoid(x,y,z+.067,.018,.018,.005,'#b68c62',8,4);
-}
-function botanicalBorder(wall){
-    const ink=mix(wall,'#eff1d2',.16),leaf=mix(wall,'#516e66',.15);
-    for(const side of [-1,1])for(let i=0;i<5;i++)for(let j=0;j<4;j++){
-        const x=side*(1.94+i*.42+(j%2)*.12),y=1.39+j*.40,z=-3.927;
-        face([x-.007,y-.05,z],[x+.007,y-.05,z],[x+.026,y+.078,z],[x+.013,y+.078,z],ink,1);
-        ellipsoid(x-.022,y+.015,z+.003,.044,.019,.004,leaf,8,4,-.56);
-        ellipsoid(x+.04,y+.055,z+.003,.042,.019,.004,ink,8,4,.58);
-    }
 }

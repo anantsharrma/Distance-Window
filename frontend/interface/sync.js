@@ -102,7 +102,7 @@ async function refresh(){
         if(d.state&&d.version!==version){
             lastChange=lastSync;
             const old=state.interaction, oldPhotos=roomPersonalKey();
-            const previousVisit=state.visit,from=activePackage();
+            const previousVisit=state.visit,from=activePackage(),previousNook=windowNook();
             const moving=previousVisit!==d.state.visit;
             if(moving){
                 await departFloor(d.state.package||'apartment');
@@ -113,6 +113,7 @@ async function refresh(){
                 visitChanged();
                 await arriveFloor(from);
             }
+            else if(previousNook!==windowNook())changedLayout();
             else if(panel==='settings')refreshLightSwitches();
             const invite=state.interaction;
             if(!moving)followInvitation(old);

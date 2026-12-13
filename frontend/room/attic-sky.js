@@ -16,7 +16,7 @@ precision mediump float;
 #endif
 uniform sampler2D field;
 uniform vec3 eye,zenith,horizon;
-uniform float time,night,style;
+uniform float time,night,style,panorama;
 varying vec3 surface;
 vec3 randomAt(vec2 i){return texture2D(field,(i+.5)/256.).rgb;}
 float noise(vec2 p){
@@ -79,11 +79,15 @@ float trace(vec2 p,vec2 a,vec2 b){
     return .32*(1.-smoothstep(.0007,.0026,d))+exp(-44000.*dot(u,u));
 }
 void main(){
-    bool roof=surface.z>0.;
+    bool wide=panorama>.5;
+    bool roof=!wide&&surface.z>0.;
     vec3 ray=normalize(surface-eye);
+    // The living room pane faces west. Its long axis runs along -Z.
+    if(wide)ray=vec3(-ray.z,ray.y,ray.x);
     // Far stars shift less than the nearer tree line as the viewer moves.
     vec2 local=roof?vec2((surface.x+2.175)/3.31,(surface.z-2.13)/3.4)
                    :vec2(surface.x,surface.y-2.02)/1.86;
+    if(wide)local=vec2(-surface.z-1.03,surface.y-1.70)/2.58;
     vec2 uv=local*.72+.28*(roof?ray.xz:ray.xy);
     vec2 p=uv+(roof?vec2(5.7,4.1):vec2(.1,1.8));
     float glow=roof?.035:.62*(1.-smoothstep(-.19,.39,uv.y));
@@ -146,16 +150,20 @@ function createSkyRenderer(){
     const pane=(a,b,c,d)=>[...a,...b,...c,...a,...c,...d];
     const roof=(x,z)=>[x,roofY(x)+.035,z];
     const x1=left-.14,x2=right+.14,z1=near-.14,z2=far+.14;
-    const planes=[...pane(roof(x1,z1),roof(x2,z1),roof(x2,z2),roof(x1,z2)),
+    const planes=isLiving()?pane([-3.975,.35,1.11],[-3.975,.35,-3.17],[-3.975,3.08,-3.17],[-3.975,3.08,1.11])
+        :[...pane(roof(x1,z1),roof(x2,z1),roof(x2,z2),roof(x1,z2)),
         ...pane([-1.17,.85,-3.985],[1.17,.85,-3.985],[1.17,3.19,-3.985],[-1.17,3.19,-3.985])];
     gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(planes),gl.STATIC_DRAW);
-    const uniforms=Object.fromEntries(['vp','field','eye','time','zenith','horizon','night','style']
+    const uniforms=Object.fromEntries(['vp','field','eye','time','zenith','horizon','night','style','panorama']
         .map(name=>[name,gl.getUniformLocation(shader,name)]));
-    return {shader,texture,uniforms,point:gl.getAttribLocation(shader,'point')};
+    return {shader,texture,uniforms,wide:isLiving(),count:planes.length/3,point:gl.getAttribLocation(shader,'point')};
 }
 let skyRenderer=null;
 function renderSky(theme){
+    if(skyRenderer&&skyRenderer.wide!==isLiving()){
+        gl.deleteProgram(skyRenderer.shader);gl.deleteTexture(skyRenderer.texture);skyRenderer=null;
+    }
     skyRenderer??=createSkyRenderer();
     const {shader,texture,uniforms:u,point}=skyRenderer;
     gl.useProgram(shader);
@@ -168,5 +176,6 @@ function renderSky(theme){
     gl.uniform1f(u.time,performance.now()*.001);
     gl.uniform1f(u.style,({'Crescent moon':1,Constellations:2})[state.decor?.nightSky]||0);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(u.field,0);
-    gl.drawArrays(gl.TRIANGLES,0,12);gl.disableVertexAttribArray(point);
+    gl.uniform1f(u.panorama,isLiving()?1:0);
+    gl.drawArrays(gl.TRIANGLES,0,skyRenderer.count);gl.disableVertexAttribArray(point);
 }

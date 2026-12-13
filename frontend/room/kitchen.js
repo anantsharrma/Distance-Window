@@ -2,6 +2,7 @@ function livingKitchen(d){
     const paint={Sage:'#93a590',Ivory:'#e8ceab',Blueberry:'#727a9c'}[d.kitchen]||'#93a590';
     const trim=mix(paint,'#fff5d6',.21),brass='#deae66',oak='#aa7955';
     const counter='#f0d7ae';
+    partMesh('kitchen',()=>{
     // Tiled backsplash and recessed panel doors.
     for(let row=0;row<5;row++)for(let i=0;i<12;i++){
         box(.013+i*.321,1.09+row*.169,3.917,.311,.159,.026,(i+3*row)%7?'#eac6ac':'#f2d4bf');
@@ -51,6 +52,8 @@ function livingKitchen(d){
     box(.58,1.116,3.823,.044,.23,.044,brass);
     for(let i=0;i<12;i++)atticBeam(faucet(i),faucet(i+1),.041,.042,brass);
     livingPlant(1.1,1.0,3.76,.094,'#a75b46');
+    });
+    partMesh('fridge',()=>{
     // Rounded mint refrigerator, grocery notes and brass handles.
     roundBox(3.50,1.18,2.88,.819,2.36,1.13,.11,paint,5);
     for(const [y,h] of [[.44,.81],[1.62,1.49]]){
@@ -61,12 +64,16 @@ function livingKitchen(d){
         box(3.013,1.39+.16*i,2.78+i*.125,.018,.215,.182,i?'#ffe6b0':'#eda6a2');
         ellipsoid(2.99,1.48+.16*i,2.78+i*.125,.022,.037,.037,i?'#bc6859':'#95a389',8,5);
     }
+    });
+    partMesh('coffee',()=>{
     box(3.52,.48,1.71,.75,.93,1.08,paint);
     box(3.52,.97,1.71,.82,.077,1.14,counter);
     roundBox(3.42,1.21,1.55,.39,.427,.49,.084,'#c47b67',4);
     box(3.219,1.206,1.55,.038,.24,.33,'#4e4149');
     box(3.14,1.045,1.55,.208,.04,.37,oak);
     porcelain(3.129,1.065,1.55,.073,.11,'#ffdbac');
+    });
+    partMesh('dining',()=>{
     // Dining table and pendant.
     roundBox(-2.21,.896,2.71,1.25,.104,1.31,.049,'#c99163',5);
     roundBox(-2.21,.471,2.71,.244,.86,.244,.09,oak);
@@ -90,4 +97,5 @@ function livingKitchen(d){
     }
     box(-2.21,2.97,2.71,.023,1, .023,oak);
     linenShade(-2.21,2.17,2.71,.366,.36,'#f3c381');
+    });
 }

@@ -149,7 +149,11 @@ def apply(s, d, slot):
             s["theme"] = p["theme"]
         update_lights(s, p)
         if "decor" in p:
-            s.setdefault("decor", {}).update(decor_patch(p["decor"]))
+            decor = decor_patch(p["decor"])
+            if isinstance(p["decor"], dict) and "livingLayout" in p["decor"]:
+                if s.get("package") != "living" or "livingLayout" not in decor:
+                    raise APIError("Choose a living room layout downstairs")
+            s.setdefault("decor", {}).update(decor)
     elif op == "interaction":
         x = d.get("value")
         old = s.get("interaction")

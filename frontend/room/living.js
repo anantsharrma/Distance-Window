@@ -1,11 +1,5 @@
 // Coordinates are in metres. Keep the east aisle open from the kitchen to the stairs.
 const livingDefaults={wallColor:'#c9a595',floorColor:'#bb8762',floorMaterial:'Oak',sofaColor:'#c78d88',ceilingColor:'#ead1b1'};
-const livingObstacles=[
-    [-.74,.74,2.95,1.19],[-.74,-.94,1.68,.88],[-.74,-3.55,3.46,.67],
-    [-3.02,-3.33,.69,.69],[1.65,-3.57,1.15,.73],[-3.62,-1.05,.57,4.1],
-    [-2.21,2.71,1.30,1.27],[1.46,3.52,4.78,.86],[3.54,2.17,.86,1.96],
-    [3.28,-1.72,1.35,4.5],[2.29,-3.27,.77,1.38],[-2.62,.84,.60,.65]
-];
 const diningChairs=[[-3.09,2.71,.55,.63],[-1.33,2.71,.55,.63]];
 const livingFixtures=[
     {key:'main',point:[-2.21,2.35,2.71],radius:.31,color:'#ffcf8b'},
@@ -26,9 +20,11 @@ function livingPlant(x,y,z,r,color='#bf765f',flowers=false){
 }
 function livingShell(d,wallPanel){
     const wall=d.wallColor;
-    wallPanel(0,1.75,-4,8,3.5,.12,wall);
+    const nook=windowNook();
+    if(!nook)wallPanel(0,1.75,-4,8,3.5,.12,wall);
+    else wallPanel(3.25,1.75,-4,1.50,3.5,.12,wall);
     wallPanel(0,1.75,4,8,3.5,.12,wall);
-    wallPanel(4,1.75,0,.12,3.5,8,wall);
+    if(nook)wallPanel(4,1.75,0,.12,3.5,8,wall);
     wallPanel(-4,1.75,-3.52,.12,3.5,.96,wall);
     wallPanel(-4,1.75,2.49,.12,3.5,3.02,wall);
     wallPanel(-4,.23,-1.03,.12,.46,4.02,wall);
@@ -42,8 +38,8 @@ function livingShell(d,wallPanel){
     box(2.05,3.94,-2.7,.09,1,2.6,wall);
     box(3,3.94,-1.4,2,1,.09,wall);
     for(const side of [-1,1]){
-        box(side*3.9,.088,0,.12,.17,8,'#906453');
-        box(0,.088,side*3.9,8,.17,.12,'#906453');
+        if(nook||side<0)box(side*3.9,.088,0,.12,.17,8,'#906453');
+        if(!nook||side>0)box(0,.088,side*3.9,8,.17,.12,'#906453');
     }
     for(const z of [-3.04,-1.74,-.32,.98])box(-3.91,1.72,z,.12,2.60,.09,'#714c50');
     for(const y of [.45,2.55,2.98])box(-3.91,y,-1.03,.12,.078,4.10,'#875d59');
@@ -55,6 +51,7 @@ function livingShell(d,wallPanel){
         const x=verts[j];
         verts[j]=verts[j+2]+.02;verts[j+1]=3.12+(verts[j+1]-2.97)*1.34;verts[j+2]=-1.03-x*1.24;
     }
+    kitchenBay(d,wallPanel);
     wallpaper(wall,d.wallPattern);
 }
 function livingSofa(d){
@@ -96,7 +93,7 @@ function livingTV(d){
     box(-.74,.4,-3.235,1.07,.375,.018,'#4f393d');
     roundBox(-.74,.31,-3.19,.7,.12,.1,.036,'#312b35',3);
     box(-.48,.31,-3.136,.035,.014,.01,'#f9dfa7');
-    for(const x of [-1.64,.16])atticBeam([x,.82,-3.57],[x-.15,.70,-3.38],.04,.047,'#352c3c');
+    if(!windowNook())for(const x of [-1.64,.16])atticBeam([x,.82,-3.57],[x-.15,.70,-3.38],.04,.047,'#352c3c');
     // A single flat face keeps the entire display ahead of its frame in canvas mode.
     if(soft)box(-.74,1.49,-3.58,2.56,1.44,.092,'#302638');
     else roundBox(-.74,1.49,-3.58,2.56,1.44,.092,.044,'#302638',4);
@@ -121,6 +118,9 @@ function livingTV(d){
             }
         }
     }
+}
+function livingLibrary(d){
+    const oak='#a57153',cream='#ffdfb6';
     // Small library to the right of the screen.
     for(const x of [1.12,2.13])box(x,1.19,-3.63,.075,2.34,.51,oak);
     for(let j=0;j<5;j++)box(1.625,.17+.54*j,-3.63,1.09,.073,.55,'#c48a5d');
@@ -132,6 +132,9 @@ function livingTV(d){
     }
     if(d.shelfPlant!=='None')livingPlant(1.61,2.37,-3.63,.19,'#ae7359',d.shelfPlant==='Flowering vine');
     plush('Rose rabbit',1.56,1.833,-3.58,.86);
+}
+function readingLight(){
+    const oak='#a57153';
     box(-3.02,.12,-3.32,.41,.10,.41,oak);
     box(-3.02,.83,-3.32,.053,1.47,.053,'#ba8d62');
     linenShade(-3.02,1.40,-3.32,.31,.36,'#ffd598');
@@ -141,21 +144,33 @@ function livingBook(i){
     return [1.224+i%8*.114,.207+row*.54+h*.5,-3.37,h];
 }
 function livingFurniture(d,table,book,shadow){
+    partMesh('sofa',()=>{
     shadow(-.74,.74,1.54,.71,'#9b7159');
     shadow(-.74,-.94,.94,.54,'#a87759');
-    shadow(-2.21,2.71,.77,.72,'#865c48');
+    });
+    partMesh('dining',()=>shadow(-2.21,2.71,.77,.72,'#865c48'));
     shadowEnd=verts.length/6;
-    livingSofa(d);livingTV(d);livingKitchen(d);
+    partMesh('tv',()=>livingTV(d));
+    partMesh('books',()=>livingLibrary(d));
+    partMesh('lamp',readingLight);
+    livingKitchen(d);
+    partMesh('sofa',()=>{
+    livingSofa(d);
     table(-.74,-.94,1.6,.82,.53);
     const first=verts.length;
     tableSettings(d);
     for(let j=first;j<verts.length;j+=6){verts[j]-=.84;verts[j+1]-=.14;verts[j+2]-=.39}
     livingPlant(-1.34,.61,-1.02,.10,'#d8b4a7',true);
     book(-.94,.64,-1.14,.33,.25,'#965764');
+    });
+    partMesh('side',()=>{
     table(-2.62,.84,.57,.62,.68);
     porcelain(-2.62,.75,.84,.13,.27,'#9e7066');
     linenShade(-2.62,1.01,.84,.22,.25,'#ffce8a');
-    livingPlant(-3.69,.51,-2.3,.14);
-    livingPlant(-3.69,.51,.15,.12,'#af7c87',true);
+    });
+    loungeDetails(d);
+    if(windowNook())box(-3.74,1.38,-1.03,.47,.08,4.26,'#d9a779');
+    livingPlant(-3.69,windowNook()?1.43:.51,-2.3,.14);
+    livingPlant(-3.69,windowNook()?1.43:.51,.15,.12,'#af7c87',true);
     livingStairs(d);livingGallery();
 }
