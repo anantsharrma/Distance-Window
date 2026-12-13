@@ -2,24 +2,24 @@
 // The curves share a tangent at the joint, so no gap opens when it bends.
 const garmentGLSL=`
     attribute vec3 cut;
-    vec3 joint(float u){
-        vec3 mid=radii*2.-.5*(center+angles);
-        return mix(mix(center,mid,u),mix(mid,angles,u),u);
+    // Smooth the corner of two bone segments without bowing the full limb.
+    vec3 joint(float t){
+        float x=t-.5;
+        float arc=abs(x)<.135?(x*x/.27+.0675):abs(x);
+        return radii+(angles-center)*x+(angles+center-2.*radii)*arc;
     }
     void tailor(out vec3 pos,out vec3 norm){
         float u=point.y;
-        vec3 axis=normalize(joint(u+.003)-joint(u-.003));
-        vec3 side=normalize(cross(axis,abs(axis.z)>.91?vec3(0.,1.,0.):vec3(0.,0.,1.)));
-        vec3 other=cross(side,axis);
-        vec3 ray=side*point.x+other*point.z;
-        float endCap=smoothstep(.88,1.,u),topCap=1.-smoothstep(.0,.16,u);
-        float width=mix(cut.x,cut.y,smoothstep(.0,.95,u));
-        width*=1.-.045*sin(u*6.28+4.)-.016*cos(u*28.);
-        if(cut.z>.5)width*=1.+.12*sin(u*3.14)-.12*endCap;
-        pos=joint(u)+ray*width*(1.-.45*topCap-.24*endCap)+axis*(endCap*.01-topCap*.64*width);
-        norm=normalize(ray+axis*(endCap*.48-topCap*.93));
+        vec3 d=joint(u+.004)-joint(u-.004);
+        vec3 axis=d/max(.00001,length(d));
+        vec3 guide=abs(axis.x)>.97?vec3(0.,0.,1.):vec3(1.,0.,0.);
+        vec3 side=normalize(guide-dot(guide,axis)*axis);
+        vec3 front=cross(axis,side);
+        float width=cut.x;
+        float innerLeg=cut.y==3. && point.x*cut.z<0.?1.-.13*smoothstep(.66,1.2,abs(point.x)):1.;
+        pos=joint(u)+width*(side*point.x*innerLeg+front*point.z);
+        norm=normalize(side*normal.x+front*normal.z+axis*normal.y*width*.008/max(.00001,length(d)));
     }`;
-
 // The planted foot moves backwards at walking speed. The other foot lifts,
 // swings through and lowers before the next weight transfer.
 function stridePose(t,k,pace){

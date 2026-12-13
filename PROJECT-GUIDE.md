@@ -64,6 +64,7 @@ Paths below are relative to the repository root.
 
 | Path | Responsibility |
 |---|---|
+| `characters/tailoring.js` | Garment profiles, fabric folds, seams and pockets. The `bottoms` field selects the cut separately from the `pants` color and `outfit` top. |
 | `characters/shapes.js` | Body proportions, height and build selection, mesh construction and surface normals. |
 | `characters/face.js` | Paints a cached expression atlas with open eyes, closed eyes, a broad smile and a thoughtful face. |
 | `characters/performance.js` | Bends sleeves and trousers around the moving joints. Sets stride, head turns and nods for each activity. |
@@ -75,7 +76,7 @@ Paths below are relative to the repository root.
 | `characters/editor.js` | Character controls, type-specific build menu, rotatable preview and save operation. |
 | `room/interior.js` | Builds the floor, walls, desk, seating, bed, shelves and other room geometry. |
 | `room/workstations.js` | Defines chair and desktop coordinates. Selects the laptop or notebook for each station and positions the actor's wrists against it. |
-| `room/furnishings.js` | Defines the selectable object slots, renders their controls and draws plushies, pillows, plants, snacks, cups and light strings. |
+| `room/furnishings.js` | Defines the selectable object slots, renders their controls and draws plushies, pillows, plants, snacks, cups and light strings. Plushies use a local pivot at the base, with a rotation for the supporting piece of furniture. |
 | `room/decorations.js` | Detailed room geometry such as the window view, soft furnishings, bookshelf, cat, window herbs and clock. |
 | `room/keepsakes.js` | Meshes and placement for gifts and envelopes, including reusable ceramic shapes. |
 | `room/lighting.js` | Calculates light falloff and projected shadows for each floor. |
@@ -147,6 +148,8 @@ For a frontend change, edit the authored files and run `python prepare_assets.py
 ### Room package storage and rendering
 
 The downstairs layout is one setting, `decor.livingLayout`. It uses the existing settings update and room connection. `frontend/room/living-plans.js` maps the shared furniture, activities, walkable areas, camera views and keepsakes into either layout. `living-architecture.js` builds only the selected kitchen and arch. A switch rebuilds the current mesh in place. The server keeps one set of living room decorations, with no extra floor, timer or socket.
+
+The bedroom glimpse above the stairs is static scenery in `stairs.js`. It uses the default bedroom palette and the existing stair lights. It shares the living room's geometry buffer. Looking up never fetches another package or starts a timer or connection.
 
 The active package lives in the existing room row. Existing rooms default to the bedroom (stored as `apartment`). A move must start or end in the bedroom, with `living` below and `attic` above. A package switch uses one guarded database statement through the view in `database/room_packages.sql`. Its trigger archives the outgoing decor and keepsakes, activates the destination with current avatars, and removes the destination’s archive. Up to two inactive floors are saved without sockets, timers or background jobs. Ordinary state checks still read the active row. Published letter text remains in room-scoped pieces and draft cleanup preserves pieces referenced by the archive.
 

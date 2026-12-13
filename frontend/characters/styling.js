@@ -58,8 +58,37 @@ function styleHair(head,style,hair,ribbon,t,walk,asleep){
         for(let j=0;j<3;j++)head('tuft',k*(.082+.01*j),.156+j*.006,.097-.012*j,.016,.116,.019,
             j===1?shine:soft,-.33,k*.89+flow*.17,-.064);
     }
+    // Loose, tapered locks break up the silhouette and sweep across the hairline.
+    if(messy||style==='Curly'){
+        for(let j=0;j<17;j++){
+            const a=j*2.4;
+            head('wisp',.15*Math.sin(a),.139+.042*Math.cos(5*a),.146*Math.cos(a),
+                .017,.089+.02*Math.cos(a*3),.020,j%3?soft:hair,-.49*Math.cos(a),.89*Math.sin(a)+flow,a);
+        }
+        for(let i=-3;i<=3;i++){
+            const a=i*.26;
+            head('wisp',.172*Math.sin(a),.104+.025*Math.sin(i*4),.187*Math.cos(a),
+                 .019,.093,.019,i%2?hair:soft,-.205,.56*Math.sin(i+.4)+flow,a);
+        }
+    }else if(swept){
+        for(let j=0;j<7;j++)head('wisp',.022+.008*j,.134+.014*j,.15-.012*j,
+            .016,.113,.017,j%2?soft:hair,-.23,1.22+.076*j+flow*.24,-.24);
+    }
+    if(long||tied){
+        for(const k of [-1,1]){
+            if(style!=='Blunt bob'){
+                for(let j=0;j<4;j++)head('wisp',k*(.092+.012*j),.132-j*.016,.152-.01*j,
+                    .018,.12,.015,j===0?soft:hair,-.22,k*(.91-.103*j)+flow*.12,-k*.37);
+            }
+            const fall=long&&style!=='Blunt bob'?.226:.149;
+            head('wisp',k*.181,-.012,.048,.015,fall,.016,soft,-.1,-k*.09+flow,k*.26);
+            head('wisp',k*.159,-.015,.092,.007,.113,.008,shine,-.16,k*.17+flow,k*.33);
+            if(style==='Loose bun')for(let j=0;j<3;j++)
+                head('wisp',k*(.085+.015*j),.237-j*.019,-.042,.008,.074,.012,soft,.15,k*(.86+j*.26)+flow);
+        }
+    }
     if(tied){
-        const loose=style==='Loose bun',y=loose?.217:.164;
+        const loose=style==='Loose bun',y=loose?.244:.185;
         head('round',0,y-.022,-.119,.078,.052,.058,ribbon);
         if(style==='Ponytail'){
             head('tress',0,.003,-.188,.075,.205,.073,hair,-.20+flow,flow*1.9);
@@ -74,47 +103,49 @@ function styleHair(head,style,hair,ribbon,t,walk,asleep){
         }
     }
 }
-function dressTop(add,oval,look,b,shirt,trim,sway,hem,shoulder,fore,tilt,breath,seated){
+function dressTop(add,oval,look,shirt,sway,hem,shoulder,fore,tilt,seated){
     const style=look.outfit,tee=style==='Fitted tee',coat=style==='Cloud cardigan'||style==='Weekend suit';
-    const hoodie=style==='Hoodie'||style==='Flight jacket',zip=style==='Flight jacket'||style==='Academy jacket';
-    const panel=coat||zip,accent=mix(shirt,'#fff2d7',.49),dark=mix(shirt,'#342439',.26);
-    const inner=style==='Flight jacket'?'#50574a':coat?'#fff0db':accent;
-    const oversize=style==='Cloud cardigan'||hoodie,wide=oversize?1.09:1.025;
-    const y=hem+.164+breath*.52;
-    const depth=look.build==='Fat'?.168:look.build==='Voluptuous'?.14:.123;
-    const bottom=hem-.04-(coat?.045:0)*(1-seated);
-    add((tee?'':'knit')+bodyMesh(look),sway,(shoulder+.056+bottom)/2,fore,wide,(shoulder+.056-bottom)/2,wide,shirt,tilt,sway*.73);
-    if(!tee&&!coat)add('band',sway,bottom+.012,fore-.017*tilt,Math.max(b.hip,b.chest*.92)*wide,.023,depth*.95*wide,dark,tilt,sway*.73);
-    add('band',sway,shoulder+.046,fore,.082,.021,.076,hoodie?inner:trim,tilt);
+    const hoodie=style==='Hoodie'||style==='Flight jacket';
+    const wide=tee?.828:hoodie||style==='Cloud cardigan'?.956:.884;
+    const y0=hem-(tee?.026:coat?.081:.064)*(1-.87*seated),y1=shoulder+.048;
+    const dark=mix(shirt,'#271b2d',.32),lining=style==='Flight jacket'?'#494f41':dark;
+    add((tee?'':'knit')+bodyMesh(look),sway,(y0+y1)/2,fore,wide,(y1-y0)/2,wide,shirt,tilt,sway*.75,0,[-1,10+wardrobe.indexOf(style),0]);
+    add('band',sway,y1-.005,fore+.011,.059,.012,.059,hoodie?lining:dark,tilt);
     if(hoodie){
-        oval(sway,shoulder+.032,fore-.092,.154,.081,.107,inner,-.26);
-        for(const k of [-1,1])oval(sway+k*.085,shoulder+.043,fore+.002,.062,.046,.119,inner,-.26,k*.27);
-    }
-    if(panel){
-        const width=coat?.072:.045;
-        add('insert',sway,y-.012,fore+depth*wide-.011,width*1.12,.189,.025,inner,tilt,sway*.73);
+        oval(sway,shoulder+.015,fore-.083,.131,.068,.077,lining,-.39);
+        add('cowl',sway,shoulder+.042,fore,.119,.068,.112,lining);
         for(const k of [-1,1]){
-            add('tress',sway+k*width,y-.014,fore+depth*wide-.004,.014,.191,.016,style==='Academy jacket'?accent:dark,tilt,sway*.73);
-            if(!hoodie)add('tuft',sway+k*(width+.008),shoulder-.042,fore+depth*wide,.037,.107,.021,trim,tilt,k*.34);
-            if(hoodie)oval(sway+k*.055,shoulder+.013,fore+.071,.048,.033,.078,inner,-.13,k*.34);
-            add('page',sway+k*(width+.045),y-.101,fore+depth*.85,.037,.04,.014,trim,tilt,-k*.12);
+            const z=fore+(look.build==='Fat'?.163:.118);
+            add('tress',sway+k*.031,shoulder-.039,z,.0035,.064,.004,'#f1d9ad',-.21,k*.096);
+            oval(sway+k*.037,shoulder-.101,z+.014,.005,.012,.005,'#bc8148');
         }
-        if(coat)for(let j=0;j<3;j++)oval(sway+width,y-.03-j*.053,fore+depth*wide+.015,.009,.009,.006,'#b68a5e');
-    }else if(hoodie){
-        add('page',sway,y-.101,fore+depth,.091,.054,.013,trim,tilt);
-        for(const k of [-1,1])oval(sway+k*.076,y-.083,fore+depth+.01,.007,.041,.008,dark,tilt,k*.55);
-    }else if(!tee){
-        // Rib-knit yoke and a little embroidered heart.
-        add('heart',sway+.072,y+.063,fore+depth*wide,.020,.019,.009,'#f6c982',tilt,-.16,.31);
     }
-    if(style==='Flight jacket'){
-        add('page',sway+.119,y+.068,fore+.107,.041,.021,.009,'#e2b88a',tilt,-.07,.45);
-        for(let j=0;j<2;j++)oval(sway+.117,y+.064+j*.009,fore+.119,.023,.002,.004,dark,0,0,.45);
+}
+function sneaker(add,oval,ankle,sole,k,shoe,toe){
+    const [x,,z]=ankle;
+    // The toe box and laces pivot around the same heel as the sole.
+    function part(shape,y,d,w,h,l,paint,roll=0){
+        add(shape,x,sole+y*Math.cos(toe)-d*Math.sin(toe),z+y*Math.sin(toe)+d*Math.cos(toe),
+            w,h,l,paint,toe,roll);
     }
-    if(style==='Cloud cardigan')for(const k of [-1,1])for(let j=0;j<4;j++)
-        add('band',sway+k*(.078+.013*j),y+.016,fore+depth*wide-.008-j*.006,.003,.104,.004,trim,tilt,k*.014);
-    if(hoodie)for(const k of [-1,1]){
-        add('band',sway+k*.029,shoulder-.018,fore+depth*wide+.019,.004,.066,.004,'#f2dec3',tilt,k*.09);
-        oval(sway+k*.035,shoulder-.082,fore+depth*wide+.02,.006,.012,.006,'#bd965f');
+    const rim='#fff0d9',dark=mix(shoe,'#503746',.49);
+    part('rubber',.011,.038,.053,.014,.101,rim);
+    part('rubber',.018,.038,.0535,.003,.1,dark);
+    part('trainer',.063,.038,.051,.043,.098,shoe);
+    part('band',.098,0,.04,.013,.051,dark);
+    part('round',.041,.107,.045,.013,.029,rim);
+    for(let j=0;j<4;j++)part('round',.093-j*.009,.046+j*.013,.028,.0035,.005,rim,k*(j%2?.14:-.14));
+    for(const side of [-1,1])oval(x+side*.047,sole+.053,z+.018,.004,.012,.031,rim,0,0,side*.18);
+}
+
+function modelHand(oval,elbow,hand,k,skin,relaxed){
+    const dir=hand.map((v,i)=>v-elbow[i]),n=Math.hypot(...dir)||1;
+    const [x,y,z]=hand,dx=dir[0]/n,dy=dir[1]/n,dz=dir[2]/n;
+    const tilt=Math.atan2(-dz,-dy),roll=Math.asin(clamp(dx,-1,1));
+    oval(x,y,z,.022,.036,.028,skin,tilt,roll);
+    if(relaxed)for(let j=0;j<4;j++){
+        const length=[.027,.032,.029,.023][j];
+        oval(x+dx*.03-k*.004,y+dy*length,z+dz*.031+.015-j*.010,.011,length*.69,.006,skin,tilt,roll-k*.16);
     }
+    oval(x-k*.015,y+.006,z+.018,.010,.021,.012,skin,tilt-.42,roll-k*.27);
 }

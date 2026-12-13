@@ -203,5 +203,5 @@ function atticSettle(d){
     }
     box(-2.65,.99,-3.32,2.27,.66,.13,'#a37f60');
     for(let j=0;j<11;j++)box(-3.59+j*.185,1,-3.239,.024,.51,.024,'#c1a07c');
-    sofaPillows(d.pillows||'Classic pair');
+    sofaDetails(d);
 }

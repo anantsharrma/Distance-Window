@@ -20,7 +20,12 @@ function drawSprite(ctx,a,anim,frame,pose=0,phase=0,facing=1,side=0){
   const forward=profile?18:k*8;
   const lift=walking?Math.max(0,-k*Math.sin(t))*7:0;
   let knee=[x+dx*.69+forward*sit,101-sit*5+dy-lift*.56],foot=[x+dx+(forward+k*3)*sit,119-sit*2+dy-lift];
-  line([[x,88+sit*7],knee,foot],ink,17);line([[x,88+sit*7],knee,foot],pants,13);line([[x-3,91+sit*7],[knee[0]-3,knee[1]],[foot[0]-3,foot[1]-3]],ph,3);line([[knee[0]+5,knee[1]],[foot[0]+5,foot[1]-2]],pd,2);
+  const cut=bottoms.indexOf(look.bottoms),width=[13,18,17,18,16,10][cut];
+  line([[x,88+sit*7],knee,foot],ink,width+3);line([[x,88+sit*7],knee,foot],pants,width);
+  if(cut===2){r(knee[0]+k*6-4,knee[1]-7,8,9,pd);r(knee[0]+k*6-4,knee[1]-7,8,3,ph)}
+  if(cut===3||cut===2)r(foot[0]-6,foot[1]-5,12,4,pd);
+  if(cut===4)line([[x,88+sit*7],knee,foot],pd,1);
+  line([[x-3,91+sit*7],[knee[0]-3,knee[1]],[foot[0]-3,foot[1]-3]],ph,3);line([[knee[0]+5,knee[1]],[foot[0]+5,foot[1]-2]],pd,2);
   let fx=foot[0],fy=foot[1];poly([[fx-9,fy-4],[fx+6,fy-4],[fx+10,fy],[fx+10,fy+5],[fx-10,fy+5],[fx-11,fy]],ink);poly([[fx-8,fy-3],[fx+5,fy-3],[fx+8,fy],[fx+8,fy+3],[fx-9,fy+3],[fx-9,fy]],'#edd6c7');r(fx-7,fy+2,15,2,'#b89499');r(fx-4,fy-2,3,2,'#fff0dd');}
  const bodyY=sit*7;ctx.translate(0,bodyY);
  // Hair silhouette behind the body, with scalloped waves.

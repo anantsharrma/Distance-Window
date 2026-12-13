@@ -8,11 +8,11 @@ function actorScale(i){return avatarHeights[avatarAppearance(state.avatars[i],i)
 function bedDestination(slot,cuddling){
     const scale=actorScale(slot);
     // Heads meet the pillows even when the two characters have different heights.
-    return bedToWorld([cuddling?(slot===0?-2.45:-2.78):(slot===0?-2.24:-3.04),.894,3.12-1.08*scale]);
+    return bedToWorld([cuddling?(slot===0?-2.45:-2.78):(slot===0?-2.24:-3.04),.894,3.12-1.16*scale]);
 }
 function pairDestination(kind,slot){
     const side=slot===0?-1:1,scale=actorScale(slot);
-    const grips=renderCharacter?{Hug:.135,Kiss:.164,'Hold hands':.247}:{Hug:.25,Kiss:.34,'Hold hands':.39};
+    const grips=renderCharacter?{Hug:.112,Kiss:.154,'Hold hands':.247}:{Hug:.25,Kiss:.34,'Hold hands':.39};
     const separation=grips[kind]??.56;
     return [side*separation*scale,0,.94+(kind==='Hug'?side*.071:kind==='Kiss'?side*.021:0)];
 }

@@ -10,13 +10,15 @@ See the [project and backend guide](PROJECT-GUIDE.md) for the current architectu
 
 Open **Floors** on the right side of a paired room. Both partners start in the **Bedroom** (the former apartment). Go downstairs to the **Living room** or climb through the hatch to the **Starlight attic**. To travel between the living room and attic, stop in the bedroom. **Look around** changes your own camera without moving your partner. **Skip** or a device’s reduced-motion setting bypasses the travel animation on that device.
 
+Downstairs, choose **Floors → Staircase** to look up at the bedroom. This is a fixed preview. Moving upstairs loads your shared bedroom decorations.
+
 Downstairs, open **Decorate → Living room layout**. **Kitchen wing** keeps the sofa and TV in their original places and adds a separate kitchen to the right. **Window nook** moves the sofa to the window and mounts the TV on the stair wall, with a breakfast bar by the kitchen. Either partner can change the shared layout. The choice is saved when you go upstairs.
 
 The living room has a TV, sofa, kitchen and dining nook. Change the TV picture and cabinet color in **Decorate**. Each floor’s wallpaper covers all four walls around its windows. The living room and attic look out on the same mountains. **Activity** lets you cook, watch TV or eat at the dining table. Both bedrooms offer reading, study, work, sleep and gym time. Activities unavailable on the current floor show as resting and resume when you return if still active.
 
 In **Together**, invite your partner to cook, have dinner or watch a movie downstairs. Choose **Cook & chat** to cook while your partner sits on the counter. The inviter cooks. **Cook together** still gives both partners a cooking task. Upstairs you can read on the sofa, study together or cuddle in bed. Choose a location under **Make out** to include it in the invitation. Your partner must accept before the animation starts. Either partner can select **Return to activities**. The TV, desk and other props return to their saved setup automatically.
 
-**Character** has 11 hairstyles and seven outfits. Try a complete look, adjust hair, clothing and colors individually, then choose **Save character**. The close-up and rotation controls only affect your preview.
+**Character** has 11 hairstyles, seven tops and six independently selectable bottoms. Pick straight jeans, baggy denim, parachute cargos, balloon sweats, wide pleats or slim trousers. Existing characters without a saved cut start in baggy denim and keep their own colors. Try a complete look, adjust hair, clothing and colors individually, then choose **Save character**. The close-up and rotation controls only affect your preview.
 
 **Room settings** lists lights for the current floor. Use **All off** and then select the lights you want. The bedroom has six switches, the attic has eight and both living room layouts have eleven. If a fairy-light switch is unavailable, select a style under **Decorate → Room objects**. The TV screen has its own setting in Decorate.
 
@@ -28,7 +30,7 @@ The round button on the right opens Activity, Character, Together, Gifts & lette
 
 Phone notifications are opt-in per device under **••• → Room settings**. On iPhone, add the app to the Home Screen and open the installed app before enabling alerts. Delivery requires system notification permission and a live push subscription.
 
-In **Character**, rotate the preview and try a walk or wave. Choose a build, height, hairstyle, outfit and colors, then select **Save character** to share your look with your partner.
+In **Character**, rotate the preview and try a walk or wave. Choose a build, height, hairstyle, top, bottoms and colors, then select **Save character** to share your look with your partner.
 
 ## Local use (Windows)
 

@@ -89,7 +89,7 @@ function loungeDetails(d){
         ellipsoid(x-.72+i*.72,.69,z-.266,.042,.042,.027,'#eabc7a',9,5);
     }
     livingPlant(x-.84,1.05,z,.124,'#c28171',true);
-    plush('Honey bear',x+.26,1.05,z,.72);
+    plush('Honey bear',x+.26,1.05,z,.72,Math.PI+.16);
     porcelain(x+.86,1.05,z,.113,.199,'#b67868');
     linenShade(x+.86,1.22,z,.211,.27,'#ffe3aa');
     box(x,2.32,3.74,2.34,.085,.38,'#bd815b');

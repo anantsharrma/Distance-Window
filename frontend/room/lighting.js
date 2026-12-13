@@ -51,6 +51,10 @@ vec3 roomLight(vec3 p){
     if((living<.5 && p.z < -4.15) || (attic>.5 && p.z>4.15))return vec3(1.);
     if(living>.5){
         vec3 ambient=mix(vec3(.85,.82,.80),vec3(.38,.33,.50),dusk);
+        if(p.y>3.45 && p.z< -3.65 && p.x>2.){
+            float lamp=falloff(p-vec3(3.65,4.31,-4.65),3.);
+            return ambient+mix(.045,.26,dusk)*vec3(.88,.90,1.)+extra.z*lamp*mix(.28,.9,dusk)*vec3(1.,.66,.35);
+        }
         float windows=falloff(p-vec3(-3.76,1.7,-1.),.17)*curtainLight;
         bool nook=living>1.5;
         float floorLamp=falloff(p-(nook?vec3(-3.26,1.56,3.36):vec3(-3.02,1.56,-3.32)),1.24);

@@ -17,34 +17,75 @@ function furnishingOptions(d){
         '<label for="item-'+key+'">'+label+'</label><select id="item-'+key+'" data-furnishing="'+key+'">'+
         choices.map(choice=>'<option'+((d[key]||choices[0])===choice?' selected':'')+'>'+choice+'</option>').join('')+'</select>').join('');
 }
-function plush(kind,x,y,z,scale=1){
+// Build in local space with the soles at y=0 and the face looking along +Z.
+// The parent furniture (including the window nook) applies its own turn last.
+function plush(kind,x,y,z,scale=1,yaw=0){
     if(kind==='None')return;
-    if(kind==='Sleepy cat'){sofaCat();return}
-    const rabbit=kind==='Rose rabbit',fur=rabbit?'#d9a8ac':'#c3986a',cream=rabbit?'#f2d7cf':'#e9cb9d';
-    function puff(dx,dy,dz,w,h,d,c,roll=0){
-        ellipsoid(x+dx*scale,y+dy*scale,z+dz*scale,w*scale,h*scale,d*scale,c,14,9,roll);
+    const first=verts.length;
+    function puff(x,y,z,w,h,d,c,roll=0){
+        ellipsoid(x,y,z,w,h,d,c,12,8,roll);
     }
-    puff(0,.16,0,.16,.17,.13,fur);puff(0,.33,.018,.156,.136,.129,fur);
-    for(const k of [-1,1]){
-        puff(k*.100,.447,.010,rabbit?.045:.061,rabbit?.128:.058,.042,fur,-k*.17);
-        puff(k*.100,.449,.043,rabbit?.024:.036,rabbit?.094:.032,.012,cream,-k*.17);
-        puff(k*.060,.354,.131,.012,.014,.009,'#513d43');
-        puff(k*.147,.204,.024,.058,.091,.063,fur,-k*.30);
-        puff(k*.099,.043,.079,.069,.052,.075,cream);
+    const ink='#4f3841',blush='#ea9a91';
+    if(kind==='Sleepy cat'){
+        const cream='#f8dfbc',ginger='#d9956c';
+        puff(0,.126,-.035,.185,.132,.167,cream);
+        puff(.012,.215,.05,.153,.132,.133,cream);
+        puff(-.072,.063,.117,.112,.045,.051,ginger,-.18);
+        for(const k of [-1,1]){
+            puff(.114*k,.044,.091,.063,.048,.079,cream);
+            puff(.095*k,.315,.054,.048,.084,.043,ginger,-k*.31);
+            puff(.095*k,.325,.083,.027,.047,.017,blush,-k*.31);
+            puff(.012+.085*k,.20,.158,.024,.011,.012,blush);
+            for(const j of [-1,1])puff(.012+.054*k+.012*j,.233,.173,.015,.005,.007,ink,j*.32);
+            puff(.012+k*.034,.322,.12,.012,.029,.012,ginger,k*.25);
+        }
+        puff(.012,.208,.183,.014,.009,.007,'#a76767');
+    }else{
+        const rabbit=kind==='Rose rabbit',fur=rabbit?'#d9a8ac':'#c3986a',cream=rabbit?'#f2d7cf':'#e9cb9d';
+        puff(0,.164,0,.16,.17,.13,fur);puff(0,.33,.018,.156,.136,.129,fur);
+        for(const k of [-1,1]){
+            puff(k*.100,.447,.010,rabbit?.045:.061,rabbit?.128:.058,.042,fur,-k*.17);
+            puff(k*.100,.449,.043,rabbit?.024:.036,rabbit?.094:.032,.012,cream,-k*.17);
+            puff(k*.060,.354,.136,.013,.015,.010,ink);
+            puff(k*.060-.003,.359,.145,.004,.004,.003,'#fff1cd');
+            puff(k*.09,.321,.122,.024,.012,.009,blush);
+            puff(k*.147,.204,.024,.058,.091,.063,fur,-k*.30);
+            puff(k*.099,.049,.079,.069,.052,.075,cream);
+            puff(k*.047,.218,.123,.054,.033,.021,rabbit?'#9668a4':'#719e86',k*.31);
+        }
+        puff(0,.298,.137,.055,.036,.026,cream);puff(0,.318,.160,.020,.013,.010,'#75515a');
+        puff(0,.22,.148,.021,.02,.014,'#efb563');
     }
-    puff(0,.298,.137,.055,.036,.026,cream);puff(0,.318,.160,.020,.013,.010,'#75515a');
-    puff(0,.229,.108,.109,.020,.034,rabbit?'#a48ab1':'#a5b7a2');
+    const c=Math.cos(yaw)*scale,s=Math.sin(yaw)*scale;
+    for(let j=first;j<verts.length;j+=6){
+        const u=verts[j],v=verts[j+2];
+        verts[j]=x+c*u+s*v;verts[j+1]=y+verts[j+1]*scale;verts[j+2]=z+c*v-s*u;
+    }
 }
-function sofaPillows(kind){
+
+function sofaDetails(d){
+    const living=isLiving(),loft=isAttic(),toy=d.sofaFriend||'Sleepy cat';
+    // Leave the centre seats and the draped throw free, even during paired poses.
+    if(living)plush(toy,.159,.765,.425,.84,-2.64);
+    else if(loft)plush(toy,-3.465,.755,-2.566,.86,.53);
+    else plush(toy,-3.69,1.04,-2.63,.84,.60);
+    const kind=d.pillows||'Classic pair';
     if(kind==='None')return;
-    for(const [x,color] of [[-3.17,'#ebc1a7'],[-2.16,'#afa0c4']]){
+    const seat=living?.765:loft?.755:.75;
+    const z=living?.716:loft?-3.064:-2.916,front=living?-1:1;
+    for(const k of [-1,1]){
+        const x=living?-.74+k*.70:-2.65+k*.545;
         if(kind==='Daisy cushions'){
-            for(let j=0;j<6;j++){let a=j*Math.PI/3;ellipsoid(x+.13*Math.cos(a),.99+.13*Math.sin(a),-3.02,.105,.102,.10,'#f2d8bd',12,8)}
-            ellipsoid(x,.99,-2.95,.098,.095,.07,'#e7b770',12,8);
+            for(let j=0;j<6;j++){
+                const a=j*Math.PI/3;
+                ellipsoid(x+.13*Math.cos(a),seat+.213+.13*Math.sin(a),z,.105,.102,.10,'#f2d8bd',12,8);
+            }
+            ellipsoid(x,seat+.213,z+front*.07,.098,.095,.07,'#e7b770',12,8);
         }else if(kind==='Cloud cushions'){
-            for(const [dx,dy,r] of [[-.15,0,.12],[0,.045,.16],[.15,0,.12]])ellipsoid(x+dx,.97+dy,-2.99,r,r,.14,'#eee1d3',14,9);
-        }else if(x<-3)ellipsoid(x,.98,-2.99,.33,.32,.17,color);
-        else roundBox(x,.94,-2.97,.44,.44,.23,.11,color);
+            for(const [dx,dy,r] of [[-.15,0,.12],[0,.04,.16],[.15,0,.12]])
+                ellipsoid(x+dx,seat+.12+dy,z,r,r,.128,'#eee1d3',14,9);
+        }else if(k<0)ellipsoid(x,seat+.254,z,.26,.26,.13,'#ebc1a7');
+        else roundBox(x,seat+.215,z,.44,.44,.23,.11,'#afa0c4');
     }
 }
 function shelfGreenery(kind){
@@ -70,12 +111,12 @@ function tableSettings(d){
         }
     }
     if(snack==='None')return;
-    roundBox(.57,.76,-.84,.35,.05,.27,.02,'#ebc5ab');
+    roundBox(.57,.765,-.774,.35,.05,.27,.02,'#ebc5ab');
     for(let i=0;i<3;i++){
-        const x=.47+i*.097,z=-.84+.040*(i%2);
+        const x=.47+i*.097,z=-.774+.040*(i%2);
         if(snack==='Macarons'){
             const c=['#c396ad','#a5b58b','#dbb18a'][i];
-            for(const [y,h,col] of [[.803,.019,c],[.824,.013,'#efcfb6'],[.844,.021,c]])
+            for(const [y,h,col] of [[.809,.019,c],[.83,.013,'#efcfb6'],[.850,.021,c]])
                 ellipsoid(x,y,z,.051,h,.045,col,12,6);
         }else if(snack==='Strawberries'){
             ellipsoid(x,.84,z,.047,.058,.046,'#c86673',12,7);

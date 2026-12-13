@@ -29,14 +29,10 @@ function livingShell(d,wallPanel){
     wallPanel(-4,1.75,2.49,.12,3.5,3.02,wall);
     wallPanel(-4,.23,-1.03,.12,.46,4.02,wall);
     wallPanel(-4,3.23,-1.03,.12,.54,4.02,wall);
-    // The ceiling stops at the stairwell. A high soffit hides the upper landing.
+    // The taller stairwell starts before the turn so the bed is visible from the first step.
     box(-.97,3.52,0,6.06,.10,8,d.ceilingColor);
-    box(3.03,3.52,1.29,1.94,.10,5.42,d.ceilingColor);
-    box(3.03,4.39,-2.70,1.94,.12,2.6,'#815445');
-    box(3.03,3.93,-3.96,1.94,1,.12,wall);
-    box(3.96,3.94,-2.7,.12,1,2.6,wall);
-    box(2.05,3.94,-2.7,.09,1,2.6,wall);
-    box(3,3.94,-1.4,2,1,.09,wall);
+    box(3.03,3.52,1.63,1.94,.10,4.74,d.ceilingColor);
+    stairwellView(d);
     for(const side of [-1,1]){
         if(nook||side<0)box(side*3.9,.088,0,.12,.17,8,'#906453');
         if(!nook||side>0)box(0,.088,side*3.9,8,.17,.12,'#906453');
@@ -65,13 +61,7 @@ function livingSofa(d){
         for(const k of [-1,1])ellipsoid(x+k*.18,1.02,.845,.032,.033,.016,fabric,8,5);
     }
     for(const x of [-2.02,.54])roundBox(x,.74,.74,.36,.77,1.16,.17,fabric,6);
-    const first=verts.length;
-    sofaPillows(d.pillows||'Classic pair');
-    plush(d.sofaFriend||'Sleepy cat',-3.46,.77,-2.71,.85);
-    for(let j=first;j<verts.length;j+=6){
-        verts[j]=-.74-(verts[j]+2.65)*1.13;
-        verts[j+2]=.56-(verts[j+2]+2.71);
-    }
+    sofaDetails(d);
     // A knitted throw hangs over one arm, ending in individual tassels.
     for(let j=0;j<12;j++){
         const z=.29+j*.064,c=j%4?'#efcd9f':'#c78b70';
@@ -98,11 +88,11 @@ function livingTV(d){
     if(soft)box(-.74,1.49,-3.58,2.56,1.44,.092,'#302638');
     else roundBox(-.74,1.49,-3.58,2.56,1.44,.092,.044,'#302638',4);
     livingPlant(-2.19,.69,-3.39,.122,'#e4b098',true);
-    plush('Honey bear',.69,.69,-3.44,.68);
+    plush('Honey bear',.69,.693,-3.44,.68,-.23);
     box(-.74,2.99,-3.73,3.36,.09,.37,'#b88358');
     livingPlant(-2.13,3.04,-3.72,.095);
     for(let i=0;i<7;i++)box(-1.86+i*.09,3.17,-3.72,.079,.26+.045*Math.sin(i),.19,['#c8887c','#9f948c','#946880'][i%3]);
-    plush('Rose rabbit',.63,3.035,-3.70,.65);
+    plush('Rose rabbit',.63,3.035,-3.70,.65,-.19);
     const kind=d.fairyLights||'Warm white';
     if(kind!=='None'){
         const at=i=>[-2.43+i*.188,2.89-.345*Math.sin(i*Math.PI/18),-3.43];
@@ -131,7 +121,7 @@ function livingLibrary(d){
         box(x,y-h*.24,z-.005,.087,.02,.008,cream);
     }
     if(d.shelfPlant!=='None')livingPlant(1.61,2.37,-3.63,.19,'#ae7359',d.shelfPlant==='Flowering vine');
-    plush('Rose rabbit',1.56,1.833,-3.58,.86);
+    plush('Rose rabbit',1.56,1.827,-3.58,.79,-.18);
 }
 function readingLight(){
     const oak='#a57153';

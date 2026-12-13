@@ -156,6 +156,9 @@ def avatar_patch(data):
             out[k] = v
         elif k == "stature" and v in ("Petite", "Medium", "Tall"):
             out[k] = v
+        elif k == "bottoms" and v in ("Straight jeans", "Baggy denim", "Parachute cargos",
+                                       "Balloon sweats", "Wide pleats", "Slim trousers"):
+            out[k] = v
         elif k == "outfit" and v in ("Pullover", "Fitted tee", "Academy jacket",
                                       "Flight jacket", "Hoodie", "Cloud cardigan", "Weekend suit"):
             out[k] = v

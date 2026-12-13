@@ -131,20 +131,6 @@ function archedBookcase(){
 
 }
 
-function sofaCat(){
-    const x=-3.46,y=.84,z=-2.71;
-    ellipsoid(x,y+.09,z,.22,.16,.17,'#f0dac1');
-    ellipsoid(x+.105,y+.20,z+.055,.138,.127,.13,'#f7e2c6');
-    for(const side of [-1,1]){
-        const xx=x+.105+side*.083;
-        const triangle=(yy,zz,width,height,color)=>face([xx-width,yy,zz],[xx+width,yy,zz],[xx+side*.015,yy+height,zz-.013],[xx+side*.015,yy+height,zz-.013],color,1);
-        triangle(y+.285,z+.13,.047,.084,'#ddbb9c');triangle(y+.294,z+.134,.026,.051,'#e7afaa');
-        ellipsoid(x+.105+side*.047,y+.22,z+.172,.023,.005,.007,'#6c524a',8,4,side*.13);
-    }
-    ellipsoid(x+.105,y+.195,z+.184,.013,.009,.006,'#b98280',6,4);
-    ellipsoid(x-.045,y+.06,z+.13,.15,.057,.055,'#d6af92',12,5,-.12);
-}
-
 function gardenView(theme){
     const night=theme==='Night',sunset=theme==='Evening',morning=theme==='Morning';
     const sky=night?'#586589':sunset?'#f3b395':morning?'#f9d4a9':'#b9dce1';

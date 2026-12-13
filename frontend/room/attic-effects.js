@@ -109,6 +109,10 @@ function drawRoomGlows(){
 function canvasRoomLight([x,y,z],base,theme){
     if(!isLiving()&&z< -4.15)return base;
     const night=duskAmount(theme);
+    if(isLiving()&&y>3.45&&z< -3.65&&x>2){
+        const glow=lightOn('steps')?(.28+.62*night)/(1+3*((x-3.65)**2+(y-4.31)**2+(z+4.65)**2)):0;
+        return [base[0]*(.89-.28*night+glow),base[1]*(.86-.29*night+.66*glow),base[2]*(.845-.085*night+.35*glow)];
+    }
     let warm=0;
     for(const f of roomFixtures()){
         if(!lightOn(f.key))continue;

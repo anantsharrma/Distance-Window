@@ -65,7 +65,10 @@ def read(c,t,v=0):
 
 def exercise(c,a,b):
     t=a['token'];u=b['token']
-    look = dict(build='Muscular', stature='Tall', outfit='Fitted tee', style='Layered', eyes='#514a76')
+    for style in ('Straight jeans','Baggy denim','Parachute cargos','Balloon sweats','Wide pleats','Slim trousers'):
+        post(c,'update',{'type':'avatar','patch':{'bottoms':style}},t)
+        assert read(c,u)['state']['avatars'][0]['bottoms']==style
+    look = dict(bottoms='Slim trousers', build='Muscular', stature='Tall', outfit='Fitted tee', style='Layered', eyes='#514a76')
     for outfit,style in zip(('Flight jacket','Hoodie','Cloud cardigan','Weekend suit','Pullover'),
                             ('Tousled','Quiff','Waves','Blunt bob','Loose bun')):
         post(c,'update',{'type':'avatar','patch':{'outfit':outfit,'style':style}},t)
@@ -73,7 +76,7 @@ def exercise(c,a,b):
         assert saved['outfit']==outfit and saved['style']==style
     partner = read(c,u)['state']['avatars'][1]
     post(c,'update',{'type':'avatar','slot':1,'patch':{**look,'activity':'Sleeping'}},t)
-    post(c,'update',{'type':'avatar','patch':dict(build='invalid',outfit='',eyes='invalid')},t)
+    post(c,'update',{'type':'avatar','patch':dict(build='invalid',bottoms='invalid',outfit='',eyes='invalid')},t)
     avatars = read(c,u)['state']['avatars']
     assert all(avatars[0][key] == value for key,value in look.items()) and avatars[1] == partner
     assert read(c,u)['state']['avatars'][0]['activity']=='Sleeping'

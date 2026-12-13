@@ -1,10 +1,10 @@
 // Optional palettes only change clothes and hair. Keep the name, build, eyes and skin.
 const studioLooks={
-    'Maple':['Tousled','Flight jacket','#c96932','#54534a'],
-    'Chai':['Loose bun','Cloud cardigan','#d4ac89','#af796b'],
-    'Midnight':['Quiff','Hoodie','#444251','#303242'],
-    'Pearl':['Waves','Weekend suit','#e4d6cb','#d4bca6'],
-    'Cocoa':['Blunt bob','Pullover','#a4563b','#443948']
+    'Maple':['Tousled','Flight jacket','#c96932','#54534a','Parachute cargos'],
+    'Chai':['Loose bun','Cloud cardigan','#d4ac89','#af796b','Baggy denim'],
+    'Midnight':['Quiff','Hoodie','#444251','#303242','Balloon sweats'],
+    'Pearl':['Waves','Weekend suit','#e4d6cb','#d4bca6','Wide pleats'],
+    'Cocoa':['Blunt bob','Pullover','#a4563b','#443948','Slim trousers']
 };
 function characterEditor(avatar,slot){
     const a={...avatar,...avatarAppearance(avatar,slot)};
@@ -16,8 +16,8 @@ function characterEditor(avatar,slot){
         '<div class="lookStrip" aria-label="Outfit ideas">'+Object.keys(studioLooks).map(name=>'<button type="button" data-look-preset="'+name+'">'+name+'</button>').join('')+'</div>'+
         '<label for="name">Name</label><input id="name" maxlength="24" value="'+esc(a.name)+'"><div class="two">'+
         select('characterType','Character type',a.characterType==='Current style'?['Current style','Female','Male']:['Female','Male'])+select('build','Build',buildChoices[a.characterType])+select('stature','Height',Object.keys(avatarHeights))+
-        select('style','Hair',hairOptions)+select('outfit','Outfit',wardrobe)+
-        '</div><div class="studioColors">'+[['skin','Skin'],['hair','Hair'],['eyes','Eyes'],['shirt','Top'],['pants','Bottom']].map(([id,label])=>
+        select('style','Hair',hairOptions)+select('outfit','Top',wardrobe)+select('bottoms','Bottoms',bottoms)+
+        '</div><div class="studioColors">'+[['skin','Skin'],['hair','Hair'],['eyes','Eyes'],['shirt','Top'],['pants','Bottoms']].map(([id,label])=>
             '<label>'+label+'<input type="color" id="'+id+'" value="'+esc(a[id])+'"></label>').join('')+
         '</div><label class="glassesOption"><input id="glasses" type="checkbox" '+(a.glasses?'checked':'')+'> Glasses</label><button id="saveAvatar" class="wide">Save character</button>';
 }
@@ -34,7 +34,7 @@ function wireCharacterEditor(a){
     const {surface,context,draw}=studio;
     $('studioMount').append(surface);
     function values(){
-        const v=Object.fromEntries(['build','stature','style','outfit','skin','hair','eyes','shirt','pants'].map(id=>[id,$(id).value]));
+        const v=Object.fromEntries(['build','stature','style','outfit','bottoms','skin','hair','eyes','shirt','pants'].map(id=>[id,$(id).value]));
         if($('characterType').value!=='Current style')v.characterType=$('characterType').value;
         return {...v,name:$('name').value.trim()||a.name,glasses:$('glasses').checked};
     }
@@ -54,7 +54,7 @@ function wireCharacterEditor(a){
     for(const button of mount.parentElement.querySelectorAll('[data-look-preset]')){
         button.onclick=()=>{
             const preset=studioLooks[button.dataset.lookPreset];
-            ['style','outfit','shirt','pants'].forEach((key,i)=>$(key).value=preset[i]);
+            ['style','outfit','shirt','pants','bottoms'].forEach((key,i)=>$(key).value=preset[i]);
             draft=values();last=-100;
         };
     }
@@ -70,7 +70,7 @@ function wireCharacterEditor(a){
             if(draw){
                 context.viewport(0,0,w,h);context.enable(context.DEPTH_TEST);context.clearColor(0,0,0,0);context.clear(context.COLOR_BUFFER_BIT|context.DEPTH_BUFFER_BIT);
                 const scale=avatarHeights[draft.stature];
-                const y=portrait?1.058*scale:.708*scale,dist=(portrait?1.09:2.03)*scale;
+                const y=portrait?1.108*scale:.708*scale,dist=(portrait?.90:1.94)*scale;
                 const view=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,-y,-dist,1]);
                 draw({phase,p:[0,0,0],tilt:0,heading:yaw},draft,anim,1,[1,1,1],me,'Day',mul(perspective(.76,w/h),view));
             }else{

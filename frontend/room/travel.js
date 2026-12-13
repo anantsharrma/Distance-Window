@@ -167,9 +167,11 @@ function tickTravel(dt){
             cam=compact?[-.79,1.82,.06]:[-.39,1.85,.46];
             lookAtPoint([hatch.x,.97+progress*1.86,3.09]);
         }else{
-            cam=compact?[.18,1.52+progress*.66,2.29]:[.19,1.63+progress*.67,1.68];
-            if(windowNook())cam=[3.09,1.81+progress*.85,2.62-progress*3.3];
-            lookAtPoint([3.08-.39*progress**5,.86+1.81*progress,.55-3.54*progress]);
+            // Rise behind the couple and keep the opening in frame at the turn.
+            const follow=ease(progress),turn=ease(clamp((progress-.57)/.43,0,1));
+            cam=[lerp(windowNook()?3.23:2.17,3.47,follow),1.72+1.39*follow+.807*ease(clamp((progress-.865)/.135,0,1)),
+                lerp(compact?3.27:3.1,-1.16,follow)];
+            lookAtPoint([3.26-.48*turn,1.04+progress*2.17+.51*turn,.29-3.68*progress]);
         }
         if(seconds>=duration)trip.done();
     }else{
