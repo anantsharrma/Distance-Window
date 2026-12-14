@@ -17,7 +17,8 @@ static.mkdir(parents=True, exist_ok=True)
 bundles = {
     "keepsakes.js": ["room/packages.js", "room/living-plans.js", "room/living-architecture.js", "room/living.js", "room/kitchen.js", "room/home-views.js", "room/home-layout.js", "room/stairs.js", "room/travel.js", "room/attic.js", "room/attic-sky.js", "room/attic-canvas.js", "room/attic-effects.js", "room/keepsakes.js", "room/furnishings.js", "room/workstations.js", "room/gym.js", "room/interior.js", "room/decorations.js", "room/lighting.js"],
     "characters.js": ['characters/tailoring.js', 'characters/shapes.js', 'characters/face.js', 'characters/portraits.js', 'characters/moments.js', 'characters/activities.js', 'characters/motion.js', 'characters/styling.js', 'characters/performance.js', 'characters/models.js', 'characters/editor.js'],
-    "controls.js": ["interface/email.js", "interface/accounts.js", "interface/sync.js", "interface/notifications.js", "interface/light-switches.js", "interface/activity-menu.js", "interface/walking.js", "interface/controls.js"],
+    "controls.js": ["interface/email.js", "interface/accounts.js", "interface/sync.js", "interface/notifications.js", "interface/light-switches.js", "interface/activity-menu.js", "interface/walking.js", "interface/controls.js",
+                    "tutorial/chapters.js", "tutorial/illustrations.js", "tutorial/guide.js"],
     "letters.js": ["letters/placement.js", "letters/letters.js"],
 }
 (public / "icons").mkdir(exist_ok=True)
@@ -52,8 +53,19 @@ for name, paths in bundles.items():
     html = html.replace(tags, f'<script src="{url}" integrity="{integrity}"></script>')
 
 for stylesheet in ("frontend/letters/letter-style.css", "frontend/interface/controls.css"):
-    url = publish(Path(stylesheet).name, (root / stylesheet).read_bytes())
+    styles = (root / stylesheet).read_bytes()
+    if stylesheet.endswith("/controls.css"):
+        html = html.replace('<link rel="stylesheet" href="frontend/tutorial/guide.css">', '')
+        styles += b"\n" + (root / "frontend/tutorial/guide.css").read_bytes()
+    url = publish(Path(stylesheet).name, styles)
     html = html.replace(f'href="{stylesheet}"', f'href="{url}"')
+# Stable across identical builds, including the separate production CI build.
+# The next visit after a code update gets a fresh tour without a version request.
+release = hashlib.sha256(html.encode())
+for source in [root / "sw.js", root / "manifest.webmanifest", root / "schema.sql",
+               *sorted((root / "database").glob("*.sql")), *sorted((root / "src").rglob("*.py"))]:
+    release.update(source.read_bytes())
+html = html.replace('data-release="source"', f'data-release="{release.hexdigest()[:20]}"')
 # Keep previous immutable URLs available to installed apps across a deployment.
 (public / "index.html").write_text(html)
 config = {"cloud": True, "build": BUILD, "backend": "FastAPI", "sync": "room-events"}

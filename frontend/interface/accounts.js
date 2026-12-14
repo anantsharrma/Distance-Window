@@ -23,6 +23,7 @@ function clearRoomView(){
     delivery=null;clearPhotoTextures();persist();updatePeople();panel='settings';renderPanel();
 }
 function endAccountView(){
+    homeGuide.signOut();
     account=null;issuedRecovery=null;localStorage.removeItem(pushOwnerKey);clearRoomView();
 }
 function openAccountDialog(action){

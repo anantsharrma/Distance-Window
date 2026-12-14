@@ -60,6 +60,12 @@ Paths below are relative to the repository root.
 | `test_api.py` | Local API and SQLite-backed D1 contract checks for accounts, isolation, persistence, subscriptions, invitations, letters and room edits. |
 | `README.md`, `PROJECT-GUIDE.md`, `.gitignore` | Setup and deployment instructions, this architecture guide, and exclusions for local environments, databases, secrets and generated tooling. |
 
+### Home tour
+
+`prepare_assets.py` stamps the HTML with a content hash of the built page, app code, service worker, manifest and database schema. Rebuilding identical files leaves the hash alone. The next normal page load after a change opens the tour. Browsers remember the release and last chapter in local storage per guest or account. Clearing site data resets progress. There is no additional server endpoint, room event, polling timer or second scene.
+
+To exercise the guide, build assets, start the local Worker with a local D1 database and the current schema on port 18742, then run `python tests/home_tour.py` with Playwright and Chromium installed. This creates disposable accounts in local D1.
+
 ### Browser source in frontend/
 
 | Path | Responsibility |
@@ -82,6 +88,9 @@ Paths below are relative to the repository root.
 | `room/lighting.js` | Calculates light falloff and projected shadows for each floor. |
 | `room/attic-effects.js` | Tracks the active floor’s bulbs, draws the glow pass and approximates light in the Canvas fallback. |
 | `interface/light-switches.js` | Defines the switches shown for each floor. Sends only the changed key through the existing settings action. The server merges the patch and supplies defaults for older saves. |
+| `tutorial/chapters.js` | Chapter copy, menu paths and example labels. Update these when adding new features. |
+| `tutorial/illustrations.js` | Local SVG examples with two states per chapter. |
+| `tutorial/guide.js`, `tutorial/guide.css` | Tour lifecycle, account progress, index, gestures, keyboard controls and responsive layout. |
 | `interface/walking.js` | Combines the touch joystick and WASD in camera coordinates and keeps look gestures on a separate pointer. |
 | `interface/controls.js`, `interface/controls.css` | Side controls and panel navigation, focus behavior, responsive layout and character studio styling. |
 | `interface/sync.js` | Receives room signals, coalesces state reads and handles reconnects and fallback checks. |

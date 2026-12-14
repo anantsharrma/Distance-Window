@@ -1,0 +1,83 @@
+#guideLaunch{min-height:44px;color:#ffe4b8;background:#674459;border-color:#edbf8c66}
+#guideLaunch span{margin-right:5px}
+#homeGuide{
+    --plum:#42283f;--rose:#89415b;--cream:#fff7eb;
+    width:min(454px,calc(100vw - 24px));max-width:none;height:min(calc(50vw + 438px),676px);
+    max-height:calc(100% - 24px);
+    max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    margin:auto;padding:0;overflow:hidden;border:none;border-radius:26px;
+    background:var(--cream);color:var(--plum);font:15px/1.5 system-ui,sans-serif;
+    box-shadow:0 22px 75px #180d29ae,0 0 0 1px #fff6;
+}
+#homeGuide[open]{display:flex;flex-direction:column;animation:guideEnter .3s ease-out}
+#homeGuide::backdrop{background:#190f2bb0;backdrop-filter:blur(4px)}
+#homeGuide [hidden]{display:none}
+#homeGuide button{font:inherit;font-weight:600;min-height:44px;padding:8px 13px;background:transparent;border:none;touch-action:manipulation}
+#homeGuide button:focus-visible{outline:3px solid #bd7476;outline-offset:-3px}
+#homeGuide header,#homeGuide footer{display:flex;align-items:center;gap:9px;flex-shrink:0}
+#homeGuide header{padding:4px 12px;background:#221949;color:#fff0dd;justify-content:space-between;font-size:14px}
+#homeGuide header button:hover,#homeGuide #guideBack:hover{background:#ce94ba33}
+#homeGuide #guideTopics::before{content:'☰';font-size:15px;margin-right:9px;color:#ffcf9a}
+#homeGuide #guideClose{font:28px/1 system-ui,sans-serif;width:44px;padding:0}
+#guideCount{margin-left:auto;color:#f2d7ee;font-size:13px;font-variant-numeric:tabular-nums}
+#guideScroll{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:0;touch-action:pan-y pinch-zoom}
+#homeGuide #guideTry{display:block;position:relative;overflow:hidden;width:100%;padding:0;border-radius:0;background:#23194c;color:#fff5df}
+#guideTry svg{display:block;width:100%;aspect-ratio:2;animation:guideFade .32s ease-out}
+#homeGuide #guideTry span{
+    position:absolute;bottom:4.5%;left:50%;transform:translateX(-50%);
+    font-size:13px;line-height:1;white-space:nowrap;border-radius:22px;
+    padding:10px 16px;background:#3e2649;border:1px solid #ffddab9c;box-shadow:0 4px 14px #170d2940
+}
+#guideTry span::before{content:'✦';color:#ffcf9a;margin-right:7px}
+#homeGuide #guideTry:hover span{background:#663b59}
+#homeGuide .guide-copy{padding:19px 26px 22px}
+#guideNote{font-weight:750;text-transform:uppercase;letter-spacing:1.55px;font-size:10.5px;color:var(--rose)}
+#homeGuide h2{font:normal 30px/1.1 Georgia,serif;letter-spacing:-.55px;margin:5px 0 11px;color:var(--plum)}
+#guidePath{font-weight:650;color:var(--rose);font-size:14px}
+#guideText{margin:10px 0 14px}
+#homeGuide #guideTip{position:relative;padding-left:23px;font-size:14px;margin:0;color:#65465b}
+#guideTip::before{content:'♡';font:20px/1.1 Georgia,serif;color:#a44461;position:absolute;left:0}
+.guide-track{background:#f1ded7;height:4px;flex:none}
+#guideProgress{height:100%;border-radius:0 8px 8px 0;background:linear-gradient(to right,#db8490,#954266);transition:width .22s}
+#homeGuide footer{padding:13px 20px 15px;justify-content:space-between}
+#homeGuide #guideBack{font-size:23px;line-height:1;padding:4px;background:#efdedd;width:44px;border-radius:50%;flex-shrink:0}
+#homeGuide #guideNext{white-space:nowrap;margin-left:auto;background:var(--plum);color:var(--cream);border-radius:24px;padding:10px 21px;letter-spacing:.2px}
+#homeGuide #guideNext:hover{background:var(--rose)}
+#guideDemo{font-size:12px;color:#725060;line-height:1.44}
+#homeGuide:has(#guideIndex:not([hidden])) #guideDemo{display:none}
+#guideIndex{padding:16px 22px}
+#guideIndex button{display:flex;gap:16px;width:100%;align-items:center;text-align:left}
+#guideIndex button span{color:var(--rose);font-size:12px;font-weight:700}
+#guideIndex button::after{content:'→';margin-left:auto;color:var(--rose)}
+#guideIndex button:hover,#guideIndex [aria-current]{background:#f4dedc}
+#guideLive{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@keyframes guideEnter{from{opacity:0;transform:translateY(9px)}}
+@keyframes guideFade{from{opacity:.65}}
+@media(max-width:400px),(max-height:740px){
+    #homeGuide .guide-copy{padding:13px 19px 16px}
+    #homeGuide h2{font-size:26px}
+    #homeGuide footer{padding:10px 14px;gap:7px}
+    #homeGuide #guideNext{padding:10px 14px}
+    #guideDemo{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:540px){
+    #homeGuide{width:min(744px,calc(100vw - 30px))}
+    #guidePage{display:grid;grid-template-columns:40% 60%;align-items:start}
+    #homeGuide #guideTry{position:sticky;top:0;border-radius:0 0 16px 0}
+    #guideIndex{display:grid;grid-template-columns:1fr 1fr}
+    #guideIndex h2{grid-column:1/-1}
+    #homeGuide header{padding-block:0}
+    #homeGuide footer{padding-block:5px}
+}
+@media(max-width:350px),(max-height:580px) and (orientation:landscape){
+    #homeGuide #guideTry span{font-size:11px;padding:7px 9px;bottom:3%}
+    #homeGuide #guideNext{font-size:13px;padding:9px 12px}
+}
+@media(max-height:540px) and (orientation:landscape) and (max-width:600px){
+    #guideIndex{grid-template-columns:1fr}
+    #guidePage{grid-template-columns:44% 56%}
+}
+@media(prefers-reduced-motion:reduce){
+    #homeGuide[open],#guideTry svg{animation:none}
+    #guideProgress{transition:none}
+}

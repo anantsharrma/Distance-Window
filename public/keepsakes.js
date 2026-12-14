@@ -924,7 +924,7 @@ async function departFloor(target){
     const from=activePackage();
     if(panel==='floors'){panel='';renderPanel()}
     // Do not interrupt a letter editor or replay old journeys after reconnecting.
-    if(from===target||document.hidden||$('accountDialog').open||$('postbox').open||
+    if(from===target||document.hidden||$('homeGuide').open||$('accountDialog').open||$('postbox').open||
         matchMedia('(prefers-reduced-motion: reduce)').matches||![from,target].includes('apartment'))return;
     const trip=travel={from,to:target,ladder:[from,target].includes('attic'),
         up:from==='living'||target==='attic',open:0,skip:false};

@@ -6,6 +6,12 @@ The proposed Render/PostgreSQL/Supabase/WebSocket architecture was changed to me
 
 See the [project and backend guide](PROJECT-GUIDE.md) for the current architecture, room lifecycle, database tables and file map.
 
+## Take the home tour
+
+The illustrated guide opens the first time you visit and again after an app update. Tap a picture to try a sample, swipe or use the arrows to turn the page, and open **Topics** to jump to a feature. Examples stay on this device and never change your room or send alerts.
+
+Close it at any time. Choose **••• → Home tour** to resume, or choose **Topics → Start from the beginning** to replay. A notification link opens its destination first. The tour can wait until your next ordinary visit.
+
 ## Moving around the home
 
 Open **Floors** on the right side of a paired room. Both partners start in the **Bedroom** (the former apartment). Go downstairs to the **Living room** or climb through the hatch to the **Starlight attic**. To travel between the living room and attic, stop in the bedroom. **Look around** changes your own camera without moving your partner. **Skip** or a device’s reduced-motion setting bypasses the travel animation on that device.
