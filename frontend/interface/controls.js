@@ -24,7 +24,7 @@ function setupRoomControls(){
         if(!mappings.some(([b,tray])=>b.contains(e.target)||tray.contains(e.target)))dismiss();
     });
     document.addEventListener('keydown',e=>{
-        if(e.key!=='Escape'||$('postbox').open||$('homeGuide').open)return;
+        if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
         const open=mappings.find(([,tray])=>!tray.hidden);
         if(open){dismiss();open[0].focus();e.stopImmediatePropagation()}
         else if(panel){panel='';renderPanel();focusRoomControl();e.stopImmediatePropagation()}

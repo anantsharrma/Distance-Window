@@ -11,14 +11,14 @@ def reply(data, status=200):
     return JSONResponse(data, status_code=status, headers=HEADERS)
 
 
-async def parse(req):
-    if int(req.headers.get("content-length", "0")) > MAX_BODY:
+async def parse(req, maximum=MAX_BODY):
+    if int(req.headers.get("content-length", "0")) > maximum:
         raise APIError("Request too large", 413)
     parts = []
     n = 0
     async for chunk in req.stream():
         n += len(chunk)
-        if n > MAX_BODY:
+        if n > maximum:
             raise APIError("Request too large", 413)
         parts.append(chunk)
     return require_dict(json.loads(b"".join(parts)))
@@ -29,6 +29,8 @@ async def api_error(req, exc):
 
 
 async def unexpected(req, exc):
-    return reply(
-        {"error": "Server unavailable. Check database setup or free quota."}, 503
-    )
+    from ..services.support import incident
+    env = req.scope.get("env")
+    if env is not None:
+        await incident(env.DB, "server")
+    return reply({"error": "Temporarily unavailable. Please reconnect and try again."}, 503)

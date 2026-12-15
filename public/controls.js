@@ -190,7 +190,7 @@ async function refresh(){
         if(connection!==sync||!canPoll())return;
         const epoch=editEpoch, hint=hintSerial;
         lastHintRead=Date.now();
-        const response=await fetch('/api/state?version='+version,{headers:roomHeaders(connection),cache:'no-store'});
+        const response=await fetch('/api/state?version='+version,{headers:roomHeaders(connection),signal:AbortSignal.timeout(20000),cache:'no-store'});
         if(connection!==sync)return;
         if(response.status===401&&cloudMode){
             endAccountView();return;
@@ -211,7 +211,7 @@ async function refresh(){
         }
         const d=await response.json();
         if(connection!==sync)return;
-        pollFailures=retryAt=0;lastSync=Date.now();
+        roomSafety.connection(false);pollFailures=retryAt=0;lastSync=Date.now();
         if(writes!==pending||epoch!==editEpoch){stale=true;return}
         if(d.state&&d.version!==version){
             lastChange=lastSync;
@@ -251,7 +251,7 @@ async function refresh(){
         if(travel)endTravel();
         if(sync!==connection)return;
         if(panel==='floors')renderPanel();
-        pollFailures++;
+        pollFailures++;roomSafety.connection(true);
         const backoff=Math.min(300000,5000*2**Math.min(pollFailures-1,6));
         retryAt=Math.max(retryAt,Date.now()+backoff+Math.random()*1000);
         updatePeople();
@@ -633,7 +633,7 @@ function setupRoomControls(){
         if(!mappings.some(([b,tray])=>b.contains(e.target)||tray.contains(e.target)))dismiss();
     });
     document.addEventListener('keydown',e=>{
-        if(e.key!=='Escape'||$('postbox').open||$('homeGuide').open)return;
+        if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
         const open=mappings.find(([,tray])=>!tray.hidden);
         if(open){dismiss();open[0].focus();e.stopImmediatePropagation()}
         else if(panel){panel='';renderPanel();focusRoomControl();e.stopImmediatePropagation()}

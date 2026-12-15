@@ -133,3 +133,17 @@ CREATE TRIGGER IF NOT EXISTS consume_email_verification AFTER INSERT ON verified
 BEGIN
     DELETE FROM email_challenges WHERE username=NEW.username;
 END;
+
+-- Private, short-lived support inbox. No client read route or room identifiers.
+CREATE TABLE IF NOT EXISTS support_queue (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    release TEXT NOT NULL,
+    created INTEGER NOT NULL DEFAULT (unixepoch()),
+    due INTEGER NOT NULL DEFAULT (unixepoch()),
+    attempts INTEGER NOT NULL DEFAULT 0,
+    delivered INTEGER
+);
+CREATE INDEX IF NOT EXISTS support_due ON support_queue(due) WHERE delivered IS NULL;
+CREATE INDEX IF NOT EXISTS support_created ON support_queue(created);

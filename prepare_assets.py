@@ -41,8 +41,11 @@ def publish(name, data):
 
 
 html = (root / "index.html").read_text()
-inline, = re.findall(r"<script>(.*?)</script>", html, re.S)
-hashes = [signature(inline.encode())]
+# Keep recovery usable even if an external JS bundle is missing.
+recovery = (root / "frontend/interface/recovery.js").read_text()
+html = html.replace('<script src="frontend/interface/recovery.js"></script>', f"<script>{recovery}</script>")
+hashes = [signature(script.encode()) for script in re.findall(r"<script>(.*?)</script>", html, re.S)]
+assert len(hashes) == 2
 for name, paths in bundles.items():
     data = b"\n".join((root / "frontend" / path).read_bytes() for path in paths)
     url = publish(name, data)

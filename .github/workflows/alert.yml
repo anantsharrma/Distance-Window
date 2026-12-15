@@ -1,0 +1,36 @@
+name: Owner alerts
+on:
+  workflow_run:
+    workflows: [Deploy Distance Window, Production monitor]
+    types: [completed]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  alert:
+    # Never check out, run, or consume artifacts from the triggering branch.
+    if: >-
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'timed_out')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      FAILED_RUN: ${{ github.event.workflow_run.id }}
+      CHECK_NAME: ${{ github.event.workflow_run.name }}
+      RESULT: ${{ github.event.workflow_run.conclusion }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Assign one owner alert per incident or close it on recovery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python ops/alerts.py notify
+      - name: Also queue private email when D1 is reachable
+        if: always() && env.RESULT != 'success'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python ops/alerts.py queue

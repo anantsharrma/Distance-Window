@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request, Response
 from ..config import BUILD, HEADERS
 from ..database.provider import cloud, repository
 from ..errors import APIError
-from ..services import accounts, account_controls, letters, push, room_events, email
+from ..services import accounts, account_controls, letters, push, room_events, email, support
 from ..services.auth import auth
 from ..services.rooms import enter, read_state, update
 from .http import parse, reply
@@ -28,7 +28,17 @@ async def check_limit(req, key):
 
 
 @router.get("/api/health")
-async def health():
+async def health(req: Request):
+    if cloud(req):
+        try:
+            row = await req.scope["env"].DB.prepare("""
+                SELECT EXISTS(SELECT 1 FROM account_rooms LIMIT 1) AS rooms,
+                       EXISTS(SELECT 1 FROM support_queue LIMIT 1) AS reports
+            """).first()
+            if row is None:
+                raise RuntimeError()
+        except Exception:
+            return reply({"ok": False}, 503)
     return reply({"ok": True, "build": BUILD, "backend": "FastAPI"})
 
 
@@ -36,7 +46,7 @@ async def health():
 @router.get("/api/config")
 async def config(req: Request):
     return reply(
-        {"cloud": cloud(req), "emailDeliveryConfigured": cloud(req) and email.available(req.scope["env"]), "build": BUILD, "backend": "FastAPI", "sync": "room-events" if cloud(req) else "polling"}
+        {"cloud": cloud(req), "reportSenderConfigured": cloud(req) and support.configured(req.scope["env"]), "emailDeliveryConfigured": cloud(req) and email.available(req.scope["env"]), "build": BUILD, "backend": "FastAPI", "sync": "room-events" if cloud(req) else "polling"}
     )
 
 
@@ -52,7 +62,7 @@ async def push_key(req: Request):
 
 @router.post("/api/{action}")
 async def post(action: str, req: Request):
-    if action not in {"register", "signin", "session", "logout", "create", "join",
+    if action not in {"bug-report", "incident", "register", "signin", "session", "logout", "create", "join",
                       "letter-part", "letter-place", "letter-read", "push-device", "push-renew", "push-test", *EMAIL_ACTIONS, "update", "recovery-code", "reset-password", "delete-room", "delete-account"}:
         raise APIError("Unknown endpoint", 404)
     try:
@@ -61,6 +71,15 @@ async def post(action: str, req: Request):
         origin = req.headers.get("origin")
         if (origin and origin != str(req.base_url).rstrip("/")) or req.headers.get("sec-fetch-site") == "cross-site":
             raise APIError("Same-origin requests required", 403)
+        if action in ("bug-report", "incident"):
+            if not cloud(req):
+                raise APIError("Reporting is available on the hosted app.",503)
+            if not origin or req.headers.get("x-dw-support") != "1":
+                raise APIError("Open the report from the app.",403)
+            ip = req.headers.get("cf-connecting-ip","unknown")
+            await check_limit(req, action+":"+ip)
+            data = await parse(req, maximum=12000)
+            return reply(await support.submit(req.scope["env"],data,ip,action=="incident"),202)
         if cloud(req) and action in (*EMAIL_ACTIONS, "push-test", "register", "signin", "join", "reset-password", "recovery-code", "delete-room", "delete-account"):
             key = req.headers.get("cf-connecting-ip", "unknown")
             await check_limit(req, "client:" + key)

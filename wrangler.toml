@@ -31,3 +31,7 @@ class_name = "InvitationRoom"
 [[migrations]]
 tag = "invitation-room-v1"
 new_sqlite_classes = ["InvitationRoom"]
+
+# Retry private support mail independently of user activity.
+[triggers]
+crons = ["7,22,37,52 * * * *"]

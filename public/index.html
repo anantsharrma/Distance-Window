@@ -1,15 +1,115 @@
-<!DOCTYPE html><html lang="en" data-release="ad60c605a3cd9bbff536"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#25252e"><link rel="stylesheet" href="static/letter-style.af2e18ec331c0593b121.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/moon-window-180.png"><link rel="icon" type="image/png" href="/icons/moon-window-192.png"><title>The Distance Window · V1.5</title><style>
+<!DOCTYPE html><html lang="en" data-release="4ae10b16aa52e1f1ddae"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#25252e"><link rel="stylesheet" href="static/letter-style.af2e18ec331c0593b121.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/moon-window-180.png"><link rel="icon" type="image/png" href="/icons/moon-window-192.png"><title>The Distance Window · V1.5</title><style>
 *{box-sizing:border-box}body{margin:0;background:#24242d;color:#f8e9d8;font:14px system-ui,sans-serif;overflow:hidden}button,input,select,textarea{font:inherit}button{color:inherit;cursor:pointer;border:1px solid #ffffff21;background:#39343f;border-radius:12px;padding:11px 13px}button:hover,button.active{background:#62505e;border-color:#dfa69b}button:focus-visible{outline:2px solid #e7ae87}#world{position:absolute;width:100%;height:100%;touch-action:none;display:block}#top{position:absolute;top:max(15px,env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:10px}.brand,.status,.hint,.panel,.dock,.viewbuttons{background:#24232ee8;border:1px solid #ffffff20;box-shadow:0 8px 28px #0004;backdrop-filter:blur(12px)}.brand{padding:13px 17px;border-radius:15px}.brand b{font-family:Georgia,serif;font-size:21px;font-weight:normal;letter-spacing:.4px}.sub{color:#bfaeae;font-size:11px;letter-spacing:1px;margin-top:3px}.status{border-radius:15px;padding:10px 12px;text-align:right;pointer-events:auto}.status small{display:block;color:#b9a9a7;margin-top:3px}.dot{display:inline-block;width:7px;height:7px;background:#a4c5a1;border-radius:50%;margin-right:5px}#people{position:absolute;top:102px;left:16px;display:flex;gap:7px;flex-direction:column;pointer-events:none}.person{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:9px;background:#292631df;padding:7px 11px 7px 7px;border:1px solid #ffffff19;border-radius:12px;min-width:160px}.portrait{width:38px;height:38px;image-rendering:pixelated;background:#50414c;border-radius:8px}.person strong{display:block;font-size:12px}.person small{color:#d4c3b9;font-size:11px}.hint{position:absolute;bottom:101px;left:50%;transform:translateX(-50%);border-radius:30px;padding:8px 15px;color:#e1cfc2;white-space:nowrap;font-size:12px;pointer-events:none}.dock{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:5px;border-radius:19px;padding:7px;max-width:calc(100% - 20px)}.dock button{min-width:75px;padding:8px 9px;border-color:transparent;background:transparent;white-space:nowrap;font-size:11px}.dock button:hover,.dock button.active{background:#58434e}.dock i{display:block;font-style:normal;font-size:22px;margin-bottom:3px}.viewbuttons{position:absolute;right:16px;bottom:105px;border-radius:14px;padding:5px;display:flex;flex-direction:column;gap:5px}.viewbuttons button{padding:8px;width:40px;height:40px;font-size:18px;background:transparent;border:none}.panel{position:absolute;right:16px;top:101px;width:min(350px,calc(100% - 32px));max-height:calc(100% - 210px);overflow:auto;border-radius:19px;padding:17px;z-index:5}.panel[hidden]{display:none}.panel h2{font:normal 24px Georgia,serif;margin:0 0 6px}.panel p{color:#c9b8b2;font-size:13px;line-height:1.5}.panel label{display:block;color:#d3bdb3;font-size:12px;margin:13px 0 5px}.panel input:not([type=color]),.panel select,.panel textarea{width:100%;background:#201e28;color:#f8e9d8;border:1px solid #63535f;border-radius:9px;padding:10px}.panel input[type=color]{width:100%;height:35px;border:0;background:none}.panel .close{float:right;padding:4px 9px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:7px}.choices button{text-align:left;font-size:12px}.wide{width:100%;margin-top:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.gift{padding:10px;border-bottom:1px solid #ffffff15;display:flex;gap:10px;align-items:center}.gift span{font-size:23px}.gift small{display:block;color:#b9a9aa}.gift button{margin-left:auto;padding:5px 8px;font-size:11px}.toast{position:absolute;left:50%;top:15%;transform:translateX(-50%);background:#f3d5ac;color:#422f39;padding:10px 18px;border-radius:30px;z-index:20;max-width:90%;text-align:center;box-shadow:0 5px 20px #0004;pointer-events:none}.toast[hidden]{display:none}.tag{position:absolute;transform:translate(-50%,-100%);pointer-events:none;background:#282331dd;border:1px solid #ffffff22;border-radius:9px;padding:4px 8px;font-size:10px;white-space:nowrap;color:#f9e2cb}.divider{border-top:1px solid #ffffff18;margin:13px 0}#error{position:absolute;inset:0;display:none;place-items:center;background:#28232e;padding:30px;text-align:center}@media(max-width:600px){.brand b{font-size:17px}.brand{padding:10px 12px}.status{font-size:11px}.status small{font-size:10px}#people{top:88px;left:10px}.person{min-width:115px;padding:5px 7px 5px 5px}.portrait{width:30px;height:30px}.person small{font-size:10px}.dock{width:calc(100% - 20px);justify-content:space-around}.dock button{min-width:0;flex:1;padding:7px 4px;font-size:10px}.dock i{font-size:19px}.panel{top:auto;bottom:85px;right:10px;width:calc(100% - 20px);max-height:64%;padding:15px}.hint{bottom:87px;font-size:10px}.viewbuttons{right:10px;bottom:120px}.viewbuttons button{width:35px;height:35px}.tag{font-size:9px}}
 
 .brand,.status,.hint,.panel,.dock,.viewbuttons{background:linear-gradient(135deg,#432c43d9,#342639d9);border:1px solid #e9c3c54d;box-shadow:0 8px 30px #21142355;backdrop-filter:blur(16px)}.brand b{font-family:Georgia,serif;font-style:italic;color:#ffe5d2;font-size:25px}.brand{border-radius:20px}.dock{border-radius:32px;padding:8px 12px}.dock button{border-radius:22px;min-width:80px}.dock button.active{background:#a9768d50;border:1px solid #e7b5be7d}.panel{background:linear-gradient(155deg,#54364beF,#30243cef);border-color:#e5b9c46b;border-radius:24px}.panel h2{font-style:italic}.person{background:#38283dcc;border-color:#e5b9c42b}.portrait{background:#88677c}.swatches{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.swatches button{width:35px;height:35px;border-radius:10px;padding:0;border:1px solid #efc6b6a0;box-shadow:inset 0 0 10px #ffffff18}.swatches button.chosen{outline:2px solid #fce0c9;outline-offset:2px}.swatches input[type=color]{width:35px;height:35px;padding:0;cursor:pointer}.tag{background:#382739db;border-color:#e6bfd14d}.hint{background:#382739b3}#world{background:#302438}.viewbuttons button:hover{background:#a9778f44}.dock i{color:#f7d3c5}@media(max-width:780px){.dock button{min-width:0}.dock{width:min(98%,540px);padding:6px}.brand b{font-size:19px}.hint{display:none}.panel{z-index:8}.person{max-width:170px}}
 #atmosphere{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 26% 32%,#ffb19417,transparent 48%),radial-gradient(ellipse at 50% 50%,transparent 50%,#170d2940 100%);mix-blend-mode:normal;}   .dock{max-width:calc(100vw - 24px)}.photo-card{display:grid;grid-template-columns:68px 1fr;gap:10px;align-items:center;margin:9px 0;padding:8px;border:1px solid #e5b9c435;border-radius:12px}.photo-card img,.photo-placeholder{width:68px;height:61px;object-fit:cover;border-radius:6px;background:#8d6984}.photo-placeholder{display:grid;place-items:center;color:#f7dbc9;font-size:25px}.photo-card button{padding:6px 9px;font-size:12px;margin:3px 3px 0 0}.photo-card small{display:block;color:#ddc0d1}.photo-input{display:none!important} @media(max-width:780px){.dock{width:calc(100% - 12px);gap:2px}.dock button{padding:6px 3px;font-size:10px}.dock button i{font-size:17px}} @media(max-width:780px){.dock button{min-width:0;flex:1;white-space:normal;overflow-wrap:anywhere;line-height:1.1}.dock{padding:5px 4px;gap:1px}.dock button i{margin-bottom:2px}} [data-panel=together].invited{background:#84435c;color:#fff0dc;border-color:#f1b4ba}
-[data-panel=together].invited i{color:#ffccd2}.gift-actions{margin-left:auto;display:grid;gap:4px;flex-shrink:0}.gift-actions button{width:100%}.gift>div{min-width:0;overflow-wrap:anywhere}</style><link rel="stylesheet" href="static/controls.5e74bafb9f333747927d.css"></head><body><canvas id="world" tabindex="0" aria-label="Interactive 3D room"></canvas><div id="atmosphere" aria-hidden="true"></div><button id="moreActions" aria-label="Room options" title="Room options" aria-expanded="false" aria-controls="viewMenu">•••</button>
+[data-panel=together].invited i{color:#ffccd2}.gift-actions{margin-left:auto;display:grid;gap:4px;flex-shrink:0}.gift-actions button{width:100%}.gift>div{min-width:0;overflow-wrap:anywhere}</style><link rel="stylesheet" href="static/controls.809e6ebfd2dec66af7ef.css"></head><body><canvas id="world" tabindex="0" aria-label="Interactive 3D room"></canvas><div id="atmosphere" aria-hidden="true"></div><button id="moreActions" aria-label="Room options" title="Room options" aria-expanded="false" aria-controls="viewMenu">•••</button>
 <aside id="viewMenu" aria-label="Room options" hidden><button class="status" id="status"><span class="dot"></span><span id="mode">Local world</span><small id="clock">Quiet evening</small></button>
-<button id="guideLaunch" aria-haspopup="dialog"><span aria-hidden="true">✦</span> Home tour</button><div id="people"></div><div class="viewbuttons"><button id="motion" title="Enable phone motion">Motion</button><button id="home" title="Reset view">Reset</button><button id="left" title="Look left">Look left</button><button id="right" title="Look right">Look right</button><button data-move="e" title="Raise viewpoint" aria-label="Raise viewpoint">Raise</button><button data-move="q" title="Lower viewpoint" aria-label="Lower viewpoint">Lower</button></div><label><input type="checkbox" id="showWalk"> Walking joystick</label><label><input type="checkbox" id="showNames"> Character labels</label><button data-panel="settings">Room settings</button><p class="hint" id="hint">Drag to look · use the joystick or WASD to walk</p></aside><div id="tag0" class="tag"></div><div id="tag1" class="tag"></div><div hidden id="movePad" role="group" aria-label="Walking joystick" title="Drag in any direction to move. Release to stop."><span aria-hidden="true"></span></div><button id="inviteNotice" hidden>♡ &nbsp; Invitation</button>
+<button id="guideLaunch" aria-haspopup="dialog"><span aria-hidden="true">✦</span> Home tour</button><button id="reportLaunch" aria-haspopup="dialog">Report a bug</button><div id="people"></div><div class="viewbuttons"><button id="motion" title="Enable phone motion">Motion</button><button id="home" title="Reset view">Reset</button><button id="left" title="Look left">Look left</button><button id="right" title="Look right">Look right</button><button data-move="e" title="Raise viewpoint" aria-label="Raise viewpoint">Raise</button><button data-move="q" title="Lower viewpoint" aria-label="Lower viewpoint">Lower</button></div><label><input type="checkbox" id="showWalk"> Walking joystick</label><label><input type="checkbox" id="showNames"> Character labels</label><button data-panel="settings">Room settings</button><p class="hint" id="hint">Drag to look · use the joystick or WASD to walk</p></aside><div id="tag0" class="tag"></div><div id="tag1" class="tag"></div><div hidden id="movePad" role="group" aria-label="Walking joystick" title="Drag in any direction to move. Release to stop."><span aria-hidden="true"></span></div><button id="inviteNotice" hidden>♡ &nbsp; Invitation</button>
 <button id="floorButton" data-panel="floors" hidden aria-label="Floors" title="Move together"><svg width="22" height="21" viewBox="0 0 24 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65"><path d="M2 18h6v-5h5V8h5V3h4M3 10l7-7M4 3h6v6"/></svg>Floors</button>
 <dialog id="journey" aria-labelledby="tripTitle"><span id="tripTitle"></span><button id="skipTrip">Skip</button></dialog>
 <button id="roomActions" title="Room actions" aria-label="Room actions" aria-expanded="false" aria-controls="actionTray"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
 <nav id="actionTray" aria-label="Room actions" hidden><button data-panel="activity"><i>✎</i>Activity</button><button data-panel="avatar"><i>☺</i>Character</button><button data-panel="together"><i aria-hidden="true">♡</i><span id="togetherLabel" aria-live="polite">Together</span></button><button data-panel="gifts"><i aria-hidden="true">✦</i>Gifts &amp; letters</button><button data-panel="decor"><i>▧</i>Decorate</button><button data-panel="photos"><i>▣</i>Personalize</button></nav><section class="panel" id="panel" hidden></section><div class="toast" id="toast" hidden></div><div id="error">This browser could not start WebGL. Try Chrome or Edge with graphics support enabled.</div>
+<div id="networkWarning" hidden role="status">Reconnecting… Changes may not be saved.</div>
+<dialog id="recoveryDialog" aria-labelledby="recoveryTitle">
+    <h2 id="recoveryTitle">Let’s get you back home</h2><p id="recoveryCopy"></p>
+    <p>Your saved room stays on the server. Copy any unfinished writing before reloading.</p>
+    <p><button id="retryRoom">Reload room</button> <button id="safeGraphics">Simpler graphics</button></p>
+    <button id="reportCrash">Report a bug</button> <button id="dismissCrash">Dismiss</button>
+</dialog>
+<dialog id="reportDialog" aria-labelledby="reportTitle">
+    <form id="reportForm">
+        <h2 id="reportTitle">Report a bug</h2>
+        <label>Where did it happen?
+            <select id="reportKind"><option>Room</option><option>Account</option><option>Characters</option><option>Activities</option><option>Letters</option><option>Notifications</option><option>Other</option></select>
+        </label>
+        <label>What happened?
+            <textarea id="reportDetail" required minlength="10" maxlength="1600" rows="5" placeholder="I tapped … I expected … Instead …"></textarea>
+        </label>
+        <p>Only the topic, description and app version go to the developer. Leave out passwords, pair codes and private messages. Reports can wait up to 30 days for email delivery.</p>
+        <p id="reportStatus" role="status"></p>
+        <button id="reportSend" type="submit">Send report</button> <button type="button" id="reportClose">Close</button>
+    </form>
+</dialog>
+<script>// This file is inlined and integrity-pinned before the room bundles load.
+// The recovery UI must work even if no other script loads.
+window.roomSafety=(()=>{
+    const get=id=>document.getElementById(id);
+    const form=get('reportForm'),report=get('reportDialog'),recovery=get('recoveryDialog');
+    const release=document.documentElement.dataset.release;
+    let failed=false,nonce='',sent=false;
+    async function post(action,fields){
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+        try{
+            const r=await fetch('/api/'+action,{method:'POST',cache:'no-store',credentials:'omit',
+                signal:controller.signal,headers:{'Content-Type':'application/json','X-DW-Support':'1'},
+                body:JSON.stringify({release,...fields})});
+            if(r.status===429)return {limit:true};
+            if(!r.ok)throw Error();
+            return await r.json();
+        }finally{clearTimeout(timer)}
+    }
+    function fail(kind){
+        if(failed)return;
+        failed=true;
+        get('recoveryCopy').textContent=kind==='graphics'?'The graphics stopped responding. Try simpler graphics or reload the room.':
+            'We couldn’t keep the room open. Check your connection and try again.';
+        if(!recovery.open)recovery.showModal();
+        // Send only a fixed category and release ID. Never send a stack, URL or user content.
+        if(location.protocol==='https:'||location.hostname==='localhost')
+            post('incident',{kind}).catch(()=>{});
+    }
+    function openReport(){
+        if(report.open)return;
+        if(sent){form.reset();sent=false;nonce='';get('reportSend').disabled=false}
+        get('reportStatus').textContent='';
+        report.showModal();
+    }
+    get('reportLaunch').onclick=()=>{get('moreActions').click();openReport()};
+    get('reportCrash').onclick=openReport;
+    get('reportClose').onclick=()=>report.close();
+    get('retryRoom').onclick=()=>location.reload();
+    get('safeGraphics').onclick=()=>{
+        const url=new URL(location.href);
+        url.searchParams.set('safe','1');
+        if(url.href===location.href)location.reload();else location.replace(url);
+    };
+    get('dismissCrash').onclick=()=>recovery.close();
+    form.onsubmit=async e=>{
+        e.preventDefault();
+        const detail=get('reportDetail').value.trim(),status=get('reportStatus'),button=get('reportSend');
+        if(button.disabled)return;
+        if(detail.length<10){status.textContent='Please include at least 10 characters.';return}
+        button.disabled=true;
+        status.textContent='Saving your report…';
+        try{
+            nonce||=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+            const result=await post('bug-report',{kind:get('reportKind').value,detail,nonce});
+            if(result.limit){status.textContent='Report limit reached. Please try again later.';return}
+            if(!result.queued)throw Error();
+            sent=true;
+            form.reset();
+            status.textContent='Saved for delivery to the developer. Reference '+result.reference+'.';
+        }catch{status.textContent='Couldn’t confirm delivery. Keep this window open and try again when connected.'}
+        finally{button.disabled=sent}
+    };
+    get('world').addEventListener('webglcontextlost',event=>{event.preventDefault();fail('graphics')});
+    window.addEventListener('error',e=>{
+        if(e.target?.tagName==='SCRIPT')fail('startup');
+        else if(e instanceof ErrorEvent&&(!e.filename||e.filename.startsWith(location.origin+'/')))fail('browser');
+    },true);
+    window.addEventListener('unhandledrejection',e=>{
+        if(e.reason?.name!=='AbortError')fail('browser');
+    });
+    function connection(lost){
+        get('networkWarning').hidden=!(lost||!navigator.onLine);
+    }
+    window.addEventListener('offline',()=>connection(true));
+    window.addEventListener('online',()=>connection(false));
+    connection(false);
+    return {fail,connection,limited:new URLSearchParams(location.search).get('safe')==='1'};
+})();
+</script>
 <dialog id="homeGuide" aria-label="Distance Window home tour">
     <header><button id="guideTopics">Topics</button><span id="guideCount"></span><button id="guideClose" aria-label="Close tour" title="Close tour">×</button></header>
     <div id="guideScroll">
@@ -27,9 +127,9 @@
     <span id="guideLive" role="status"></span>
 </dialog>
 <dialog id="accountDialog" aria-labelledby="accountTitle"></dialog><dialog id="postbox" aria-labelledby="paperTitle"><header><h2 id="paperTitle">Letter</h2><button id="paperClose" aria-label="Close letter">Close</button></header><section id="letterPage"></section><footer id="letterFooter"></footer></dialog>
-<script src="static/keepsakes.c93277f2bb9e3a459549.js" integrity="sha256-yTJ38rueOkWVSSdPskbfEvjYF2CkOHt9Ry4+PFPmGr8="></script>
+<script src="static/keepsakes.c99739aaba07f0d48be9.js" integrity="sha256-yZc5qroH8NSL6ZsZNx/EyU+3bPceO20bRNH2IUb4pNg="></script>
 <script src="static/characters.547b372161d5586e5db2.js" integrity="sha256-VHs3IWHVWG5dsm7CqMQdkt5IdqU5c16t1IjHFbvuVzA="></script>
-<script src="static/controls.10142d4671b20810f11e.js" integrity="sha256-EBQtRnGyCBDxHoqTil3DX5VkVszob8k4fG/oZidFE5o="></script>
+<script src="static/controls.1b835527435633e0971f.js" integrity="sha256-G4NVJ0NWM+CXHzMWfXCrvXYCRzsB0xUoLGWJyzFC1Zs="></script>
 <script src="static/letters.d835fb5cafe49928bed5.js" integrity="sha256-2DX7XK/kmSi+1Qm0X0mRPsyXV3kpUhPVAi3WdOzwqQo="></script><script>
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 'use strict';
@@ -63,7 +163,7 @@ function updateInvitationLabel(){
 let lastPeople='';
 function updatePeople(){$('floorButton').hidden=!sync;updateInvitationLabel();let old=$('people');const key=JSON.stringify([me,state.avatars,state.avatars.map(current)]);if(key!==lastPeople){lastPeople=key;old.innerHTML=state.avatars.map((a,i)=>`<button class="person" data-focus-person="${i}" title="Look toward this character"><canvas class="portrait" width="128" height="128" id="portrait${i}"></canvas><span><strong>${esc(a.name)}${i===me?' · you':''}</strong><small>${esc(label(a))}${current(a)==='Private'?'':' · '+esc(a.availability)}</small></span></button>`).join('');state.avatars.forEach((a,i)=>{let c=$('portrait'+i).getContext('2d');drawSprite(c,a,'idle',0)});old.querySelectorAll('[data-focus-person]').forEach(e=>e.onclick=()=>{lookAtActor(Number(e.dataset.focusPerson));dismissRoomMenus();$('moreActions').focus()});}$('mode').textContent=sync?(!pollFailures&&navigator.onLine?'Shared world':'Reconnecting…'):'Local world';}
 function apply(op){switch(op.type){case 'avatar':Object.assign(state.avatars[op.slot],op.patch);break;case 'gift':state.gifts.push(op.gift);break;case 'remove':state.gifts=state.gifts.filter(g=>g.id!==op.id);break;case 'settings':{applyRoomSettings(op.patch);break;}case 'interaction':{const old=state.interaction;state.interaction=op.value;followInvitation(old);break;}case 'sticker':state.stickers??={};if(op.value)state.stickers[op.slotId]=op.value;else delete state.stickers[op.slotId];break;case 'book':state.books??={};if(op.value)state.books[op.slotId]=op.value;else delete state.books[op.slotId];break;case 'photo':state.photos??={};if(op.data)state.photos[op.frame]=op.data;else delete state.photos[op.frame];break;}persist();updatePeople()}
-function mutate(op){op.visit=state.visit||'';if(cloudMode&&!sync){toast("Sign in to edit our shared room");panel="settings";renderPanel();return}apply(op);if(sync){const connection=sync;pending=pending.catch(()=>{}).then(async()=>{if(!sync||sync!==connection)return;try{let r=await fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json',...roomHeaders(connection)},body:JSON.stringify(op)});if(!r.ok){let d=await r.json().catch(()=>({}));throw Error(d.error||'Update failed')}if(sync===connection)reconcileRoom()}catch(e){if(sync!==connection)return;reconcileRoom();toast(e.message||'Shared update failed. Reconnect and try again.');if(op.type==='package')renderPanel()}})}}
+function mutate(op){if(location.protocol!=='file:'&&!cloudReady){roomSafety.fail('startup');return}if(sync&&!navigator.onLine){roomSafety.connection(true);toast('Reconnect before making changes.');return}op.visit=state.visit||'';if(cloudMode&&!sync){toast("Sign in to edit our shared room");panel="settings";renderPanel();return}apply(op);if(sync){const connection=sync;pending=pending.catch(()=>{}).then(async()=>{if(!sync||sync!==connection)return;try{let r=await fetch('/api/update',{method:'POST',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'application/json',...roomHeaders(connection)},body:JSON.stringify(op)});if(!r.ok){let d=await r.json().catch(()=>({}));throw Error(d.error||'Update failed')}if(sync===connection)reconcileRoom()}catch(e){if(sync!==connection)return;reconcileRoom();toast(e.message||'Shared update failed. Reconnect and try again.');if(op.type==='package')renderPanel()}})}}
 setInterval(()=>{updatePeople();if(panel==='together'&&$('end')&&state.interaction?.status==='accepted'&&!activePair())renderPanel()},4000);
 function selectActivity(name){let a=state.avatars[me],custom=name==='Custom'?($('custom')?.value||'Something personal').slice(0,40):'';let duration=Number($('duration')?.value||0);mutate({type:'avatar',slot:me,patch:{activity:name,custom,until:duration?Date.now()+duration*60000:0,availability:$('availability')?.value||a.availability}});renderPanel();if(!activePair())showActivity(name);toast('Your character is now '+label(state.avatars[me]).toLowerCase())}
 const giftTypes={'Cherry':'🍒','Flower':'🌷','Still Here':'✦','Note':'✉','Coffee':'☕'};
@@ -109,7 +209,7 @@ function roomHeaders(connection){
 async function accountRequest(action, data){
     const headers={'Content-Type':'application/json'};
     if(account) headers['X-DW-Member']=account.username;
-    const response=await fetch('/api/'+action,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store'});
+    const response=await fetch('/api/'+action,{method:'POST',headers,signal:AbortSignal.timeout(20000),body:JSON.stringify(data),cache:'no-store'});
     const result=await response.json();
     if(!response.ok){const error=new Error(result.error||'Request failed');error.status=response.status;throw error}
     return result;
@@ -147,16 +247,16 @@ async function disconnect(){
 }
 
 async function connect(kind){if(location.protocol==='file:')return toast('Start the included Python server first.');try{let r=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(kind==='create'?{avatar:state.avatars[me],decor:decor()}:{code:$('pair').value.trim().toUpperCase(),avatar:state.avatars[me]})});let d=await r.json();if(!r.ok)throw Error(d.error||'Could not connect');sync={code:d.code,token:d.token};me=d.slot;state=d.state;version=d.version;lastSync=Date.now();resetPoll();persist();updatePeople();renderPanel();toast(kind==='create'?'Room created. Share the pair code privately.':'Welcome to your shared room')}catch(e){toast(e.message||'Connection failed')}}
-async function loadConfig(){if(location.protocol==='file:')return resetView();try{let r=await fetch('/runtime-config.json');if(!r.ok)return;let config=await r.json();cloudMode=config.cloud;cloudReady=true;if(config.build!==BUILD){$('hint').textContent='Server version mismatch — use the V1.5 launcher on port 8315.';toast('Wrong server version: '+(config.build||'older build'));}if(!cloudMode){restoreLocal();resetView();updatePeople();schedulePoll(0);if(openGiftsOnArrival){panel='gifts';renderPanel()}return}
+async function loadConfig(){if(location.protocol==='file:')return resetView();try{let r=await fetch('/runtime-config.json',{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();let config=await r.json();if(typeof config.cloud!=='boolean')throw Error();cloudMode=config.cloud;cloudReady=true;if(config.build!==BUILD){$('hint').textContent='Server version mismatch — use the V1.5 launcher on port 8315.';toast('Wrong server version: '+(config.build||'older build'));}if(!cloudMode){restoreLocal();resetView();updatePeople();schedulePoll(0);if(openGiftsOnArrival){panel='gifts';renderPanel()}return}
     try{for(const key of ['dw-account','dw-sync','dw-me','dw-v1'])localStorage.removeItem(key)}catch{}
     try{showAccount(await accountRequest('session',{}))}
-    catch(error){if(error.status!==401)toast(error.message)}
-if(cloudMode&&!sync){state={avatars:structuredClone(defaultAv),gifts:[],photos:{},theme:'Night',lamp:true,interaction:null};updatePeople();panel='settings';renderPanel()}}catch(e){}}
+    catch(error){if(error.status!==401){roomSafety.fail('startup');return}}
+if(cloudMode&&!sync){state={avatars:structuredClone(defaultAv),gifts:[],photos:{},theme:'Night',lamp:true,interaction:null};updatePeople();panel='settings';renderPanel()}}catch(e){roomSafety.fail('startup')}}
 async function preparePhoto(file,f){if(!file.type.startsWith('image/')||file.size>20*1024*1024)throw Error('Choose an image smaller than 20 MB');let u=URL.createObjectURL(file);try{let img=new Image();img.src=u;await img.decode();let c=document.createElement('canvas');c.width=360;c.height=Math.round(360*f.h/f.w);let scale=Math.max(c.width/img.width,c.height/img.height),w=c.width/scale,h=c.height/scale;c.getContext('2d').drawImage(img,(img.width-w)/2,(img.height-h)/2,w,h,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.84);if(data.length>imageLimit)data=c.toDataURL('image/jpeg',.65);if(data.length>imageLimit)throw Error('Photo is too detailed; choose another');return data}finally{URL.revokeObjectURL(u)}}
 async function prepareSticker(file){if(!file.type.startsWith('image/')||file.size>20*1024*1024)throw Error('Choose an image smaller than 20 MB');let url=URL.createObjectURL(file);try{let img=new Image();img.src=url;await img.decode();let c=document.createElement('canvas');for(let size of [320,256,192,128]){c.width=c.height=size;let k=Math.min(size/img.width,size/img.height),w=img.width*k,h=img.height*k;c.getContext('2d').drawImage(img,(size-w)/2,(size-h)/2,w,h);let data=c.toDataURL('image/webp',.82);if(data.length<=imageLimit)return data}throw Error('Sticker is too detailed; try a smaller image')}finally{URL.revokeObjectURL(url)}}
 const dismissRoomMenus=setupRoomControls();
 // Actual perspective WebGL room. All assets are procedural; no network dependencies.
-let gl=canvas.getContext('webgl',{alpha:false,antialias:true});const soft=!gl;let ctx2,softQueue=[],boundBuffer=null,softTextures=new Map();if(soft){ctx2=canvas.getContext('2d');if(!ctx2){$('error').style.display='grid';throw Error('Canvas unavailable')}gl=new Proxy({createBuffer:()=>({}),createTexture:()=>({}),bindBuffer:(_,b)=>boundBuffer=b,bufferData:(_,v)=>{if(boundBuffer)boundBuffer.data=v},getShaderParameter:()=>true,getProgramParameter:()=>true,createShader:()=>({}),createProgram:()=>({}),getAttribLocation:()=>0,getUniformLocation:()=>0},{get:(o,k)=>k in o?o[k]:()=>{}})}
+let gl=roomSafety.limited?null:canvas.getContext('webgl',{alpha:false,antialias:true});const soft=!gl;let ctx2,softQueue=[],boundBuffer=null,softTextures=new Map();if(soft){ctx2=canvas.getContext('2d');if(!ctx2){$('error').style.display='grid';throw Error('Canvas unavailable')}gl=new Proxy({createBuffer:()=>({}),createTexture:()=>({}),bindBuffer:(_,b)=>boundBuffer=b,bufferData:(_,v)=>{if(boundBuffer)boundBuffer.data=v},getShaderParameter:()=>true,getProgramParameter:()=>true,createShader:()=>({}),createProgram:()=>({}),getAttribLocation:()=>0,getUniformLocation:()=>0},{get:(o,k)=>k in o?o[k]:()=>{}})}
 function shader(type,source,glContext=gl){const gl=glContext;let s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 function program(v,f,glContext=gl){const gl=glContext;let p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,v,gl));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,f,gl));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
 const renderCharacter=soft?null:createCharacterRenderer(gl);
@@ -206,7 +306,7 @@ function resetView(){
     }
     yaw=isAttic()?-2.40:0;pitch=isAttic()?.15:-.065;cam=isAttic()?[1.22,1.61,-1.48]:[.25,1.58,3.36];motionBase=null;cameraVelocity=[0,0]}function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
 setupWalking();
-canvas.addEventListener('wheel',e=>{e.preventDefault();moveCamera(-Math.sin(yaw)*e.deltaY*.002,Math.cos(yaw)*e.deltaY*.002)},{passive:false});window.addEventListener('keydown',e=>{if($('postbox').open||$('homeGuide').open)return;if(e.key==='Escape'&&delivery){delivery=null;return}if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','w','a','s','d','q','e'].includes(e.key.toLowerCase())||['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();keys.add(e.key.length===1?e.key.toLowerCase():e.key)}});window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));$('home').onclick=resetView;$('left').onclick=()=>yaw-=Math.PI/4;$('right').onclick=()=>yaw+=Math.PI/4;$('motion').onclick=motion;document.querySelectorAll('[data-move]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.move)});for(let event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(b.dataset.move))});
+canvas.addEventListener('wheel',e=>{e.preventDefault();moveCamera(-Math.sin(yaw)*e.deltaY*.002,Math.cos(yaw)*e.deltaY*.002)},{passive:false});window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&delivery){delivery=null;return}if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','w','a','s','d','q','e'].includes(e.key.toLowerCase())||['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();keys.add(e.key.length===1?e.key.toLowerCase():e.key)}});window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));$('home').onclick=resetView;$('left').onclick=()=>yaw-=Math.PI/4;$('right').onclick=()=>yaw+=Math.PI/4;$('motion').onclick=motion;document.querySelectorAll('[data-move]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.move)});for(let event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(b.dataset.move))});
 async function motion(){if(motionOn){motionOn=false;motionBase=null;$('hint').textContent='Drag to look · use the joystick or WASD to walk';return toast('Motion disabled')}if(!window.DeviceOrientationEvent)return toast('Motion sensors are not available on this device');if(!isSecureContext)return toast('Phone motion requires HTTPS or localhost');try{if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')return toast('Motion permission not granted');motionOn=true;motionBase=null;lastMotion=0;$('hint').textContent='Move your phone to look around';setTimeout(()=>{if(motionOn&&!lastMotion){motionOn=false;$('hint').textContent='Drag to look · use the joystick or WASD to walk';toast('No sensor data. Use touch controls instead.')}},2500)}catch(e){toast('Motion permission unavailable')}}
 window.addEventListener('deviceorientation',e=>{if(!motionOn||e.alpha===null||e.beta===null)return;lastMotion=Date.now();if(!motionBase)motionBase={a:e.alpha,b:e.beta,y:yaw,p:pitch};let delta=((e.alpha-motionBase.a+540)%360)-180;yaw=motionBase.y-delta*Math.PI/180;pitch=clamp(motionBase.p+(e.beta-motionBase.b)*Math.PI/180,-1.15,1.15)});
 function drawGeo(buffer,count,light,theme){if(soft){queueGeometry(buffer.data,count,light,buffer===gb,theme);return}gl.useProgram(geo);bindRoomLights(geo,theme);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);let p=gl.getAttribLocation(geo,'p'),c=gl.getAttribLocation(geo,'c');gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(c,3,gl.FLOAT,false,24,12);gl.uniformMatrix4fv(gl.getUniformLocation(geo,'vp'),false,vp);gl.uniform3fv(gl.getUniformLocation(geo,'light'),light);gl.drawArrays(gl.TRIANGLES,0,count)}

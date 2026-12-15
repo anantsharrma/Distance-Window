@@ -486,3 +486,57 @@ with tempfile.TemporaryDirectory() as td:
             db.execute('DELETE FROM account_rooms WHERE code=?',(room,))
             assert db.execute('SELECT count(*) FROM room_package_archives').fetchone()==(0,)
 print('PASS package round trips, stale writes, saved letters, cleanup, shared avatar and room deletion on persistent adapters.')
+
+# The only public support operation is submission. There is no inbox read API.
+import asyncio
+from src.distance_window.services import support
+with tempfile.TemporaryDirectory() as td:
+    env = SimpleNamespace(DB=D1(td+'/support.db'), AUTH_LIMIT=Limiter())
+    payload = dict(kind='Room',release='d'*20,nonce='a'*32,detail='A report with <b>markup</b> and new lines.')
+    origin = {'Origin':'http://testserver','X-DW-Support':'1'}
+    with TestClient(CloudScope(env)) as c:
+        assert c.get('/api/health').json()['ok']
+        assert not c.get('/api/config').json()['reportSenderConfigured']
+        assert c.get('/api/bug-report').status_code in (404,405)
+        assert c.post('/api/bug-report',json=payload).status_code==403
+        assert c.post('/api/bug-report',headers={**origin,'Origin':'https://elsewhere.example'},json=payload).status_code==403
+        def submit(**override):
+            return c.post('/api/bug-report',json={**payload,**override},headers=origin)
+        assert submit(detail='A').status_code==400
+        assert submit(detail='X'*2000).status_code==400
+        assert submit(detail='X'*13000).status_code==413
+        assert submit(kind='server').status_code==400
+        report=submit()
+        assert report.status_code==202 and report.json()['queued'] and report.json()==submit().json()
+        assert c.post('/api/incident',json=dict(kind='browser',release='a'*20),headers=origin).status_code==202
+        assert c.post('/api/incident',json=dict(kind='browser',release='a'*20),headers=origin).status_code==202
+        assert c.post('/api/incident',json=dict(kind='server',release='a'*20),headers=origin).status_code==400
+        env.AUTH_LIMIT.success=False
+        assert submit().status_code==429
+        env.AUTH_LIMIT.success=True
+        asyncio.run(support.flush(env))
+        with sqlite3.connect(env.DB.path) as db:
+            assert db.execute("SELECT count(*) FROM support_queue").fetchone()[0]==2
+        pending=AsyncMock(return_value=False)
+        with patch.object(support,'configured',return_value=True),patch.object(support,'send',pending):
+            asyncio.run(support.flush(env))
+            assert pending.await_count==1
+        with sqlite3.connect(env.DB.path) as db:
+            assert db.execute('SELECT count(*) FROM support_queue WHERE delivered IS NULL').fetchone()[0]==2
+            db.execute('UPDATE support_queue SET due=0')
+        sent=[]
+        async def send(_env,row):
+            sent.append(support.message(row))
+            return True
+        with patch.object(support,'configured',return_value=True),patch.object(support,'send',send):
+            asyncio.run(support.flush(env))
+            asyncio.run(support.flush(env))
+        assert len(sent)==2 and any('&lt;b&gt;markup&lt;/b&gt;' in msg['html'] for msg in sent)
+        with sqlite3.connect(env.DB.path) as db:
+            assert not db.execute("SELECT 1 FROM support_queue WHERE detail<>'' OR delivered IS NULL").fetchone()
+        assert all(submit(nonce=letter*32).status_code==202 for letter in 'bcd')
+        assert submit(nonce='e'*32).status_code==429
+        with sqlite3.connect(env.DB.path) as db:
+            db.execute("DROP TABLE support_queue")
+        assert c.get('/api/health').status_code==503
+print('PASS private reports, incident filtering, idempotency, mail retry, data removal and D1 outage.')

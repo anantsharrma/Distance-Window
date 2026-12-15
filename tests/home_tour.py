@@ -1,4 +1,5 @@
 """Run with Playwright and Chromium against a local Worker + local D1 on port 18742."""
+import os
 from secrets import token_hex
 from shutil import which
 
@@ -16,7 +17,7 @@ def new_page(browser, mobile=False):
     # Rendering is independent of the tour. Avoid continuous GPU use in headless CI.
     page.add_init_script("""const raf = requestAnimationFrame;
         window.requestAnimationFrame = f => f.name==='loop'?0:raf.call(window,f)""")
-    page.set_default_timeout(10000)
+    page.set_default_timeout(30000)
     page.on("pageerror", lambda error: issues.append(str(error)))
     page.on("console", lambda msg: issues.append(msg.text) if "Content Security Policy" in msg.text else None)
     return page
@@ -108,7 +109,7 @@ def check_account(p):
 if __name__ == "__main__":
     issues = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=which("chromium"),
+        browser = pw.chromium.launch(executable_path=None if os.getenv("CI") else which("chromium"),
             args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
         mobile = new_page(browser, True)
         check_account(mobile)

@@ -116,6 +116,24 @@ body:not(.show-names) .tag,.tray-open #panel{display:none}
 #panel .glassesOption{display:flex;gap:7px;align-items:center}
 #panel #glasses{width:auto;accent-color:#f5c599}
 
+#recoveryDialog,#reportDialog{
+    width:min(400px,calc(100vw - 28px));padding:23px;border:1px solid #94637e;border-radius:24px;
+    max-height:88dvh;overflow:auto;background:#fff6e9;color:#47293e;box-shadow:0 20px 60px #1e122c66
+}
+#recoveryDialog::backdrop,#reportDialog::backdrop{background:#160e27bc}
+#reportDialog h2,#recoveryDialog h2{font:27px Georgia,serif;margin:3px 0 12px}
+#reportDialog p,#recoveryDialog p{line-height:1.5}
+#reportDialog select,#reportDialog textarea{
+    width:100%;border-radius:12px;display:block;color:#47293e;background:#fffdf7;
+    border:1px solid #b8949f;font-size:16px;resize:vertical;padding:10px;margin:6px 0 14px
+}
+#reportDialog button,#recoveryDialog button{color:#fff4dd;background:#54304b;min-height:44px}
+#reportDialog #reportClose,#recoveryDialog #dismissCrash{color:#61374e;background:#f0dbd4}
+#reportDialog button:disabled{opacity:.6}
+#reportDialog #reportStatus{color:#773d56;font-weight:600}
+#networkWarning{position:fixed;left:12px;bottom:10px;z-index:14;pointer-events:none;
+    background:#442943;color:#ffedc2;border-radius:14px;padding:10px 14px;max-width:calc(100vw - 24px)}
+
 #guideLaunch{min-height:44px;color:#ffe4b8;background:#674459;border-color:#edbf8c66}
 #guideLaunch span{margin-right:5px}
 #homeGuide{

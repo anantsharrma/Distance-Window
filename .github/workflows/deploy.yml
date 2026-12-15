@@ -1,43 +1,97 @@
 name: Deploy Distance Window
 
 on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
-
-concurrency: distance-window-production
 
 permissions:
   contents: read
 
+env:
+  WRANGLER_SEND_METRICS: "false"
+  NO_COLOR: "1"
+
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
-
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
-
-      - name: Prepare environment
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          enable-cache: false
+      - name: Prepare isolated test environment
         run: |
-          rm -f requirements.txt
-          uv python install 3.13
-          uv sync --locked --python 3.13
-          uv run python prepare_assets.py
+          uv sync --python 3.13 --locked
+          uv pip install httpx==0.28.1 playwright==1.56.0
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          npm install --no-save --no-package-lock wrangler@4.171.0
+      - name: Reproduce release assets and test API, queue and rollback
+        run: bash ops/check.sh
+      - name: Install Chromium
+        run: playwright install --with-deps chromium
+      - name: Local Worker, D1, two browsers and crash recovery
+        run: bash ops/browser.sh
 
-      - name: Deploy to Cloudflare
+  production:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: distance-window-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          enable-cache: false
+      - name: Prepare clean release and independent browser
         run: |
-          # Generate the VAPID key inside CI on first deployment; keep it stable on subsequent releases.
-          secrets_json=$(npx --yes wrangler@4.171.0 secret list --name distance-window)
-          if ! jq -e 'any(.[]; .name == "PUSH_PRIVATE_JWK")' <<< "$secrets_json" >/dev/null; then
-            node -e 'const {privateKey}=require("node:crypto").generateKeyPairSync("ec",{namedCurve:"P-256"});process.stdout.write(JSON.stringify(privateKey.export({format:"jwk"})))' | npx --yes wrangler@4.171.0 secret put PUSH_PRIVATE_JWK --name distance-window
-          fi
-          npx --yes wrangler@4.171.0 d1 execute distance-window-db --remote --file=./schema.sql
-          npx --yes wrangler@4.171.0 d1 execute distance-window-db --remote --file=./database/room_packages.sql
-          uv run --python 3.13 pywrangler deploy
+          uv sync --python 3.13 --locked
+          uv run --locked python prepare_assets.py
+          git diff --exit-code -- public
+          npm install --no-save --no-package-lock wrangler@4.171.0
+          uv venv --python 3.13 .smoke
+          uv pip install --python .smoke/bin/python playwright==1.56.0
+          .smoke/bin/playwright install --with-deps chromium
+      - name: Skip superseded commits
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [[ "$tip" == "$GITHUB_SHA" ]]; then echo "latest=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Apply compatible schema and deploy
+        id: publish
+        if: steps.tip.outputs.latest == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash ops/deploy.sh
+      - name: Verify live HTML, bundles, database and browser
+        if: steps.tip.outputs.latest == 'true'
+        id: live
+        timeout-minutes: 6
+        run: .smoke/bin/python ops/smoke.py --expected --browser
+      - name: Recover only our own deployment and verify service
+        if: failure() && (steps.live.outcome == 'failure' || steps.publish.outcome == 'failure')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python ops/rollout.py rollback
+          python ops/smoke.py
