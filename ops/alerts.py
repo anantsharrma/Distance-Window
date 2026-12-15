@@ -13,7 +13,7 @@ def query(sql, params=()):
     account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
     req = Request(f"https://api.cloudflare.com/client/v4/accounts/{account}/d1/database/{database}/query",
         method="POST", data=json.dumps({"sql":sql, "params":list(params)}).encode(),
-        headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"], "Content-Type":"application/json"})
+        headers={"User-Agent":"DistanceWindow-Monitor/1.0", "Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"], "Content-Type":"application/json"})
     with urlopen(req, timeout=20) as response:
         data=json.load(response)
     if not data["success"] or not data["result"][0]["success"]:

@@ -18,7 +18,7 @@ def check(ok, message):
 
 
 def read(site, path):
-    req = Request(site + path, headers={"Cache-Control": "no-cache"})
+    req = Request(site + path, headers={"Cache-Control": "no-cache", "User-Agent": "DistanceWindow-Health/1.0 (+https://github.com/anantsharrma/Distance-Window)"})
     with urlopen(req, timeout=15) as response:
         check(response.url == req.full_url, "Unexpected redirect")
         return response.read()
