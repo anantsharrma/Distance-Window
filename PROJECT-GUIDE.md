@@ -56,7 +56,9 @@ Paths below are relative to the repository root.
 | `prepare_assets.py` | Builds browser bundles, copies install assets, produces content-hashed URLs, computes integrity hashes and writes the deployment headers. |
 | `wrangler.toml` | Worker entry point, static asset routing, D1 binding, invitation Durable Object and migration, rate limiter and sampled logs. |
 | `schema.sql` | D1 tables, indexes, triggers and signup view. The deployment reapplies its additive definitions. |
-| `.github/workflows/deploy.yml` | Manual GitHub Actions deployment. It builds assets, provisions the Web Push signing secret when absent, applies the schema and deploys the Worker and assets. |
+| `.github/workflows/deploy.yml` | Test-gated GitHub Actions deployment on main. It builds assets, provisions the Web Push signing secret when absent, applies the schema and deploys the Worker and assets. |
+| `ops/`, `.github/workflows/monitor.yml`, `.github/workflows/alert.yml` | Local release gates, production probes, rollback guards and owner notifications. See the [runbook](ops/README.md). |
+| `frontend/interface/recovery.js`, `src/distance_window/services/support.py` | Standalone crash UI and private report queue. Scheduled Worker delivery is separate from account email. |
 | `test_api.py` | Local API and SQLite-backed D1 contract checks for accounts, isolation, persistence, subscriptions, invitations, letters and room edits. |
 | `README.md`, `PROJECT-GUIDE.md`, `.gitignore` | Setup and deployment instructions, this architecture guide, and exclusions for local environments, databases, secrets and generated tooling. |
 

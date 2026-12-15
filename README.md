@@ -48,7 +48,13 @@ In **Character**, rotate the preview and try a walk or wave. Choose a build, hei
 
 You can also open index.html directly as a local demo without installing dependencies. Direct-file mode does not synchronize. Local data is not automatically imported into the cloud. A fresh port also means fresh browser-local storage.
 
-## Free cloud deployment — Windows CMD
+## Releases and support
+
+Use the [release and recovery guide](ops/README.md) for production. GitHub Actions tests pull requests, automatically deploys verified main commits, checks the live site and attempts a guarded Worker rollback on failed release checks.
+
+Open **••• → Report a bug** to submit a private description. Include only what the developer needs to reproduce the problem. If the renderer stops, try **Simpler graphics**. Reloading can lose unsaved changes.
+
+## Initial cloud setup — Windows CMD
 
 1. Create a Cloudflare account at https://dash.cloudflare.com/sign-up. Stay on Workers Free. No paid add-ons or domain purchase is required.
 2. Install Node.js LTS from https://nodejs.org/ and uv using the official Windows instructions at https://docs.astral.sh/uv/getting-started/installation/. Open a NEW CMD after installation. Check `node --version`, `npm --version`, and `uv --version`. Cloudflare's Python worker tooling uses Python 3.13; uv can install it with `uv python install 3.13`.
